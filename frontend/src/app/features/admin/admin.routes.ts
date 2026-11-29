@@ -6,7 +6,7 @@ export const adminRoutes: Routes = [
     path: '',
     component: AdminLayoutComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'caixa' },
+      { path: '', pathMatch: 'full', redirectTo: 'visao-geral' },
       {
         path: 'visao-geral',
         loadComponent: () => import('./visao-geral/visao-geral.component').then((m) => m.VisaoGeralComponent),
