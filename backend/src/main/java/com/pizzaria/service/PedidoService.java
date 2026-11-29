@@ -10,14 +10,20 @@ import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
 import com.pizzaria.entity.StatusPedido;
 import com.pizzaria.exception.ProdutoIndisponivelException;
+import com.pizzaria.exception.ProdutoInvalidoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
 import com.pizzaria.mapper.PedidoMapper;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.MesaRepository;
 import com.pizzaria.repository.PedidoRepository;
 import com.pizzaria.repository.ProdutoRepository;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -43,6 +49,7 @@ public class PedidoService {
     private final PedidoRepository pedidoRepository;
     private final PedidoMapper pedidoMapper;
     private final SimpMessagingTemplate mensageria;
+    private final FilaPedidosService filaPedidosService;
 
     @Transactional
     public PedidoResponse criarPresencial(UUID comandaId, CriarPedidoRequest requisicao) {
@@ -53,7 +60,7 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.save(Pedido.presencial(comandaId, itens));
         comanda.somarAoTotal(pedido.getValorTotal());
         PedidoResponse resposta = pedidoMapper.paraResponse(pedido);
-        mensageria.convertAndSend(TOPICO_FILA_PEDIDOS, resposta);
+        mensageria.convertAndSend(TOPICO_FILA_PEDIDOS, filaPedidosService.paraFila(pedido));
         return resposta;
     }
 
@@ -68,22 +75,58 @@ public class PedidoService {
         return pedidoMapper.paraResponse(pedido);
     }
 
+    @Transactional(readOnly = true)
+    public List<PedidoProntoResponse> listarProntos() {
+        return pedidoRepository.findByStatusInOrderByRegistradoEmAsc(List.of(StatusPedido.PRONTO)).stream()
+                .sorted(Comparator.comparing(Pedido::getFinalizadoEm, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::paraAvisoDePronto)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
     private void notificarGarcomPedidoPronto(Pedido pedido) {
+        paraAvisoDePronto(pedido).ifPresent(aviso -> mensageria.convertAndSend(TOPICO_GARCOM_PEDIDOS_PRONTOS, aviso));
+    }
+
+    private Optional<PedidoProntoResponse> paraAvisoDePronto(Pedido pedido) {
         if (pedido.getComandaId() == null) {
-            return;
+            return Optional.empty();
         }
-        comandaRepository.findById(pedido.getComandaId())
+        return comandaRepository.findById(pedido.getComandaId())
                 .flatMap(comanda -> mesaRepository.findById(comanda.getMesaId()))
-                .ifPresent(mesa -> mensageria.convertAndSend(TOPICO_GARCOM_PEDIDOS_PRONTOS,
-                        new PedidoProntoResponse(pedido.getId(), mesa.getNumero())));
+                .map(mesa -> new PedidoProntoResponse(pedido.getId(), mesa.getNumero(), descreverItens(pedido)));
+    }
+
+    private String descreverItens(Pedido pedido) {
+        Set<UUID> produtoIds = pedido.getItens().stream().flatMap(item -> item.produtosEnvolvidos().stream())
+                .collect(Collectors.toSet());
+        Map<UUID, String> nomes = produtoRepository.findAllById(produtoIds).stream()
+                .collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
+        return DescricaoPedido.descrever(pedido, nomes);
     }
 
     private ItemPedido montarItem(ItemPedidoRequest item) {
-        Produto produto = produtoRepository.findById(item.produtoId())
+        if (item.sabores() != null && !item.sabores().isEmpty()) {
+            return montarPizza(item);
+        }
+        if (item.bordaId() != null) {
+            throw new ProdutoInvalidoException(ItemPedido.MENSAGEM_BORDA_SOMENTE_PIZZA);
+        }
+        return ItemPedido.de(buscarDisponivel(item.produtoId()), item.quantidade(), item.observacao(), item.tamanho());
+    }
+
+    private ItemPedido montarPizza(ItemPedidoRequest item) {
+        List<Produto> sabores = item.sabores().stream().map(this::buscarDisponivel).toList();
+        Produto borda = item.bordaId() == null ? null : buscarDisponivel(item.bordaId());
+        return ItemPedido.pizza(sabores, borda, item.tamanho(), item.quantidade(), item.observacao());
+    }
+
+    private Produto buscarDisponivel(UUID produtoId) {
+        Produto produto = produtoRepository.findById(produtoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_PRODUTO_NAO_ENCONTRADO));
         if (!produto.isDisponivel()) {
             throw new ProdutoIndisponivelException(MENSAGEM_PRODUTO_INDISPONIVEL);
         }
-        return ItemPedido.de(produto, item.quantidade(), item.observacao());
+        return produto;
     }
 }

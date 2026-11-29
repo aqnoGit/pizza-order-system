@@ -1,6 +1,7 @@
 package com.pizzaria.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 import com.pizzaria.dto.response.PedidoFilaResponse;
@@ -56,7 +57,7 @@ class FilaPedidosServiceTest {
     @Test
     void devolveFilaComNumeroDaMesaENomeDoProduto() {
         Pedido pedido = Pedido.presencial(comanda.getId(), List.of(ItemPedido.de(produto, 2)));
-        when(pedidoRepository.findByStatusOrderByRegistradoEmAsc(StatusPedido.REGISTRADO))
+        when(pedidoRepository.findByStatusInOrderByRegistradoEmAsc(anyCollection()))
                 .thenReturn(List.of(pedido));
         when(comandaRepository.findAllById(Set.of(comanda.getId()))).thenReturn(List.of(comanda));
         when(mesaRepository.findAllById(Set.of(mesa.getId()))).thenReturn(List.of(mesa));
@@ -73,7 +74,7 @@ class FilaPedidosServiceTest {
 
     @Test
     void devolveListaVaziaQuandoNaoHaPedidosRegistrados() {
-        when(pedidoRepository.findByStatusOrderByRegistradoEmAsc(StatusPedido.REGISTRADO)).thenReturn(List.of());
+        when(pedidoRepository.findByStatusInOrderByRegistradoEmAsc(anyCollection())).thenReturn(List.of());
         when(comandaRepository.findAllById(Set.of())).thenReturn(List.of());
         when(mesaRepository.findAllById(Set.of())).thenReturn(List.of());
         when(produtoRepository.findAllById(Set.of())).thenReturn(List.of());

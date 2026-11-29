@@ -53,7 +53,8 @@ public class ComprovanteService {
     }
 
     private Map<UUID, String> nomesDosProdutos(List<ItemPedido> itens) {
-        return produtoRepository.findAllById(itens.stream().map(ItemPedido::getProdutoId).collect(Collectors.toSet()))
+        return produtoRepository.findAllById(itens.stream().flatMap(item -> item.produtosEnvolvidos().stream())
+                        .collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
     }
 }

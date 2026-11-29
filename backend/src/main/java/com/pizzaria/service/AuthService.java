@@ -28,6 +28,7 @@ public class AuthService {
     public TokenResponse loginFuncionario(LoginFuncionarioRequest requisicao) {
         Usuario funcionario = usuarioRepository
                 .findByNomeAndPerfilIn(requisicao.usuario(), PERFIS_FUNCIONARIO)
+                .filter(Usuario::isAtivo)
                 .filter(usuario -> senhaConfere(requisicao.senha(), usuario))
                 .orElseThrow(CredenciaisInvalidasException::new);
         return new TokenResponse(jwtService.gerarToken(funcionario));

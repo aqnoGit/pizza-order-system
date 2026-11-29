@@ -23,7 +23,11 @@ public class ComprovanteMapper {
     }
 
     private ItemComprovanteResponse paraItem(ItemPedido item, Map<UUID, String> nomesDosProdutos) {
-        return new ItemComprovanteResponse(nomesDosProdutos.get(item.getProdutoId()), item.getQuantidade(),
+        return new ItemComprovanteResponse(nomeDoItem(item, nomesDosProdutos), item.getQuantidade(),
                 item.getPrecoUnitario(), item.subtotal());
+    }
+
+    private String nomeDoItem(ItemPedido item, Map<UUID, String> nomesDosProdutos) {
+        return NomeDoItem.de(item, nomesDosProdutos);
     }
 }

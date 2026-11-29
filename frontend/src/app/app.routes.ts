@@ -9,6 +9,15 @@ export const routes: Routes = [
   { path: 'garcom/login', redirectTo: 'login' },
   { path: 'cozinha/login', redirectTo: 'login' },
   {
+    path: 'mockup-iphone',
+    loadComponent: () => import('./features/mockup/mockup-iphone.component').then((m) => m.MockupIphoneComponent),
+  },
+  {
+    path: 'admin',
+    canActivate: [perfilGuard('ADMIN')],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.adminRoutes),
+  },
+  {
     path: 'garcom',
     canActivate: [perfilGuard('GARCOM')],
     loadChildren: () => import('./features/garcom/garcom.routes').then((m) => m.garcomRoutes),

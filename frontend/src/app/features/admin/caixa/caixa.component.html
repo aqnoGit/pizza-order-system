@@ -1,0 +1,187 @@
+<app-cabecalho-pagina rotulo="Controle financeiro" [titulo]="tituloPagina()" [subtitulo]="subtituloPagina()">
+  @if (visao() === 'historico') {
+    <button type="button" class="botao-vinho" (click)="abrirExportar()">Exportar</button>
+  }
+  @if (visao() === 'dia' && resumo()) {
+    <button type="button" class="botao-vinho" (click)="abrirModal()">Registrar saída</button>
+  }
+</app-cabecalho-pagina>
+
+@if (visao() === 'dia') {
+  @if (resumo(); as caixa) {
+    <section class="indicadores">
+      <app-kpi-card rotulo="Entradas" [valor]="formatar(caixa.totalEntradas)" icone="lucideArrowUpRight" />
+      <div class="clicavel" role="button" tabindex="0" (click)="abrirSaidas()" (keydown.enter)="abrirSaidas()">
+        <app-kpi-card rotulo="Saídas" [valor]="formatar(caixa.totalSaidas)" icone="lucideArrowDownRight" />
+      </div>
+      <app-kpi-card
+        rotulo="Saldo"
+        [valor]="formatar(caixa.esperadoEmCaixa)"
+        [nota]="'Inclui fundo de ' + formatar(caixa.fundoAbertura)"
+        icone="lucideBanknote"
+      />
+    </section>
+
+    <section class="principal">
+      <div class="coluna-esquerda">
+        <article class="card">
+          <header class="card-cabecalho">
+            <h2>Entradas por pagamento</h2>
+            <span class="card-nota">Total bruto do turno</span>
+          </header>
+          <div class="barra-pagamentos" aria-hidden="true">
+            @for (p of pagamentos(); track p.forma) {
+              <span [style.width.%]="p.percentual" [style.background]="p.cor"></span>
+            }
+          </div>
+          <ul class="lista-pagamentos">
+            @for (p of pagamentos(); track p.forma) {
+              <li>
+                <span class="ponto" [style.background]="p.cor"></span>
+                <span class="nome">{{ p.nome }}</span>
+                <span class="percentual">{{ p.percentual }}%</span>
+                <strong>{{ formatar(p.valor) }}</strong>
+              </li>
+            }
+          </ul>
+        </article>
+      </div>
+
+      <aside class="card fechamento">
+        <header class="card-cabecalho">
+          <h2>Fechar o caixa</h2>
+        </header>
+        <p class="card-nota">Confira o dinheiro em caixa antes de encerrar</p>
+
+        <dl class="resumo">
+          <div><dt>Fundo de abertura</dt><dd>{{ formatar(caixa.fundoAbertura) }}</dd></div>
+          <div><dt>Entradas</dt><dd>+ {{ formatar(dinheiroRecebido()) }}</dd></div>
+          <div><dt>Saídas</dt><dd>− {{ formatar(caixa.totalSaidas) }}</dd></div>
+        </dl>
+
+        <div class="esperado">
+          <span>Esperado em caixa</span>
+          <strong>{{ formatar(caixa.esperadoEmCaixa) }}</strong>
+        </div>
+
+        <app-campo-valor rotulo="Valor contado" [valor]="valorContado()" (alterado)="valorContado.set($event)" />
+
+        @if (valorContado()) {
+          @if (diferenca() === 0) {
+            <p class="confere">Tudo certo! Diferença de R$ 0,00.</p>
+          } @else {
+            <p class="divergencia">{{ diferenca() > 0 ? 'Sobra' : 'Falta' }} de {{ valorAbsoluto() }}</p>
+          }
+        }
+
+        <label class="campo-rotulo" for="observacoes">Observação</label>
+        <textarea id="observacoes" class="campo" rows="2" [value]="observacao()" (input)="observacao.set($any($event.target).value)"></textarea>
+
+        <button type="button" class="botao-confirmar" (click)="abrirConfirmacao()">Fechar o caixa</button>
+        <p class="nota-final">O fechamento encerra os lançamentos deste turno e gera o relatório de conferência.</p>
+      </aside>
+    </section>
+  } @else if (carregado()) {
+    <section class="sem-caixa card">
+      <h2>Nenhum caixa aberto</h2>
+      <p class="card-nota">Informe o fundo de abertura para começar o turno.</p>
+      <app-campo-valor rotulo="Fundo de abertura" [obrigatorio]="true" [valor]="fundoTexto()" (alterado)="fundoTexto.set($event)" />
+      <button type="button" class="botao-vinho" [disabled]="!fundoValido()" (click)="abrirCaixa()">Abrir caixa</button>
+    </section>
+  }
+}
+
+@if (visao() === 'historico') {
+  <section class="historico">
+    <app-tabela-admin [colunas]="colunasHistorico">
+      @for (c of historico(); track c.id) {
+        <tr>
+          <td>{{ formatarDia(c.abertoEm) }}</td>
+          <td>{{ formatarHora(c.abertoEm) }}</td>
+          <td>{{ formatarHora(c.fechadoEm) }}</td>
+          <td>{{ formatar(c.totalEntradas) }}</td>
+          <td>{{ formatar(c.totalSaidas) }}</td>
+          <td><strong>{{ formatar(c.valorContado ?? c.esperadoEmCaixa) }}</strong></td>
+          <td>{{ c.responsavel }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="vazio">Nenhum caixa fechado ainda.</td>
+        </tr>
+      }
+    </app-tabela-admin>
+  </section>
+}
+
+@if (modalAberto()) {
+  <app-modal titulo="Registrar saída" (fechar)="fecharModal()">
+    <form class="form-saida" (submit)="confirmarSaida($event)">
+      <app-campo-valor rotulo="Valor (R$)" [obrigatorio]="true" [valor]="valorTexto()" (alterado)="valorTexto.set($event)" />
+
+      <label class="campo-rotulo" for="motivo-saida">Descrição <span class="obrigatorio">*</span></label>
+      <input
+        id="motivo-saida"
+        class="campo"
+        placeholder="Ex.: compra de gás"
+        [value]="motivo()"
+        (input)="motivo.set($any($event.target).value)"
+      />
+
+      <div class="acoes-modal">
+        <button type="button" class="botao-secundario" (click)="fecharModal()">Cancelar</button>
+        <button type="submit" class="botao-confirmar" [disabled]="!saidaValida()">Registrar</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (confirmacaoAberta()) {
+  <app-modal titulo="Confirmar fechamento" (fechar)="fecharConfirmacao()">
+    <p class="texto-confirmacao">Deseja fechar o caixa agora? Depois de fechado, o turno não recebe mais lançamentos.</p>
+    <div class="acoes-modal">
+      <button type="button" class="botao-secundario" (click)="fecharConfirmacao()">Cancelar</button>
+      <button type="button" class="botao-confirmar" (click)="confirmarFechamento()">Confirmar</button>
+    </div>
+  </app-modal>
+}
+
+@if (exportarAberto()) {
+  <app-modal titulo="Exportar" [rolagem]="false" (fechar)="fecharExportar()">
+    <div class="form-saida">
+      <app-select rotulo="Período" [opcoes]="opcoesExport" [valor]="periodoExport()" (alterado)="escolherPeriodoExport($event)" />
+      @if (periodoExport() === 'personalizado') {
+        <div class="linha-datas">
+          <label class="campo-rotulo" for="de-export">De</label>
+          <input id="de-export" type="date" class="campo" [value]="deExport()" (change)="deExport.set($any($event.target).value)" />
+          <label class="campo-rotulo" for="ate-export">Até</label>
+          <input id="ate-export" type="date" class="campo" [value]="ateExport()" (change)="ateExport.set($any($event.target).value)" />
+        </div>
+      }
+      <div class="acoes-modal">
+        <button type="button" class="botao-secundario" (click)="fecharExportar()">Cancelar</button>
+        <button type="button" class="botao-confirmar" (click)="confirmarExportar()">Exportar</button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (saidasAbertas()) {
+  <app-modal titulo="Saídas" (fechar)="fecharSaidas()">
+    <ul class="lista-saidas">
+      @for (saida of resumo()?.saidas ?? []; track saida.id) {
+        <li>
+          <div>
+            <strong>{{ saida.motivo }}</strong>
+          </div>
+          <strong>{{ formatar(saida.valor) }}</strong>
+        </li>
+      } @empty {
+        <li><small>Nenhuma saída registrada neste turno.</small></li>
+      }
+    </ul>
+    <div class="total-saidas">
+      <span>Total</span>
+      <strong>{{ formatar(resumo()?.totalSaidas ?? 0) }}</strong>
+    </div>
+  </app-modal>
+}

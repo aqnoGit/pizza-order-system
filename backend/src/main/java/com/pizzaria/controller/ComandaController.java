@@ -1,6 +1,8 @@
 package com.pizzaria.controller;
 
 import com.pizzaria.dto.request.CriarComandaRequest;
+import com.pizzaria.dto.request.AlterarAtivaMesaRequest;
+import com.pizzaria.dto.request.CriarMesaRequest;
 import com.pizzaria.dto.request.FecharComandaRequest;
 import com.pizzaria.dto.response.ComandaDetalhesResponse;
 import com.pizzaria.dto.response.ComandaResponse;
@@ -14,6 +16,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,6 +35,23 @@ public class ComandaController {
     @GetMapping("/mesas")
     public List<MesaResponse> listarMesas() {
         return mesaService.listar();
+    }
+
+    @PostMapping("/mesas")
+    public ResponseEntity<MesaResponse> criarMesa(@Valid @RequestBody CriarMesaRequest requisicao) {
+        MesaResponse mesa = mesaService.criar(requisicao.numero());
+        return ResponseEntity.created(URI.create("/mesas/" + mesa.id())).body(mesa);
+    }
+
+    @PatchMapping("/mesas/{id}/ativa")
+    public MesaResponse alterarAtiva(@PathVariable UUID id, @Valid @RequestBody AlterarAtivaMesaRequest requisicao) {
+        return mesaService.alterarAtiva(id, requisicao.ativa());
+    }
+
+    @DeleteMapping("/mesas/{id}")
+    public ResponseEntity<Void> remover(@PathVariable UUID id) {
+        mesaService.remover(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/comandas")
@@ -54,7 +74,7 @@ public class ComandaController {
     @PatchMapping("/comandas/{id}/fechar")
     public ComandaResponse fechar(@PathVariable UUID id,
             @RequestBody(required = false) FecharComandaRequest requisicao) {
-        String observacao = requisicao == null ? null : requisicao.observacao();
-        return comandaService.fechar(id, observacao);
+        FecharComandaRequest pedido = requisicao == null ? new FecharComandaRequest(null, null) : requisicao;
+        return comandaService.fecharComanda(id, pedido);
     }
 }

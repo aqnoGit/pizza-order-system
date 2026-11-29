@@ -1,0 +1,38 @@
+.snackbar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  max-width: 360px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--cor-marca);
+  color: #fff;
+}
+
+.icone {
+  --ng-icon__size: 20px;
+}
+
+.texto {
+  flex: 1;
+  font-weight: 500;
+}
+
+.fechar {
+  display: flex;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+
+  ng-icon {
+    --ng-icon__size: 18px;
+  }
+}

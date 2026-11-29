@@ -4,7 +4,7 @@ describe('perfil', () => {
   it('direciona cada perfil para a sua area', () => {
     expect(rotaInicialDoPerfil('GARCOM')).toBe('/garcom');
     expect(rotaInicialDoPerfil('COZINHA')).toBe('/cozinha');
-    expect(rotaInicialDoPerfil('ADMIN')).toBe('/garcom');
+    expect(rotaInicialDoPerfil('ADMIN')).toBe('/admin');
   });
 
   it('admin tem acesso a qualquer area', () => {

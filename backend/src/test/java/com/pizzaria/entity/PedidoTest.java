@@ -64,6 +64,8 @@ class PedidoTest {
 
         pedido.avancarPara(StatusPedido.EM_PREPARO);
         assertThat(pedido.getStatus()).isEqualTo(StatusPedido.EM_PREPARO);
+        pedido.avancarPara(StatusPedido.NO_FORNO);
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.NO_FORNO);
         pedido.avancarPara(StatusPedido.PRONTO);
         assertThat(pedido.getStatus()).isEqualTo(StatusPedido.PRONTO);
         pedido.avancarPara(StatusPedido.ENTREGUE);
@@ -73,7 +75,7 @@ class PedidoTest {
     @Test
     void sequenciaDeStatusEhFixa() {
         assertThat(StatusPedido.values()).containsExactly(StatusPedido.REGISTRADO, StatusPedido.EM_PREPARO,
-                StatusPedido.PRONTO, StatusPedido.ENTREGUE);
+                StatusPedido.NO_FORNO, StatusPedido.PRONTO, StatusPedido.ENTREGUE);
     }
 
     @Test
@@ -112,6 +114,7 @@ class PedidoTest {
     void registraFinalizacaoAoIrParaPronto() {
         Pedido pedido = pedidoRegistrado();
         pedido.avancarPara(StatusPedido.EM_PREPARO);
+        pedido.avancarPara(StatusPedido.NO_FORNO);
         LocalDateTime antes = LocalDateTime.now();
 
         pedido.avancarPara(StatusPedido.PRONTO);
@@ -157,6 +160,7 @@ class PedidoTest {
     void pedidoEntregueNaoMudaMais() {
         Pedido pedido = pedidoRegistrado();
         pedido.avancarPara(StatusPedido.EM_PREPARO);
+        pedido.avancarPara(StatusPedido.NO_FORNO);
         pedido.avancarPara(StatusPedido.PRONTO);
         pedido.avancarPara(StatusPedido.ENTREGUE);
 

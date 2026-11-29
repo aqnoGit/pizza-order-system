@@ -25,6 +25,25 @@ export class AuthService {
       .pipe(tap((resposta) => localStorage.setItem(CHAVE_TOKEN, resposta.token)));
   }
 
+  sair(): void {
+    localStorage.removeItem(CHAVE_TOKEN);
+  }
+
+  /** Nome do usuário cadastrado, quando o token traz o campo `nome`. */
+  nomeAtual(): string | null {
+    const token = localStorage.getItem(CHAVE_TOKEN);
+    if (!token) {
+      return null;
+    }
+    try {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const { nome } = JSON.parse(atob(payload)) as { nome?: string };
+      return nome ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   perfilAtual(): Perfil | null {
     const token = localStorage.getItem(CHAVE_TOKEN);
     if (!token) {

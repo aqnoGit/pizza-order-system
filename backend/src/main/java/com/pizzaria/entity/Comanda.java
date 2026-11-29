@@ -52,6 +52,13 @@ public class Comanda {
     @Column(length = TAMANHO_MAXIMO_OBSERVACAO)
     private String observacao;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_pagamento")
+    private FormaPagamento formaPagamento;
+
+    @Column(name = "caixa_id")
+    private UUID caixaId;
+
     public Comanda(UUID id, UUID mesaId, UUID garcomId, StatusComanda status, LocalDateTime abertaEm,
             LocalDateTime fechadaEm, BigDecimal valorTotal, String observacao) {
         this.id = id;
@@ -81,6 +88,14 @@ public class Comanda {
 
     public void somarAoTotal(BigDecimal valor) {
         this.valorTotal = this.valorTotal.add(valor);
+    }
+
+    public void registrarPagamento(FormaPagamento formaPagamento) {
+        this.formaPagamento = formaPagamento;
+    }
+
+    public void vincularAoCaixa(UUID caixaId) {
+        this.caixaId = caixaId;
     }
 
     public void fechar(BigDecimal valorTotal, String observacao) {

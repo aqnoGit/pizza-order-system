@@ -85,7 +85,7 @@ describe('LoginComponent', () => {
 
   it('redireciona o admin para uma area com acesso liberado', () => {
     logarComo('ADMIN');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/garcom');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin');
   });
 
   it('mostra o subtitulo generico sem a caixa mostrar senha', () => {

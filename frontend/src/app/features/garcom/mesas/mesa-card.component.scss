@@ -1,0 +1,101 @@
+.mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-height: 190px;
+  padding: 22px 24px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &.desabilitada {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background: #f1e6e0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cor-marca);
+    outline-offset: 2px;
+  }
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.bolinha {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+
+.livre .bolinha {
+  background: var(--cor-mesa-livre);
+}
+
+.ocupada .bolinha {
+  background: var(--cor-mesa-ocupada);
+}
+
+.numero {
+  font-family: var(--fonte-titulo);
+  font-size: 56px;
+  line-height: 1;
+  color: var(--cor-marca);
+}
+
+.lugares {
+  font-size: 18px;
+  color: var(--cor-texto-secundario);
+}
+
+.valor {
+  margin-top: auto;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cor-marca);
+}
+
+
+
+.titular {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.area-admin {
+  display: flex;
+  align-items: center;
+}
+
+/* Livre: branca com contorno vermelho. Ocupada: vermelha, na cor da logo. */
+.mesa.livre {
+  border: 2px solid var(--cor-marca);
+  background: #fff;
+}
+
+.mesa.ocupada {
+  border: none;
+  background: var(--cor-marca);
+}
+
+.mesa.ocupada .numero,
+.mesa.ocupada .titular,
+.mesa.ocupada .lugares,
+.mesa.ocupada .valor {
+  color: #fff;
+}

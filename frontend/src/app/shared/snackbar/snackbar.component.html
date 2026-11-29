@@ -1,0 +1,9 @@
+@if (mensagem(); as texto) {
+  <div class="snackbar" role="status" aria-live="polite">
+    <ng-icon name="lucideBell" class="icone" />
+    <span class="texto">{{ texto }}</span>
+    <button type="button" class="fechar" aria-label="Fechar notificação" (click)="fechar()">
+      <ng-icon name="lucideX" />
+    </button>
+  </div>
+}

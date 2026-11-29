@@ -23,7 +23,9 @@ public class Usuario {
     @Column(nullable = false)
     private String nome;
 
-    @Column(nullable = false)
+    @Column(name = "nome_completo", nullable = false)
+    private String nomeCompleto;
+
     private String telefone;
 
     @Enumerated(EnumType.STRING)
@@ -32,11 +34,38 @@ public class Usuario {
 
     private String credenciais;
 
+    @Column(nullable = false)
+    private boolean ativo;
+
     public Usuario(UUID id, String nome, String telefone, Perfil perfil, String credenciais) {
+        this(id, nome, nome, telefone, perfil, credenciais);
+    }
+
+    private Usuario(UUID id, String nome, String nomeCompleto, String telefone, Perfil perfil, String credenciais) {
         this.id = id;
         this.nome = nome;
+        this.nomeCompleto = nomeCompleto;
         this.telefone = telefone;
         this.perfil = perfil;
         this.credenciais = credenciais;
+        this.ativo = true;
+    }
+
+    public static Usuario funcionario(String nomeCompleto, String usuario, Perfil perfil, String credenciais) {
+        return new Usuario(UUID.randomUUID(), usuario, nomeCompleto, null, perfil, credenciais);
+    }
+
+    public void atualizarDados(String nomeCompleto, String usuario, Perfil perfil) {
+        this.nomeCompleto = nomeCompleto;
+        this.nome = usuario;
+        this.perfil = perfil;
+    }
+
+    public void trocarCredenciais(String credenciais) {
+        this.credenciais = credenciais;
+    }
+
+    public void alterarAtivo(boolean ativo) {
+        this.ativo = ativo;
     }
 }

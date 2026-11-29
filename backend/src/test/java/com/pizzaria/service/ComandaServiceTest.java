@@ -17,8 +17,11 @@ import com.pizzaria.entity.StatusMesa;
 import com.pizzaria.exception.ConflitoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
 import com.pizzaria.mapper.ComandaMapper;
+import com.pizzaria.repository.CaixaRepository;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.MesaRepository;
+import com.pizzaria.repository.PedidoRepository;
+import com.pizzaria.repository.ProdutoRepository;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +40,15 @@ class ComandaServiceTest {
 
     @Mock
     private MesaRepository mesaRepository;
+
+    @Mock
+    private CaixaRepository caixaRepository;
+
+    @Mock
+    private PedidoRepository pedidoRepository;
+
+    @Mock
+    private ProdutoRepository produtoRepository;
 
     @Spy
     private ComandaMapper comandaMapper = new ComandaMapper();

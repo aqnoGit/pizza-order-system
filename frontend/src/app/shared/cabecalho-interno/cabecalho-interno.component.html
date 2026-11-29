@@ -1,0 +1,13 @@
+<header class="cabecalho">
+  <button type="button" class="hamburguer" aria-label="Abrir menu" (click)="alternarMenu()">
+    <ng-icon name="lucideMenu" />
+  </button>
+  <img src="logo-pede-pizza.png" alt="Pede Pizza Pizzaria" class="logo" />
+</header>
+
+@if (menuAberto()) {
+  <div class="fundo-menu" (click)="fecharMenu()"></div>
+}
+<aside class="menu" [class.aberto]="menuAberto()">
+  <button type="button" class="botao-sair-menu" (click)="sairDoMenu()">Sair</button>
+</aside>

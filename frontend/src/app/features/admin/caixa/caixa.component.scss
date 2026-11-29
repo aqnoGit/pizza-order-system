@@ -1,0 +1,603 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 32px;
+  color: #2a2a2a;
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 32px;
+  border-bottom: 1px solid #e6dfd3;
+  background: #fff;
+  font-size: 14px;
+  color: #6b6b6b;
+}
+
+.topo-direita {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.status-loja {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e8f4ea;
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 28px 32px 20px;
+}
+
+.rotulo {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #7a1b22;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 36px;
+  font-weight: 400;
+}
+
+.subtitulo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b6b6b;
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+}
+
+/* Botões de ação do cabeçalho: mesmo visual do "Novo produto" do cardápio. */
+.botao-vinho {
+  height: 52px;
+  padding: 0 26px;
+  border: none;
+  border-radius: 10px;
+  background: #7a1b22;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-secundario {
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid #d9d0c2;
+  border-radius: 8px;
+  background: #fff;
+  color: #2a2a2a;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 0 32px;
+}
+
+.card {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.card-rotulo {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #6b6b6b;
+}
+
+.card-valor {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.card-nota {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #8a8a8a;
+}
+
+.principal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 32px 0;
+}
+
+.coluna-esquerda {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* A trilha fica sempre visível, mesmo com o caixa zerado. */
+.barra-pagamentos {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-bottom: 14px;
+  border-radius: 4px;
+  background: #efe9df;
+}
+
+.barra-pagamentos span {
+  display: block;
+  border-radius: 4px;
+}
+
+.lista-pagamentos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.lista-pagamentos li {
+  display: grid;
+  grid-template-columns: 14px 1fr 60px 120px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.percentual {
+  color: #8a8a8a;
+  font-size: 12px;
+  text-align: right;
+  padding-right: 16px;
+}
+
+.lista-pagamentos strong {
+  text-align: right;
+}
+
+.link {
+  color: #7a1b22;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.tabela th {
+  padding: 12px 8px;
+  background: #f0ebe2;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: #6b6b6b;
+  text-transform: uppercase;
+}
+
+.tabela td {
+  padding: 18px 8px;
+  border-bottom: 1px solid #efe9df;
+}
+
+.fechamento {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.selo {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #7a1b22;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.resumo {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.resumo div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.resumo dd {
+  margin: 0;
+}
+
+.esperado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f5f0e8;
+  font-size: 14px;
+}
+
+.esperado strong {
+  font-size: 20px;
+  color: #7a1b22;
+}
+
+.campo-rotulo {
+  font-size: 12px;
+  color: #6b6b6b;
+}
+
+.campo {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d9d0c2;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 17px;
+}
+
+.divergencia {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdf6f6;
+  color: #b3261e;
+  font-size: 13px;
+}
+
+.confere {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #e8f4ea;
+  color: #2e7d32;
+  font-size: 13px;
+}
+
+.botao-confirmar {
+  height: 58px;
+  border: none;
+  border-radius: 10px;
+  background: #7a1b22;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nota-final {
+  margin: 0;
+  font-size: 11px;
+  color: #8a8a8a;
+  text-align: center;
+}
+
+.principal {
+  flex: 1;
+  min-height: 0;
+}
+
+.clicavel {
+  display: flex;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.clicavel > app-kpi-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.clicavel:focus-visible {
+  outline: 2px solid #7a1b22;
+  outline-offset: 2px;
+}
+
+.lista-saidas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-saidas li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #efe9df;
+}
+
+.lista-saidas small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+.total-saidas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 14px;
+  font-size: 16px;
+}
+
+.total-saidas strong {
+  font-size: 20px;
+  color: #7a1b22;
+}
+
+.obrigatorio {
+  color: #b3261e;
+  font-weight: 700;
+}
+
+/* Título do fechamento com o mesmo estilo do título da página (Caixa do dia). */
+.fechamento h2 {
+  font-family: var(--fonte-titulo);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.seletor {
+  padding: 16px 32px 0;
+}
+
+.seletor app-select {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+}
+
+.historico {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 32px 32px;
+}
+
+.historico h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .seletor,
+  .historico {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .seletor app-select {
+    width: 100%;
+  }
+}
+
+
+/* Subtítulo colado no título do fechamento. */
+.fechamento .card-cabecalho {
+  margin-bottom: 0;
+}
+
+.fechamento .card-nota {
+  margin-top: 2px;
+}
+
+.sem-caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: auto;
+  margin: 16px 32px 0;
+  padding: 32px;
+}
+
+.sem-caixa h2 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.sem-caixa .card-nota {
+  margin: 0;
+}
+
+.sem-caixa .botao-vinho {
+  width: 100%;
+  height: 52px;
+  justify-content: center;
+}
+
+.texto-confirmacao {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4a4a4a;
+}
+
+.linha-datas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-saida {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+
+.acoes-modal {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.acoes-modal button {
+  flex: 1;
+}
+
+.acoes-modal .botao-confirmar {
+  height: 52px;
+  font-size: 16px;
+}
+
+/* Celular: cabeçalho empilhado, KPIs em 2 colunas, uma coluna no corpo e tabela rolando dentro do cartão. */
+@media (max-width: 767px) {
+  .topo {
+    padding: 12px 16px;
+  }
+
+  app-cabecalho-pagina {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 20px 16px 12px;
+  }
+
+  app-cabecalho-pagina ::ng-deep h1 {
+    font-size: 30px;
+  }
+
+  .fechamento h2 {
+    font-size: 30px;
+  }
+
+  app-cabecalho-pagina ::ng-deep .acoes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+  }
+
+  .botao-secundario {
+    height: 48px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+
+  .acoes {
+    flex-wrap: wrap;
+  }
+
+  .acoes .botao-secundario {
+    flex: 1;
+  }
+
+  .indicadores {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 16px;
+  }
+
+  /* O saldo ocupa a linha inteira de baixo. */
+  .indicadores > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Valores dos indicadores menores no celular, para caber no cartão. */
+  .indicadores ::ng-deep .valor {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .indicadores ::ng-deep app-kpi-card,
+  .indicadores ::ng-deep .card {
+    min-width: 0;
+  }
+
+  .card-valor {
+    font-size: 22px;
+  }
+
+  .principal {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 16px 0;
+  }
+
+  :host {
+    flex: none;
+    min-height: auto;
+  }
+
+  .principal {
+    flex: none;
+    min-height: auto;
+  }
+
+  /* A margem do cartão fica preservada: só a tabela rola, dentro da área interna. */
+  .card.card-tabela {
+    overflow: visible;
+  }
+
+  .rolagem {
+    overflow-x: auto;
+  }
+
+  .tabela {
+    min-width: 560px;
+    font-size: 14px;
+  }
+
+  .tabela td {
+    padding: 14px 8px;
+  }
+}

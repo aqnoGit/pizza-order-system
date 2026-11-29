@@ -1,0 +1,301 @@
+/* A tabela ocupa a altura toda disponível, independente da quantidade de pedidos. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 28px 32px 16px;
+}
+
+.rotulo {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #7a1b22;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 36px;
+  font-weight: 400;
+}
+
+.resumo {
+  margin: 0;
+  font-size: 14px;
+  color: #6b6b6b;
+  white-space: nowrap;
+}
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 32px 16px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Personalizado: dois campos com rótulo acima, lado a lado. */
+.painel-intervalo {
+  display: grid;
+  grid-template-columns: 200px 200px auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.voltar {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d9d0c2;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #7a1b22;
+  cursor: pointer;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #6b6b6b;
+}
+
+/* Pagamento e intervalo De/Até lado a lado, na mesma linha. */
+.linha-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 20px;
+}
+
+.campo-select {
+  width: 260px;
+  max-width: 100%;
+}
+
+.campo select {
+  height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid #d9d0c2;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: #2a2a2a;
+}
+
+.campo select:focus {
+  outline: none;
+  border-color: #7a1b22;
+}
+
+.campo input {
+  height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid #d9d0c2;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: #2a2a2a;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: #7a1b22;
+}
+
+.grade-duas {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0 32px 32px;
+}
+
+.grade-duas > app-tabela-admin {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Desktop: tabela completa. A lista de cartões só aparece no celular. */
+.lista-cartoes {
+  display: none;
+}
+
+/* Pago já está finalizado: texto simples, sem selo. */
+/* Cabeçalho mais alto e fixo no topo: continua visível enquanto a lista rola. */
+.tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 20px 8px;
+  background: #7a1b22;
+  color: #fff;
+  box-shadow: none;
+  box-shadow: inset 0 -1px 0 #e0d8cb;
+}
+
+/* A tabela ocupa o cartão de ponta a ponta, com o cabeçalho cobrindo toda a largura. */
+.cartao-tabela {
+  padding: 0;
+}
+
+.tabela thead th:first-child,
+.tabela tbody td:first-child {
+  padding-left: 28px;
+}
+
+.tabela thead th:last-child,
+.tabela tbody td:last-child {
+  padding-right: 28px;
+}
+
+.selo.pago {
+  padding: 0;
+  background: none;
+  color: #6b6b6b;
+}
+
+.selo.pronto {
+  background: #c24a50;
+  color: #fff;
+}
+
+.selo.preparo {
+  background: #f1ebe2;
+  color: #7a5a33;
+}
+
+.selo.cancelado {
+  background: #f1f1f1;
+  color: #6b6b6b;
+}
+
+.vazio {
+  padding: 32px 8px;
+  text-align: center;
+  color: #8a8a8a;
+}
+
+/* Celular: cabeçalho empilhado, a tabela vira uma lista de cartões, sem rolagem lateral. */
+@media (max-width: 767px) {
+  .cabecalho {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px 16px 12px;
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+
+  .filtros {
+    padding: 0 16px 14px;
+  }
+
+  .linha-filtros {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .campo-select {
+    width: 100%;
+  }
+
+  .painel-intervalo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .voltar {
+    grid-column: 1 / -1;
+  }
+
+  .grade-duas {
+    padding: 0 16px 24px;
+  }
+
+  .cartao-tabela {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .cartao-tabela .tabela {
+    display: none;
+  }
+
+  .lista-cartoes {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item-pedido {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border-top: 1px solid #efe9df;
+    font-size: 15px;
+  }
+
+  .item-pedido:first-child {
+    border-top: none;
+  }
+
+  .linha-topo,
+  .linha-base {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .origem {
+    font-weight: 600;
+  }
+
+  .itens,
+  .linha-base span {
+    font-size: 13px;
+    color: #6b6b6b;
+  }
+
+  .linha-base strong {
+    font-size: 17px;
+  }
+
+  .lista-cartoes .vazio {
+    padding: 24px 18px;
+  }
+}

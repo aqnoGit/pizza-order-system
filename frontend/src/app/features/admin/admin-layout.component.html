@@ -1,0 +1,71 @@
+<div class="admin">
+  @if (menuAberto()) {
+    <div class="fundo-menu" (click)="fecharMenu()"></div>
+  }
+  <aside class="menu-lateral" [class.aberto]="menuAberto()">
+    <div class="marca">
+      <img class="logo-menu" src="logo-pede-pizza.png" alt="Pede Pizza" />
+    </div>
+
+    <nav class="navegacao" aria-label="Administração" (click)="fecharMenu()">
+      @for (item of itensMenu; track item.rota) {
+        @if (item.subitens) {
+          <button
+            type="button"
+            class="item item-grupo"
+            [class.ativo]="caixaAberto()"
+            [attr.aria-expanded]="caixaAberto()"
+            (click)="alternarCaixa($event)"
+          >
+            <ng-icon [name]="item.icone" />
+            <span>{{ item.rotulo }}</span>
+          </button>
+          @if (caixaAberto()) {
+            @for (sub of item.subitens; track sub.rota) {
+              <a class="item subitem" [routerLink]="sub.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">
+                <span>{{ sub.rotulo }}</span>
+              </a>
+            }
+          }
+        } @else {
+          <a class="item" [routerLink]="item.rota" routerLinkActive="ativo">
+            <ng-icon [name]="item.icone" />
+            <span>{{ item.rotulo }}</span>
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="perfis" (click)="fecharMenu()">
+      <span class="perfis-titulo">Abrir perfil</span>
+      @for (perfil of perfis; track perfil.rota) {
+        <a class="item" [routerLink]="perfil.rota" routerLinkActive="ativo">
+          <ng-icon [name]="perfil.icone" />
+          <span>{{ perfil.rotulo }}</span>
+        </a>
+      }
+    </div>
+
+    <div class="usuario">
+      <span class="usuario-inicial">RL</span>
+      <div>
+        <strong>Administrador</strong>
+        <small>Autenticado</small>
+      </div>
+    </div>
+    <button type="button" class="botao-sair" (click)="sair()">Sair</button>
+  </aside>
+
+  <div class="principal">
+    <div class="barra-mobile" [class.cozinha]="ehCozinha()">
+      <button type="button" class="hamburguer" aria-label="Abrir menu" (click)="alternarMenu()">
+        <ng-icon name="lucideMenu" />
+      </button>
+      <img class="logo-mobile" src="logo-pede-pizza.png" alt="Pede Pizza" />
+    </div>
+    <main class="conteudo-admin" [class.cozinha]="ehCozinha()">
+      <router-outlet />
+    </main>
+    <app-snackbar />
+  </div>
+</div>

@@ -1,0 +1,193 @@
+<div class="tela">
+  @if (!ehAdmin) {
+    <header class="barra">
+      <div></div>
+      <img class="logo" src="logo-pede-pizza.png" alt="Pede Pizza" />
+      <div class="barra-direita">
+        <button type="button" class="botao-icone" (click)="alternarCozinha()">
+          {{ cozinhaAberta() ? 'Fechar cozinha' : 'Abrir cozinha' }}
+        </button>
+        <span class="separador">|</span>
+        <button type="button" class="botao-icone" (click)="sair()" aria-label="Sair do perfil cozinha" title="Sair">
+          Sair
+        </button>
+      </div>
+    </header>
+  }
+
+  <div class="corpo">
+    <aside class="forno" aria-label="No forno">
+      @for (pedido of forno(); track pedido.id) {
+        <article class="cartao-forno">
+          <header class="cartao-topo">
+            <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
+          </header>
+          <ul class="itens">
+            @for (item of pedido.itens; track $index) {
+              <li class="item" [class.suco]="item.tipo === 'OUTRO'">
+                <span class="tipo">{{ rotuloItem(item) }}</span>
+                <span class="sabores">{{ item.sabores.join(' + ') }}</span>
+              </li>
+            }
+          </ul>
+          <button type="button" class="concluir-forno" (click)="marcarPronto(pedido)">Concluir</button>
+        </article>
+      }
+    </aside>
+
+    <main class="principal">
+      @if (atual(); as pedido) {
+        <article class="em-preparo" [class.atrasado]="atrasado(pedido)">
+          <header class="cartao-topo">
+            <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
+            <span class="cronometro" [class.atrasado]="atrasado(pedido)">{{ cronometro(pedido) }}</span>
+          </header>
+
+          <div class="area" #area>
+            <div
+              class="conteudo"
+              #conteudo
+              [class.unico]="pedido.itens.length === 1"
+              [style.zoom]="pedido.itens.length === 1 ? 1 : escala()"
+            >
+              <ul class="itens">
+                @for (item of pedido.itens; track $index) {
+                  <li class="item" [class.suco]="item.tipo === 'OUTRO'">
+                    <span class="tipo">{{ rotuloItem(item) }}</span>
+                    @if (item.tipo === 'PIZZA') {
+                      <span class="sabores">{{ maiusculo(item.sabores) }}</span>
+                    }
+                    @if (observacoesDoCartao(pedido, item).length > 0) {
+                      <div class="item-observacao">
+                        <svg class="icone-balao" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                        <div class="observacao-linhas">
+                          @for (texto of observacoesDoCartao(pedido, item); track $index) {
+                            <p class="observacao-texto">{{ texto }}</p>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+
+            </div>
+          </div>
+
+          @if (observacaoRodape(pedido).length > 0) {
+            <section class="observacao-box" aria-label="Observações do pedido">
+              <svg class="icone-balao" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <div class="observacao-linhas">
+                @for (texto of observacaoRodape(pedido); track $index) {
+                  <p class="observacao-texto">{{ texto }}</p>
+                }
+              </div>
+            </section>
+          }
+        </article>
+
+        <button type="button" class="botao-concluir" [class.atrasado]="atrasado(pedido)" (click)="enviarAoForno(pedido)">
+          Enviar ao forno
+        </button>
+      } @else {
+        <div class="sem-pedidos">
+          @if (cozinhaAberta()) {
+            <p>Nenhum pedido em preparo.</p>
+          } @else {
+            <p class="fechada-centro">COZINHA FECHADA</p>
+          }
+        </div>
+      }
+    </main>
+
+    <aside class="fila" aria-label="Na fila">
+      <div class="fila-lista">
+        @for (pedido of naFila(); track pedido.id; let i = $index) {
+          <article class="cartao-fila" (click)="puxar(pedido)">
+            <div class="faixa">
+              <span class="ordem">{{ i + 1 }}</span>
+            </div>
+            <header class="cartao-topo">
+              <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
+              <span class="tempo">{{ tempoDesde(pedido.registradoEm) }}</span>
+            </header>
+            @if (pedido.prioritario) {
+              <span class="selo-prioridade">Comanda aberta</span>
+            }
+            <ul class="itens">
+              @for (item of pedido.itens; track $index) {
+                <li class="item" [class.suco]="item.tipo === 'OUTRO'">
+                  <span class="tipo">{{ rotuloItem(item) }}</span>
+                  <span class="sabores">{{ item.sabores.join(' + ') }}</span>
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+      @if (!cozinhaAberta() && atual()) {
+        <p class="aviso-fechada">COZINHA FECHADA</p>
+      }
+    </aside>
+
+    <aside class="menu" [class.aberto]="menuAberto()">
+      <button type="button" class="aba-prontos" (click)="alternarMenu()" [attr.aria-expanded]="menuAberto()">
+        {{ menuAberto() ? 'Fechar' : 'Finalizados' }}
+      </button>
+      <div class="menu-painel" [attr.aria-hidden]="!menuAberto()">
+        <div class="menu-conteudo">
+          <section class="menu-secao" aria-labelledby="titulo-prontos">
+            <h2 id="titulo-prontos" class="menu-titulo">Finalizados</h2>
+            @for (pedido of prontos(); track pedido.id) {
+              <article class="menu-pronto">
+                <button
+                  type="button"
+                  class="menu-item"
+                  (click)="alternarPronto(pedido.id)"
+                  [attr.aria-expanded]="prontoAberto() === pedido.id"
+                >
+                  <span class="menu-mesa">Mesa {{ pedido.numeroMesa }}</span>
+                  <span class="menu-resumo">{{ tempoDesde(pedido.registradoEm) }}</span>
+                </button>
+                @if (prontoAberto() === pedido.id) {
+                  <div class="menu-detalhe">
+                    <ul class="itens">
+                      @for (item of pedido.itens; track $index) {
+                        <li class="item" [class.suco]="item.tipo === 'OUTRO'">
+                          <span class="tipo">{{ rotuloItem(item) }}</span>
+                          <span class="sabores">{{ item.sabores.join(' + ') }}</span>
+                        </li>
+                      }
+                    </ul>
+                    @for (texto of observacoesDo(pedido); track $index) {
+                      <p class="menu-observacao">{{ texto }}</p>
+                    }
+                  </div>
+                }
+              </article>
+            } @empty {
+              <p class="menu-vazio">Nenhum pedido finalizado ainda.</p>
+            }
+          </section>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  @if (modalAberto()) {
+    <div class="modal-fundo" (click)="cancelarFechamento()">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal" (click)="$event.stopPropagation()">
+        <h2 id="titulo-modal" class="modal-titulo">Atenção</h2>
+        <p class="modal-texto">Novos pedidos serão rejeitados enquanto a cozinha estiver fechada. Deseja continuar?</p>
+        <div class="modal-acoes">
+          <button type="button" class="modal-cancelar" (click)="cancelarFechamento()">Cancelar</button>
+          <button type="button" class="modal-confirmar" (click)="confirmarFechamento()">Sim</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,244 @@
+<div class="pagina">
+  @if (!ehAdmin) {
+    <app-cabecalho-interno (sair)="sair()" />
+  }
+
+  <main class="conteudo">
+    <nav class="trilha">
+      <a class="link-voltar" [routerLink]="baseMesas">
+        <ng-icon name="lucideArrowLeft" />
+        Todas as mesas
+      </a>
+      <span class="separador">/</span>
+      <span class="trilha-atual">{{ tituloMesa() }}</span>
+    </nav>
+
+    <header class="cabecalho-comanda">
+      <h1 class="titulo">{{ tituloMesa() }}</h1>
+      <span class="pill">Comanda aberta</span>
+    </header>
+
+    @if (carregando()) {
+      <p class="aviso">Carregando comanda...</p>
+    } @else if (comanda(); as comandaAtual) {
+      <section class="cartao">
+        <header class="cartao-cabecalho">
+          <h2>Pedidos</h2>
+          <span class="aviso">{{ quantidadeItens() }} itens</span>
+        </header>
+
+        @if (semItens()) {
+          <p class="aviso">Nenhum item na comanda.</p>
+        } @else {
+          <ul class="itens">
+            @for (item of comandaAtual.itens; track $index) {
+              <li class="item">
+                <span class="quantidade-badge">{{ item.quantidade }}x</span>
+                <div class="item-texto">
+                  <div class="item-linha">
+                    <span class="item-nome">{{ item.nome }}</span>
+                    <span class="item-subtotal">{{ item.subtotal | moeda }}</span>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        <button type="button" class="botao-primario" [attr.aria-expanded]="cardapioAberto()" (click)="alternarCardapio()">
+          <ng-icon [name]="cardapioAberto() ? 'lucideMinus' : 'lucidePlus'" />
+          {{ cardapioAberto() ? 'Fechar cardápio' : 'Adicionar pedido' }}
+        </button>
+      </section>
+
+      @if (cardapioAberto()) {
+        <section class="cartao" aria-label="Cardápio">
+          <h2>Cardápio</h2>
+          @if (cardapio().length === 0) {
+            <p class="aviso">Nenhum produto disponível.</p>
+          } @else {
+            <app-select rotulo="Tipo" [opcoes]="opcoesTipo()" [valor]="tipoSelecionado()" (alterado)="escolherTipo($event)" />
+            @if (ehTipoPizza()) {
+              <div class="montador">
+                <span class="rotulo-campo">Tamanho</span>
+                <div class="tamanhos">
+                  <button type="button" class="tamanho" [class.ativo]="tamanhoMontagem() === 'MEDIA'"
+                    (click)="escolherTamanhoMontagem('MEDIA')">Média</button>
+                  <button type="button" class="tamanho" [class.ativo]="tamanhoMontagem() === 'GRANDE'"
+                    (click)="escolherTamanhoMontagem('GRANDE')">Grande</button>
+                </div>
+                <label class="marca-borda">
+                  <input type="checkbox" [checked]="bordaMarcada()"
+                    (change)="alternarBordaMarcada($any($event.target).checked)" />
+                  Borda recheada
+                </label>
+                @if (bordaMarcada()) {
+                  <ul class="sabores">
+                    @for (borda of bordasDisponiveis(); track borda.id) {
+                      <li>
+                        <button type="button" class="sabor" [class.ativo]="bordaEscolhidaId() === borda.id"
+                          (click)="escolherBorda(borda.id)">
+                          <span class="sabor-nome">{{ borda.nome }}</span>
+                          @if (borda.descricao) {
+                            <span class="sabor-descricao">{{ borda.descricao }}</span>
+                          }
+                          <span class="sabor-preco">{{ precoDaBorda(borda) | moeda }}</span>
+                        </button>
+                      </li>
+                    } @empty {
+                      <li class="aviso">Nenhuma borda cadastrada.</li>
+                    }
+                  </ul>
+                }
+                <span class="rotulo-campo">Até 2 sabores</span>
+                <input type="search" class="busca-sabor" placeholder="Buscar sabor pelo nome"
+                  [value]="buscaSabor()" (input)="buscaSabor.set($any($event.target).value)" />
+                <ul class="sabores">
+                  @for (sabor of saboresFiltrados(); track sabor.id) {
+                    <li>
+                      <button type="button" class="sabor" [class.ativo]="selecionado(sabor.id)"
+                        [disabled]="bloqueado(sabor.id)" (click)="alternarSabor(sabor.id)">
+                        <span class="sabor-nome">{{ sabor.nome }}</span>
+                        @if (sabor.descricao) {
+                          <span class="sabor-descricao">{{ sabor.descricao }}</span>
+                        }
+                        <span class="sabor-preco">{{ precoDoTamanho(sabor) | moeda }}</span>
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="aviso">Nenhum sabor encontrado.</li>
+                  }
+                </ul>
+                <span class="rotulo-campo">Observação</span>
+                <input type="text" class="busca-sabor" placeholder="Ex.: sem cebola, borda recheada"
+                  [value]="observacaoPizza()" (input)="observacaoPizza.set($any($event.target).value)" />
+                <button type="button" class="botao-contorno" [disabled]="saboresEscolhidos().length === 0 || (bordaMarcada() && !bordaSelecionada())" (click)="montarPizza()">
+                  Adicionar pizza ({{ precoMontagem() | moeda }})
+                </button>
+                @for (pizza of pizzasMontadas(); track pizza.id) {
+                  <div class="linha-montagem">
+                    <span>{{ pizza.tamanho === 'MEDIA' ? 'Média' : 'Grande' }} · {{ pizza.nomes.join(' / ') }}@if (pizza.borda) { · Borda {{ pizza.borda.nome }} }@if (pizza.observacao) { · {{ pizza.observacao }} }</span>
+                    <strong>{{ pizza.preco | moeda }}</strong>
+                    <button type="button" class="botao-quantidade" aria-label="Remover pizza" (click)="removerPizza(pizza.id)">
+                      <ng-icon name="lucideMinus" />
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else if (grupoAtual(); as grupo) {
+              <ul class="produtos">
+                @for (linha of grupo.linhas; track linha.chave) {
+                  <li class="produto">
+                    <div class="produto-info">
+                      <span class="produto-nome">{{ linha.nome }}@if (linha.rotulo) { · {{ linha.rotulo }} }</span>
+                      @if (linha.descricao) {
+                        <span class="aviso">{{ linha.descricao }}</span>
+                      }
+                      <span class="produto-preco">{{ linha.preco | moeda }}</span>
+                      @if (linha.geloELimao) {
+                        <div class="opcoes-bebida">
+                          <label class="marca-borda">
+                            <input type="checkbox" [checked]="opcaoBebidaMarcada(linha.produtoId, 'gelo')"
+                              (change)="alternarOpcaoBebida(linha.produtoId, 'gelo', $any($event.target).checked)" />
+                            Gelo
+                          </label>
+                          <label class="marca-borda">
+                            <input type="checkbox" [checked]="opcaoBebidaMarcada(linha.produtoId, 'limao')"
+                              (change)="alternarOpcaoBebida(linha.produtoId, 'limao', $any($event.target).checked)" />
+                            Limão
+                          </label>
+                        </div>
+                      }
+                    </div>
+                    <div class="quantidade">
+                      <button type="button" class="botao-quantidade" [attr.aria-label]="'Remover ' + linha.nome + ' ' + linha.rotulo"
+                        [disabled]="quantidadeDe(linha.chave) === 0" (click)="remover(linha.chave)">
+                        <ng-icon name="lucideMinus" />
+                      </button>
+                      <span class="quantidade-valor">{{ quantidadeDe(linha.chave) }}</span>
+                      <button type="button" class="botao-quantidade" [attr.aria-label]="'Adicionar ' + linha.nome + ' ' + linha.rotulo"
+                        (click)="adicionar(linha.chave)">
+                        <ng-icon name="lucidePlus" />
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="aviso">Nenhum produto neste tipo.</p>
+            }
+          }
+          @if (erroPedido()) {
+            <p class="mensagem-erro" role="alert">{{ erroPedido() }}</p>
+          }
+          <button type="button" class="botao-primario"
+            [disabled]="enviando() || itensDoPedido().length === 0" (click)="enviarPedido()">
+            <ng-icon name="lucideSend" />
+            Enviar pedido ({{ totalDoPedido() | moeda }})
+          </button>
+        </section>
+      }
+
+      <button type="button" class="botao-contorno">
+        <ng-icon name="lucidePrinter" />
+        Imprimir pré-conta
+      </button>
+
+      @if (!semItens()) {
+      <section class="conta">
+        <h2 class="conta-titulo">A conta, por favor.</h2>
+        <p class="linha-conta">
+          <span>Subtotal</span>
+          <span>{{ comandaAtual.valorTotal | moeda }}</span>
+        </p>
+        <p class="total">
+          <span>Total</span>
+          <strong>{{ comandaAtual.valorTotal | moeda }}</strong>
+        </p>
+        <button type="button" class="botao-contorno dividir">
+          <span>Dividir por 4 pessoas</span>
+          <span class="valor-dividir">{{ (comandaAtual.valorTotal / 4) | moeda }}</span>
+        </button>
+        <button type="button" class="botao-primario">
+          <ng-icon name="lucideCreditCard" />
+          Solicitar pagamento
+        </button>
+        <button type="button" class="botao-contorno" (click)="abrirResumo()" [hidden]="resumoAberto()">
+          <ng-icon name="lucideCheck" />
+          Fechar comanda
+        </button>
+        <p class="nota">Confirme o recebimento no caixa para fechar a comanda e liberar a mesa.</p>
+      </section>
+      }
+
+      @if (erro()) {
+        <p class="mensagem-erro" role="alert">{{ erro() }}</p>
+      }
+
+      @if (resumoAberto()) {
+        <div class="fundo-popup">
+        <section class="cartao resumo popup-fechar" aria-label="Resumo do fechamento">
+          <h2>Fechar comanda</h2>
+          <p class="aviso">{{ comandaAtual.itens.length }} item(ns) — total {{ comandaAtual.valorTotal | moeda }}</p>
+          <div class="campo">
+            <label for="observacao">Observação</label>
+            <textarea id="observacao" rows="3" [formControl]="observacao"></textarea>
+          </div>
+          <div class="acoes">
+            <button type="button" class="botao-contorno" [disabled]="fechando()" (click)="cancelarResumo()">
+              Cancelar
+            </button>
+            <button type="button" class="botao-primario" [disabled]="fechando()" (click)="confirmarFechamento()">
+              <ng-icon name="lucideCheck" />
+              Confirmar fechamento
+            </button>
+          </div>
+        </section>
+        </div>
+      }
+
+    } @else if (erro()) {
+      <p class="mensagem-erro" role="alert">{{ erro() }}</p>
+    }
+  </main>
+</div>

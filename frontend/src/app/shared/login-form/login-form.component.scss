@@ -1,68 +1,188 @@
+:host {
+  display: block;
+}
+
 .pagina {
   display: flex;
-  flex-direction: column;
-  width: 100%;
   min-height: 100vh;
-  min-height: 100dvh;
-  background: white;
+  background: #fff;
+  color: #2a2a2a;
+  font-family: var(--fonte-base);
 }
 
-.cartao {
-  width: 100%;
+/* Celular: uma coluna, com a logo no topo. */
+.painel-marca {
+  display: none;
 }
 
-@media (min-width: 640px) {
-  .pagina {
-    align-items: center;
-    justify-content: center;
-    padding: clamp(24px, 4vh, 48px) 16px;
-  }
-
-  .cartao {
-    width: clamp(384px, 34vw, 480px);
-  }
-}
-
-.cabecalho {
+.painel-form {
   display: flex;
-  justify-content: center;
-  padding: 24px 16px;
-  border-bottom: 1px solid var(--cor-borda);
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topo-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 36px 24px 22px;
+  border-bottom: 1px solid #efe9df;
 }
 
 .logo {
-  height: clamp(72px, 9vh, 104px);
+  height: 80px;
 }
 
-.conteudo {
-  padding: clamp(28px, 4vh, 44px) clamp(20px, 4vw, 36px) 24px;
+.ambiente {
+  display: none;
 }
 
-.saudacao,
-.frase {
-  margin: 0;
-  color: var(--cor-marca);
-  font-family: var(--fonte-titulo);
-  font-weight: 500;
+.cartao {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px;
+  box-sizing: border-box;
+}
+
+.rotulo-boas-vindas {
+  display: none;
 }
 
 .saudacao {
-  font-size: clamp(30px, 24px + 1.2vw, 40px);
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 34px;
+  font-weight: 400;
+  color: var(--cor-marca);
 }
 
 .frase {
-  font-size: clamp(18px, 16px + 0.4vw, 22px);
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 20px;
+  color: var(--cor-marca);
 }
 
 .subtitulo {
-  margin: 16px 0 32px;
-  color: var(--cor-texto-secundario);
+  margin: 0;
+  font-size: 15px;
+  color: #6b6b6b;
 }
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.campo label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.campo-com-icone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 1px solid #e0d8cb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.campo-com-icone:focus-within {
+  border-color: var(--cor-marca);
+}
+
+.icone-inicio {
+  color: #8a8a8a;
+  font-size: 18px;
+}
+
+.campo-com-icone input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: #2a2a2a;
+}
+
+.campo-com-icone input::placeholder {
+  color: #9a9a9a;
+}
+
+.botao-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #8a8a8a;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.mostrar-senha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #6b6b6b;
+  cursor: pointer;
+}
+
+.mostrar-senha input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cor-marca);
+}
+
+.mensagem-erro {
+  margin: 0;
+  color: #b3261e;
+  font-size: 14px;
+}
+
+.botao-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 56px;
+  border: none;
+  border-radius: 10px;
+  background: var(--cor-marca);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-primario:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.aviso-acesso {
+  display: none;
 }
 
 .acesso {
@@ -70,18 +190,361 @@ form {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin: 32px 0 16px;
-  color: var(--cor-marca);
+  margin: 8px 0 0;
   font-size: 14px;
+  color: var(--cor-marca);
+}
 
-  ng-icon {
-    --ng-icon__size: 20px;
+.rodape-login {
+  display: none;
+}
+
+/* Notebook e tablet: dois painéis, marca à esquerda e formulário à direita. */
+@media (min-width: 900px) {
+  .painel-marca {
+    display: flex;
+    flex: 0 0 42%;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px 56px;
+    box-sizing: border-box;
+    background: var(--cor-marca);
+    color: #fff;
+  }
+
+  .marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--fonte-titulo);
+    font-size: 22px;
+  }
+
+  .marca-circulo {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #a13337;
+  }
+
+  .chamada-rotulo {
+    margin: 0 0 16px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .chamada-titulo {
+    margin: 0;
+    font-family: var(--fonte-titulo);
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  .chamada-traco {
+    display: block;
+    width: 36px;
+    height: 1px;
+    margin: 28px 0;
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .chamada-texto {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    opacity: 0.9;
+  }
+
+  .unidade {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+  }
+
+  .unidade span {
+    opacity: 0.7;
+  }
+
+  .painel-form {
+    flex: 1;
+  }
+
+  .topo-form {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 24px 40px;
+    border-bottom: none;
+  }
+
+  .logo {
+    display: none;
+  }
+
+  .ambiente {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #6b6b6b;
+  }
+
+  .cartao {
+    justify-content: center;
+    align-items: center;
+    padding: 24px 40px;
+  }
+
+  .cartao > * {
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .rotulo-boas-vindas {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cor-marca);
+    font-weight: 600;
+  }
+
+  .saudacao {
+    font-size: 40px;
+  }
+
+  .frase {
+    display: none;
+  }
+
+  .aviso-acesso {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    color: #6b6b6b;
+    line-height: 1.4;
+  }
+
+  .rodape-login {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    font-size: 13px;
+    color: #8a8a8a;
   }
 }
 
-.versao {
-  margin: 0;
-  text-align: center;
-  color: var(--cor-texto-secundario);
-  font-size: 13px;
+.logo-painel {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .logo-painel {
+    display: block;
+    height: 72px;
+    align-self: flex-start;
+    filter: brightness(0) invert(1);
+  }
+}
+
+/* Painel da marca centralizado: logo e textos no meio do espaço. */
+@media (min-width: 900px) {
+  .painel-marca {
+    align-items: center;
+    text-align: center;
+  }
+
+  .logo-painel {
+    align-self: center;
+  }
+
+  .chamada {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .chamada-traco {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Textos do painel da marca alinhados ao centro, linha por linha. */
+@media (min-width: 900px) {
+  .chamada,
+  .chamada-rotulo,
+  .chamada-titulo,
+  .chamada-texto {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* Logo e chamada centralizados no meio do painel vinho. */
+@media (min-width: 900px) {
+  .painel-marca {
+    justify-content: center;
+    gap: 56px;
+  }
+}
+
+/* Como no print: logo no canto superior esquerdo, textos alinhados à esquerda e no meio do painel. */
+@media (min-width: 900px) {
+  .painel-marca {
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0;
+    text-align: left;
+  }
+
+  .logo-painel {
+    align-self: flex-start;
+  }
+
+  .chamada {
+    align-items: flex-start;
+    margin: auto 0;
+  }
+
+  .chamada,
+  .chamada-rotulo,
+  .chamada-titulo,
+  .chamada-texto {
+    text-align: left;
+  }
+
+  .chamada-traco {
+    margin-left: 0;
+    margin-right: auto;
+  }
+}
+
+/* Só a logo da pizzaria fica centralizada, na altura do "Bom dia" do formulário. */
+@media (min-width: 900px) {
+  .painel-marca {
+    padding-top: 200px;
+  }
+
+  .logo-painel {
+    align-self: center;
+  }
+}
+
+/* A logo sai do fluxo: fica na altura do "Bom dia" e o texto continua no meio do painel. */
+@media (min-width: 900px) {
+  .painel-marca {
+    position: relative;
+    padding-top: 48px;
+  }
+
+  .logo-painel {
+    position: absolute;
+    top: 200px;
+    left: 50%;
+    transform: translateX(-50%);
+    align-self: auto;
+  }
+}
+
+/* Logo um pouco mais para cima. */
+@media (min-width: 900px) {
+  .logo-painel {
+    top: 140px;
+  }
+}
+
+/* Mobile: a saudação fica no formulário e a logo no topo. */
+.saudacao-painel {
+  display: none;
+}
+
+.logo-form {
+  display: none;
+}
+
+/* Desktop: saudação no painel vinho e logo no lugar do "Bom dia" do formulário. */
+@media (min-width: 900px) {
+  .saudacao-painel {
+    position: absolute;
+    top: 140px;
+    left: 0;
+    right: 0;
+    display: block;
+    text-align: center;
+    color: #fff;
+  }
+
+  .rotulo-painel {
+    margin: 0 0 12px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  .saudacao-painel-titulo {
+    margin: 0;
+    font-family: var(--fonte-titulo);
+    font-size: 40px;
+    font-weight: 400;
+  }
+
+  .logo-form {
+    display: block;
+    height: 72px;
+    margin: 0 auto 40px;
+  }
+
+  .rotulo-boas-vindas,
+  .cartao > .saudacao {
+    display: none;
+  }
+}
+
+/* A logo mantém a proporção original (não é esticada pela regra dos filhos do cartão). */
+@media (min-width: 900px) {
+  .cartao > img.logo-form {
+    width: auto;
+    max-width: none;
+    height: 72px;
+  }
+}
+
+/* Saudação no painel vinho alinhada à esquerda, como o texto da chamada. */
+@media (min-width: 900px) {
+  .saudacao-painel {
+    left: 56px;
+    right: 56px;
+    text-align: left;
+  }
+}
+
+/* Texto da chamada alinhado embaixo, no painel vinho. */
+@media (min-width: 900px) {
+  .chamada {
+    margin: auto 0;
+  }
+}
+
+/* Experimento: texto do painel vinho maior e mais espaçado. */
+@media (min-width: 900px) {
+  .chamada-rotulo {
+    margin-bottom: 22px;
+    font-size: 13px;
+    letter-spacing: 2.4px;
+  }
+
+  .chamada-titulo {
+    font-size: 52px;
+    line-height: 1.12;
+  }
 }

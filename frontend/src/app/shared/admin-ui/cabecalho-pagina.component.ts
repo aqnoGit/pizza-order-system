@@ -1,0 +1,57 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+@Component({
+  selector: 'app-cabecalho-pagina',
+  template: `
+    <div class="textos">
+      @if (rotulo()) {
+        <p class="rotulo">{{ rotulo() }}</p>
+      }
+      <h1>{{ titulo() }}</h1>
+      @if (subtitulo()) {
+        <p class="subtitulo">{{ subtitulo() }}</p>
+      }
+    </div>
+    <div class="acoes">
+      <ng-content />
+    </div>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding: 28px 32px 20px;
+    }
+    .rotulo {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #7a1b22;
+    }
+    h1 {
+      margin: 0;
+      font-family: var(--fonte-titulo);
+      font-size: 36px;
+      font-weight: 400;
+    }
+    .subtitulo {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #6b6b6b;
+    }
+    .acoes {
+      display: flex;
+      gap: 10px;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CabecalhoPaginaComponent {
+  readonly rotulo = input<string>('');
+  readonly titulo = input.required<string>();
+  readonly subtitulo = input<string>('');
+}

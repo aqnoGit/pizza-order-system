@@ -1,4 +1,6 @@
 package com.pizzaria.dto.request;
 
-public record FecharComandaRequest(String observacao) {
+import com.pizzaria.entity.FormaPagamento;
+
+public record FecharComandaRequest(String observacao, FormaPagamento formaPagamento) {
 }

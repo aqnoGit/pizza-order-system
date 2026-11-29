@@ -12,6 +12,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     public static final String ENDPOINT = "/ws";
+    public static final String ENDPOINT_STOMP = "/ws-stomp";
     public static final String PREFIXO_BROKER = "/topic";
     public static final String PREFIXO_APLICACAO = "/app";
 
@@ -33,5 +34,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registro.addEndpoint(ENDPOINT)
                 .setAllowedOriginPatterns(origensPermitidas)
                 .withSockJS();
+        registro.addEndpoint(ENDPOINT_STOMP)
+                .setAllowedOriginPatterns(origensPermitidas);
     }
 }

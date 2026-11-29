@@ -18,6 +18,6 @@ class MesaMapperTest {
 
         MesaResponse resposta = mesaMapper.paraResponse(new Mesa(id, 7, StatusMesa.OCUPADA));
 
-        assertThat(resposta).isEqualTo(new MesaResponse(id, 7, StatusMesa.OCUPADA));
+        assertThat(resposta).isEqualTo(new MesaResponse(id, 7, StatusMesa.OCUPADA, true, null));
     }
 }

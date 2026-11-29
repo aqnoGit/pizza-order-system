@@ -1,17 +1,29 @@
 package com.pizzaria.service;
 
 import com.pizzaria.dto.request.CriarComandaRequest;
+import com.pizzaria.dto.request.FecharComandaRequest;
 import com.pizzaria.dto.response.ComandaDetalhesResponse;
 import com.pizzaria.dto.response.ComandaResponse;
+import com.pizzaria.entity.Caixa;
 import com.pizzaria.entity.Comanda;
+import com.pizzaria.entity.ItemPedido;
 import com.pizzaria.entity.Mesa;
+import com.pizzaria.entity.Produto;
+import com.pizzaria.entity.StatusCaixa;
 import com.pizzaria.entity.StatusComanda;
 import com.pizzaria.exception.ConflitoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
 import com.pizzaria.mapper.ComandaMapper;
+import com.pizzaria.repository.CaixaRepository;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.MesaRepository;
+import com.pizzaria.repository.PedidoRepository;
+import com.pizzaria.repository.ProdutoRepository;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +44,10 @@ public class ComandaService {
 
     private final ComandaRepository comandaRepository;
     private final MesaRepository mesaRepository;
+    private final CaixaRepository caixaRepository;
     private final ComandaMapper comandaMapper;
+    private final PedidoRepository pedidoRepository;
+    private final ProdutoRepository produtoRepository;
 
     @Transactional
     public ComandaResponse criar(CriarComandaRequest requisicao, UUID garcomId) {
@@ -50,7 +65,16 @@ public class ComandaService {
     public ComandaDetalhesResponse buscarPorId(UUID id) {
         Comanda comanda = comandaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_COMANDA_NAO_ENCONTRADA));
-        return comandaMapper.paraDetalhes(comanda);
+        List<ItemPedido> itens = pedidoRepository.findByComandaId(id).stream()
+                .flatMap(pedido -> pedido.getItens().stream()).toList();
+        return comandaMapper.paraDetalhes(comanda, itens, nomesDosProdutos(itens));
+    }
+
+    private Map<UUID, String> nomesDosProdutos(List<ItemPedido> itens) {
+        Set<UUID> produtoIds = itens.stream().flatMap(item -> item.produtosEnvolvidos().stream())
+                .collect(Collectors.toSet());
+        return produtoRepository.findAllById(produtoIds).stream()
+                .collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +86,11 @@ public class ComandaService {
 
     @Transactional
     public ComandaResponse fechar(UUID id, String observacao) {
+        return fecharComanda(id, new FecharComandaRequest(observacao, null));
+    }
+
+    @Transactional
+    public ComandaResponse fecharComanda(UUID id, FecharComandaRequest requisicao) {
         Comanda comanda = comandaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_COMANDA_NAO_ENCONTRADA));
         if (comanda.estaFechada()) {
@@ -69,7 +98,9 @@ public class ComandaService {
         }
         Mesa mesa = mesaRepository.findById(comanda.getMesaId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_MESA_NAO_ENCONTRADA));
-        comanda.fechar(comandaRepository.somarValorDosItens(id), observacao);
+        comanda.fechar(comandaRepository.somarValorDosItens(id), requisicao.observacao());
+        comanda.registrarPagamento(requisicao.formaPagamento());
+        caixaRepository.findByStatus(StatusCaixa.ABERTO).map(Caixa::getId).ifPresent(comanda::vincularAoCaixa);
         mesa.liberar();
         return comandaMapper.paraResponse(comanda);
     }

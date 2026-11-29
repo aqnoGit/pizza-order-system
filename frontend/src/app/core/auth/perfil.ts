@@ -5,7 +5,7 @@ export const ROTA_LOGIN = '/login';
 const ROTA_INICIAL_POR_PERFIL: Record<Perfil, string> = {
   GARCOM: '/garcom',
   COZINHA: '/cozinha',
-  ADMIN: '/garcom',
+  ADMIN: '/admin',
   CLIENTE: ROTA_LOGIN,
 };
 

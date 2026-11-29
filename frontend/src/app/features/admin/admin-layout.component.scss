@@ -1,0 +1,390 @@
+:host {
+  display: block;
+  height: 100vh;
+}
+
+.admin {
+  display: flex;
+  height: 100%;
+  background: #f5f0e8;
+  font-family: var(--fonte-base);
+  color: #2a2a2a;
+}
+
+.menu-lateral {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+  width: 288px;
+  max-width: 85vw;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background: #7a1b22;
+  color: #fff;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 28px;
+  font-size: 22px;
+}
+
+.marca small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.marca-circulo {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #a13337;
+}
+
+.navegacao,
+.perfis {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.perfis {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.perfis-titulo {
+  padding: 0 16px 8px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.item ng-icon {
+  font-size: 22px;
+}
+
+/* Logo centralizada no topo do menu, em branco sobre o vinho. */
+.marca {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.logo-menu {
+  width: 160px;
+  filter: brightness(0) invert(1);
+}
+
+/* Grupo com opções (Caixa): botão com o mesmo visual do link. */
+.item-grupo {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.subitem {
+  padding: 10px 16px 10px 52px;
+  font-size: 16px;
+}
+
+.item:hover,
+.item.ativo {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px;
+  font-size: 15px;
+}
+
+.usuario-inicial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+}
+
+.usuario small {
+  display: block;
+  opacity: 0.7;
+}
+
+.principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.conteudo-admin {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Rolagem continua funcionando, mas sem barra visível (admin inteiro e menu lateral). */
+.conteudo-admin,
+.conteudo-admin ::ng-deep *,
+.menu-lateral {
+  scrollbar-width: none;
+}
+
+.conteudo-admin::-webkit-scrollbar,
+.conteudo-admin ::ng-deep *::-webkit-scrollbar,
+.menu-lateral::-webkit-scrollbar {
+  display: none;
+}
+
+
+.botao-sair {
+  height: 44px;
+  margin: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.botao-sair:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.menu-lateral.aberto {
+  transform: none;
+}
+
+.hamburguer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--cor-marca);
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.logo-mobile {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 40px;
+}
+
+.barra-mobile {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 16px 12px;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+/* Cozinha: a página não rola; só a fila e o forno têm rolagem. */
+.conteudo-admin.cozinha {
+  overflow: hidden;
+}
+
+.conteudo-admin.cozinha > router-outlet {
+  display: none;
+}
+
+.conteudo-admin.cozinha > ::ng-deep :not(router-outlet) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: calc(100vh - 76px);
+  min-height: 0;
+}
+
+.barra-mobile.cozinha {
+  background: var(--cor-marca);
+  color: #fff;
+}
+
+.barra-mobile.cozinha .hamburguer {
+  color: #fff;
+}
+
+.barra-mobile.cozinha .logo-mobile {
+  filter: brightness(0) invert(1);
+}
+
+.fundo-menu {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 767px) {
+  .barra-mobile {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 48px 12px 8px;
+    box-sizing: border-box;
+    background: #fff;
+  }
+
+  .hamburguer {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--cor-marca);
+    font-size: 26px;
+    cursor: pointer;
+  }
+
+  .logo-mobile {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 40px;
+  }
+
+  .menu-lateral {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    max-width: 85vw;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+
+  .menu-lateral.aberto {
+    transform: none;
+  }
+
+  .fundo-menu {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Telas do admin no celular: colunas viram uma só (ou duas, nos indicadores) e nada passa da largura da tela. */
+@media (max-width: 767px) {
+  .conteudo-admin {
+    overflow-x: hidden;
+  }
+
+  .conteudo-admin ::ng-deep .grade,
+  .conteudo-admin ::ng-deep .grade-duas,
+  .conteudo-admin ::ng-deep .indicadores,
+  .conteudo-admin ::ng-deep .principal {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .conteudo-admin ::ng-deep .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .conteudo-admin ::ng-deep .grade > *,
+  .conteudo-admin ::ng-deep .grade-duas > *,
+  .conteudo-admin ::ng-deep .indicadores > *,
+  .conteudo-admin ::ng-deep .principal > *,
+  .conteudo-admin ::ng-deep .coluna-esquerda {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  .conteudo-admin ::ng-deep .cabecalho {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px 16px 12px;
+  }
+
+  .conteudo-admin ::ng-deep .card {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .conteudo-admin ::ng-deep .area {
+    padding: 0 16px 24px;
+  }
+
+  .conteudo-admin ::ng-deep .area .busca {
+    margin: 0;
+  }
+}
+
+/* Barra superior no celular: sem trilha nem data, para caber em uma linha abaixo da ilha. */
+@media (max-width: 767px) {
+  app-topo-admin {
+    padding: 8px 16px !important;
+  }
+
+  app-topo-admin ::ng-deep .trilha,
+  app-topo-admin ::ng-deep .data {
+    display: none;
+  }
+}
+
+/* No celular, o "Loja aberta" fica só em texto cinza, com a bolinha verde. */
+@media (max-width: 767px) {
+  app-topo-admin ::ng-deep .loja {
+    padding: 0;
+    background: none;
+    color: #6b6b6b;
+    font-weight: 400;
+  }
+}

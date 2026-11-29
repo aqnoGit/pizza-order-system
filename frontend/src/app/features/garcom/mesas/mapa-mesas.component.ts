@@ -1,0 +1,174 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideBell } from '@ng-icons/lucide';
+import { Router } from '@angular/router';
+import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { tocarAlertaPronto } from '../../../core/notificacoes/alerta-pronto';
+import { PedidoPronto, PedidosProntosService } from '../../../core/notificacoes/pedidos-prontos.service';
+import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
+import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
+import { ComandaService } from '../comanda/comanda.service';
+import { PedidoService } from '../comanda/pedido.service';
+import { Mesa } from './mesa';
+import { MesaCardComponent } from './mesa-card.component';
+import { MesasService } from './mesas.service';
+
+export const MENSAGEM_ERRO_MESAS = 'Não foi possível carregar as mesas. Tente novamente.';
+export const MENSAGEM_ERRO_ABRIR_COMANDA = 'Não foi possível abrir a comanda. Tente novamente.';
+
+interface EstadoMapa {
+  carregando: boolean;
+  mesas: Mesa[];
+  erro: string | null;
+}
+
+@Component({
+  selector: 'app-mapa-mesas',
+  imports: [CabecalhoInternoComponent, MesaCardComponent, NgIcon],
+  viewProviders: [provideIcons({ lucideBell })],
+  templateUrl: './mapa-mesas.component.html',
+  styleUrl: './mapa-mesas.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MapaMesasComponent {
+  private readonly mesasService = inject(MesasService);
+  private readonly comandaService = inject(ComandaService);
+  private readonly router = inject(Router);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly pedidosProntos = inject(PedidosProntosService);
+  private readonly pedidoService = inject(PedidoService);
+
+  protected readonly prontos = signal<PedidoPronto[]>([]);
+  protected readonly popupPronto = signal<PedidoPronto | null>(null);
+  protected readonly listaAberta = signal(false);
+
+  protected readonly abrindo = signal(false);
+  protected readonly erroAbrir = signal<string | null>(null);
+
+  private readonly atualizar = new BehaviorSubject<void>(undefined);
+
+  /** Ferramentas de administração só valem dentro da área do admin (/admin/garcom). */
+  protected readonly ehAdmin =
+    inject(AuthService).perfilAtual() === 'ADMIN' && this.router.url.startsWith('/admin');
+
+  protected readonly estado = toSignal(
+    this.atualizar.pipe(
+      switchMap(() =>
+        this.mesasService.listar().pipe(
+          map((mesas): EstadoMapa => ({ carregando: false, mesas, erro: null })),
+          catchError(() => {
+            this.snackbar.mostrar(MENSAGEM_ERRO_MESAS);
+            return of<EstadoMapa>({ carregando: false, mesas: [], erro: MENSAGEM_ERRO_MESAS });
+          }),
+          startWith<EstadoMapa>({ carregando: true, mesas: [], erro: null }),
+        ),
+      ),
+    ),
+    { requireSync: true },
+  );
+
+  protected alternarAtiva(mesa: Mesa): void {
+    this.mesasService.alterarAtiva(mesa.id, mesa.ativa === false).subscribe({
+      next: () => this.atualizar.next(),
+      error: () => this.snackbar.mostrar('Não foi possível alterar a mesa. Tente novamente.'),
+    });
+  }
+
+  private readonly auth = inject(AuthService);
+  protected readonly nomeUsuario = this.auth.nomeAtual();
+  protected readonly dataHoje = (() => {
+    const agora = new Date();
+    const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const dia = String(agora.getDate()).padStart(2, '0');
+    const hora = String(agora.getHours()).padStart(2, '0');
+    const minuto = String(agora.getMinutes()).padStart(2, '0');
+    return `${dia} ${meses[agora.getMonth()]} · ${hora}:${minuto}`;
+  })();
+
+  protected sair(): void {
+    this.auth.sair();
+    void this.router.navigateByUrl('/login');
+  }
+
+  protected adicionarMesa(): void {
+    const proximoNumero = this.estado().mesas.reduce((maior, mesa) => Math.max(maior, mesa.numero), 0) + 1;
+    this.erroAbrir.set(null);
+    this.mesasService.criar(proximoNumero).subscribe({
+      next: () => this.atualizar.next(),
+      error: () => this.snackbar.mostrar('Não foi possível adicionar a mesa. Tente novamente.'),
+    });
+  }
+
+  protected readonly mesasOcupadas = computed(() => this.estado().mesas.filter((m) => m.status === 'OCUPADA').length);
+
+  constructor() {
+    this.pedidoService
+      .listarProntos()
+      .pipe(takeUntilDestroyed())
+      .subscribe((lista) => this.prontos.set(lista));
+    this.pedidosProntos
+      .escutar()
+      .pipe(takeUntilDestroyed())
+      .subscribe((pedido) => {
+        this.receberPronto(pedido);
+        tocarAlertaPronto();
+      });
+  }
+
+  private receberPronto(pedido: PedidoPronto): void {
+    this.prontos.update((lista) => [pedido, ...lista.filter((p) => p.pedidoId !== pedido.pedidoId)]);
+    this.popupPronto.set(pedido);
+  }
+
+  /** Na lista de prontos mostra só as pizzas; pedido sem pizza mostra a descrição inteira. */
+  protected somentePizzas(descricao: string): string {
+    const pizzas = descricao.split(', ').filter((item) => item.includes('Pizza'));
+    return pizzas.length > 0 ? pizzas.join(', ') : descricao;
+  }
+
+  protected rotuloMesa(numero: number): string {
+    return `Mesa ${numero < 10 ? '0' + numero : numero}`;
+  }
+
+  protected fecharPopup(): void {
+    this.popupPronto.set(null);
+  }
+
+  protected abrirLista(): void {
+    this.listaAberta.set(true);
+  }
+
+  protected fecharLista(): void {
+    this.listaAberta.set(false);
+  }
+
+  protected marcarEntregue(pedido: PedidoPronto): void {
+    this.pedidoService.marcarEntregue(pedido.pedidoId).subscribe({
+      next: () => this.prontos.update((lista) => lista.filter((p) => p.pedidoId !== pedido.pedidoId)),
+      error: () => this.snackbar.mostrar('Não foi possível marcar como entregue. Tente novamente.'),
+    });
+  }
+
+  protected selecionarMesa(mesa: Mesa): void {
+    this.erroAbrir.set(null);
+    if (mesa.status === 'OCUPADA') {
+      this.irParaComanda(mesa);
+      return;
+    }
+    this.abrindo.set(true);
+    this.comandaService.criar(mesa.id).subscribe({
+      next: () => this.irParaComanda(mesa),
+      error: () => {
+        this.abrindo.set(false);
+        this.snackbar.mostrar(MENSAGEM_ERRO_ABRIR_COMANDA);
+      },
+    });
+  }
+
+  private irParaComanda(mesa: Mesa): void {
+    const base = this.router.url.startsWith('/admin') ? '/admin/garcom' : '/garcom';
+    this.router.navigate([base, 'mesas', mesa.id, 'comanda']);
+  }
+}

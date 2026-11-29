@@ -1,0 +1,91 @@
+<div class="pagina">
+  <div class="topo-garcom">
+    @if (!ehAdmin) {
+      <app-cabecalho-interno (sair)="sair()" />
+    }
+    @if (!ehAdmin) {
+      <button type="button" class="botao-sair-garcom" (click)="sair()">Sair</button>
+    }
+  </div>
+
+  <main class="conteudo">
+    <section class="saudacao">
+      <p class="saudacao-rotulo">Bom serviço{{ nomeUsuario ? ', ' + nomeUsuario : '' }}</p>
+      <h2 class="saudacao-texto">Cada mesa, uma boa história.</h2>
+    </section>
+
+    <hr class="divisor" />
+
+    <div class="cabecalho-mesas">
+      <h1 class="titulo">Mesas</h1>
+      @if (ehAdmin) {
+        <button type="button" class="botao-adicionar" aria-label="Adicionar mesa" (click)="adicionarMesa()">+</button>
+      }
+    </div>
+
+
+    @if (estado().carregando) {
+      <p class="aviso">Carregando mesas...</p>
+    } @else if (estado().erro) {
+      <p class="aviso">Não foi possível carregar as mesas.</p>
+    } @else if (estado().mesas.length === 0) {
+      <p class="aviso">Nenhuma mesa cadastrada.</p>
+    } @else {
+      <ul class="grade">
+        @for (mesa of estado().mesas; track mesa.id) {
+          <li class="item-mesa">
+            <app-mesa-card
+              [mesa]="mesa"
+              [admin]="ehAdmin"
+              [desabilitada]="abrindo() || mesa.ativa === false"
+              (selecionar)="selecionarMesa($event)"
+              (alternarAtiva)="alternarAtiva($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+  </main>
+
+  <footer class="rodape-aviso">
+    <button type="button" class="aviso-principal" (click)="abrirLista()">
+      <ng-icon name="lucideBell" />
+      @if (prontos().length > 0) {
+        <span>{{ rotuloMesa(prontos()[0].numeroMesa) }} · pedido pronto para servir{{ prontos().length > 1 ? ' (' + prontos().length + ')' : '' }}</span>
+      } @else {
+        <span>Nenhum pedido pronto no momento</span>
+      }
+    </button>
+    <p class="aviso-secundario">Atualizado agora · {{ mesasOcupadas() }} mesas ocupadas</p>
+  </footer>
+
+  @if (popupPronto(); as pedido) {
+    <div class="fundo-popup">
+      <div class="popup" role="alertdialog" aria-live="assertive">
+        <ng-icon name="lucideBell" class="popup-icone" />
+        <p class="popup-titulo">Pedido pronto</p>
+        <p class="popup-mesa">{{ rotuloMesa(pedido.numeroMesa) }}</p>
+        <button type="button" class="botao-ok botao-ok-largo" (click)="fecharPopup()">OK</button>
+      </div>
+    </div>
+  }
+
+  @if (listaAberta()) {
+    <div class="fundo-popup" (click)="fecharLista()">
+      <section class="lista-prontos" aria-label="Pedidos prontos" (click)="$event.stopPropagation()">
+        <h2 class="lista-titulo">Pedidos prontos</h2>
+        <div class="lista-itens">
+        @for (pedido of prontos(); track pedido.pedidoId) {
+          <div class="lista-item">
+            <span>{{ rotuloMesa(pedido.numeroMesa) }} · {{ somentePizzas(pedido.descricao) }}</span>
+            <button type="button" class="botao-entregue" (click)="marcarEntregue(pedido)" aria-label="Marcar como entregue">✓</button>
+          </div>
+        } @empty {
+          <p class="lista-vazia">Nenhum pedido pronto.</p>
+        }
+        </div>
+        <button type="button" class="botao-ok" (click)="fecharLista()">Fechar</button>
+      </section>
+    </div>
+  }
+</div>

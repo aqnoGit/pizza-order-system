@@ -1,10 +1,23 @@
 <div class="pagina">
-  <div class="cartao">
-    <header class="cabecalho">
+  <aside class="painel-marca">
+
+    <div class="chamada">
+      <p class="chamada-rotulo">Do pedido ao forno</p>
+      <h2 class="chamada-titulo">Nao da pra explicar tem que experimetnar</h2>
+      <span class="chamada-traco" aria-hidden="true"></span>
+    </div>
+
+  </aside>
+
+  <section class="painel-form">
+    <header class="topo-form">
       <img src="logo-pede-pizza.png" alt="Pede Pizza Pizzaria" class="logo" />
+      <span class="ambiente"><ng-icon name="lucideLock" aria-hidden="true" /> Ambiente da equipe</span>
     </header>
 
-    <main class="conteudo">
+    <div class="cartao">
+      <img src="logo-pede-pizza.png" alt="Pede Pizza Pizzaria" class="logo-form" />
+      <p class="rotulo-boas-vindas">Bem-vindo de volta</p>
       <h1 class="saudacao">{{ saudacao }}</h1>
       <p class="frase">O bom serviço começa por aqui!</p>
       <p class="subtitulo">{{ subtitulo() }}</p>
@@ -14,7 +27,7 @@
           <label for="usuario">Usuário</label>
           <div class="campo-com-icone">
             <ng-icon class="icone-inicio" name="lucideUser" aria-hidden="true" />
-            <input id="usuario" type="text" formControlName="usuario" placeholder="Digite aqui..." autocomplete="username" />
+            <input id="usuario" type="text" formControlName="usuario" placeholder="Seu usuário" autocomplete="username" />
           </div>
         </div>
 
@@ -22,7 +35,7 @@
           <label for="senha">Senha</label>
           <div class="campo-com-icone">
             <ng-icon class="icone-inicio" name="lucideLock" aria-hidden="true" />
-            <input id="senha" [type]="senhaVisivel() ? 'text' : 'password'" formControlName="senha" placeholder="*********" autocomplete="current-password" />
+            <input id="senha" [type]="senhaVisivel() ? 'text' : 'password'" formControlName="senha" placeholder="Sua senha" autocomplete="current-password" />
             <button type="button" class="botao-icone" [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'" (click)="alternarSenhaVisivel()">
               <ng-icon [name]="senhaVisivel() ? 'lucideEye' : 'lucideEyeOff'" aria-hidden="true" />
             </button>
@@ -34,8 +47,8 @@
         }
 
         <button type="submit" class="botao-primario" [disabled]="formulario.invalid || enviando()">
-          Entrar
           <ng-icon name="lucideArrowRight" aria-hidden="true" />
+          Entrar
         </button>
       </form>
 
@@ -43,7 +56,10 @@
         <ng-icon name="lucideCircleHelp" aria-hidden="true" />
         Precisa de acesso? Fale com a administração.
       </p>
-      <p class="versao">{{ versao }}</p>
-    </main>
-  </div>
+    </div>
+
+    <footer class="rodape-login">
+      <span class="versao">{{ versao }}</span>
+    </footer>
+  </section>
 </div>

@@ -27,6 +27,9 @@ public class Mesa {
     @Column(nullable = false)
     private StatusMesa status;
 
+    @Column(nullable = false)
+    private boolean ativa = true;
+
     public Mesa(UUID id, Integer numero, StatusMesa status) {
         this.id = id;
         this.numero = numero;
@@ -39,5 +42,9 @@ public class Mesa {
 
     public void liberar() {
         this.status = StatusMesa.LIVRE;
+    }
+
+    public void alterarAtiva(boolean novaAtiva) {
+        this.ativa = novaAtiva;
     }
 }

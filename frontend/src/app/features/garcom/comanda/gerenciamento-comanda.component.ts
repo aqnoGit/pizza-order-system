@@ -1,0 +1,443 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideArrowLeft,
+  lucideCheck,
+  lucideCreditCard,
+  lucideMinus,
+  lucidePlus,
+  lucidePrinter,
+  lucideReceipt,
+  lucideSend,
+  lucideUser,
+} from '@ng-icons/lucide';
+import { switchMap } from 'rxjs';
+import { MoedaPipe } from '../../../shared/moeda.pipe';
+import { SelectComponent } from '../../../shared/admin-ui/select.component';
+import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
+import { AuthService } from '../../../core/auth/auth.service';
+import { Mesa } from '../mesas/mesa';
+import { MesasService } from '../mesas/mesas.service';
+import { ComandaDetalhes } from './comanda';
+import { ComandaService } from './comanda.service';
+import { PedidoService } from './pedido.service';
+import { ItemPedidoRequest, Produto, TamanhoPizza } from './produto';
+import { ProdutoService } from './produto.service';
+
+interface LinhaCardapio {
+  chave: string;
+  produtoId: string;
+  nome: string;
+  descricao: string | null;
+  categoria: string;
+  tamanho: TamanhoPizza | null;
+  rotulo: string;
+  preco: number;
+  geloELimao: boolean;
+}
+
+interface GrupoCardapio {
+  titulo: string;
+  linhas: LinhaCardapio[];
+}
+
+const ORDEM_GRUPOS = ['Pizza', 'Calzone', 'Bebidas', 'Outros'];
+
+const TIPO_INICIAL = ORDEM_GRUPOS[0];
+
+const MAXIMO_SABORES = 2;
+
+const ROTULOS_TAMANHO: Record<TamanhoPizza, string> = { MEDIA: 'Média', GRANDE: 'Grande' };
+
+export interface PizzaMontada {
+  id: string;
+  tamanho: TamanhoPizza;
+  saboresIds: string[];
+  nomes: string[];
+  observacao: string | null;
+  borda: BordaMontada | null;
+  preco: number;
+}
+
+export interface BordaMontada {
+  id: string;
+  nome: string;
+  preco: number;
+}
+
+function grupoDe(categoria: string): string {
+  const minuscula = categoria.toLowerCase();
+  if (minuscula.startsWith('pizza') && minuscula.includes('doce')) {
+    return 'Pizza';
+  }
+  if (minuscula.startsWith('pizza')) {
+    return 'Pizza';
+  }
+  if (minuscula.startsWith('borda')) {
+    return 'Bordas';
+  }
+  if (minuscula.startsWith('calzone')) {
+    return 'Calzone';
+  }
+  if (minuscula.startsWith('beb')) {
+    return 'Bebidas';
+  }
+  return 'Outros';
+}
+
+function ehPizza(grupo: string): boolean {
+  return grupo === 'Pizza';
+}
+
+function linhasDe(produto: Produto): LinhaCardapio[] {
+  const grupo = grupoDe(produto.categoria);
+  const base = { produtoId: produto.id, nome: produto.nome, descricao: produto.descricao, categoria: grupo };
+  if (ehPizza(grupo)) {
+    return [];
+  }
+  return [
+    { ...base, chave: produto.id, tamanho: null, rotulo: '', preco: produto.preco ?? 0, geloELimao: aceitaGeloELimao(produto) },
+  ];
+}
+
+/** Gelo e limão só são oferecidos para Coca e Água mineral com gás. */
+function aceitaGeloELimao(produto: Produto): boolean {
+  const nome = produto.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return nome.includes('coca') || nome.includes('agua mineral com gas');
+}
+
+function agruparPorCategoria(linhas: LinhaCardapio[]): GrupoCardapio[] {
+  return ORDEM_GRUPOS
+    .map((titulo) => ({ titulo, linhas: linhas.filter((linha) => linha.categoria === titulo) }))
+    .filter((grupo) => grupo.linhas.length > 0);
+}
+
+export const MENSAGEM_ERRO_CARREGAR_COMANDA ='Não foi possível carregar a comanda. Tente novamente.';
+export const MENSAGEM_ERRO_CARREGAR_CARDAPIO = 'Não foi possível carregar o cardápio. Tente novamente.';
+export const MENSAGEM_ERRO_ENVIAR_PEDIDO = 'Não foi possível enviar o pedido. Tente novamente.';
+export const MENSAGEM_ERRO_FECHAR_COMANDA = 'Não foi possível fechar a comanda. Tente novamente.';
+
+@Component({
+  selector: 'app-gerenciamento-comanda',
+  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, CabecalhoInternoComponent],
+  viewProviders: [
+    provideIcons({
+      lucideArrowLeft,
+      lucideCheck,
+      lucideCreditCard,
+      lucideMinus,
+      lucidePlus,
+      lucidePrinter,
+      lucideReceipt,
+      lucideSend,
+      lucideUser,
+    }),
+  ],
+  templateUrl: './gerenciamento-comanda.component.html',
+  styleUrl: './gerenciamento-comanda.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GerenciamentoComandaComponent {
+  private readonly comandaService = inject(ComandaService);
+  private readonly produtoService = inject(ProdutoService);
+  private readonly pedidoService = inject(PedidoService);
+  private readonly mesasService = inject(MesasService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Rota da área de mesas: dentro do admin fica em /admin/garcom para manter o menu lateral. */
+  protected readonly baseMesas = this.router.url.startsWith('/admin') ? '/admin/garcom' : '/garcom';
+  /** Dentro do admin o menu lateral já cuida do topo, então o cabeçalho do garçom não aparece. */
+  private readonly auth = inject(AuthService);
+  protected readonly ehAdmin =
+    this.auth.perfilAtual() === 'ADMIN' && this.router.url.startsWith('/admin');
+  protected readonly mesa = signal<Mesa | null>(null);
+  protected readonly tituloMesa = computed(() => {
+    const numero = this.mesa()?.numero;
+    return numero === undefined ? 'Comanda' : `Mesa ${String(numero).padStart(2, '0')}`;
+  });
+  protected readonly comanda = signal<ComandaDetalhes | null>(null);
+  protected readonly carregando = signal(true);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly cardapioAberto = signal(false);
+  protected readonly resumoAberto = signal(false);
+  protected readonly fechando = signal(false);
+  protected readonly observacao = new FormControl('', { nonNullable: true });
+  protected readonly cardapio = signal<Produto[]>([]);
+  protected readonly quantidades = signal<Record<string, number>>({});
+  protected readonly enviando = signal(false);
+  protected readonly erroPedido = signal<string | null>(null);
+  protected readonly linhasCardapio = computed<LinhaCardapio[]>(() => this.cardapio().flatMap(linhasDe));
+  protected readonly grupos = computed<GrupoCardapio[]>(() => agruparPorCategoria(this.linhasCardapio()));
+  protected readonly tipoSelecionado = signal(TIPO_INICIAL);
+  protected readonly opcoesTipo = computed(() => ORDEM_GRUPOS.map((titulo) => ({ valor: titulo, rotulo: titulo })));
+  protected readonly grupoAtual = computed(
+    () => this.grupos().find((grupo) => grupo.titulo === this.tipoSelecionado()) ?? null,
+  );
+
+  protected escolherTipo(valor: string): void {
+    this.tipoSelecionado.set(valor);
+  }
+
+  protected escolherTamanhoMontagem(tamanho: TamanhoPizza): void {
+    this.tamanhoMontagem.set(tamanho);
+  }
+
+  protected alternarSabor(id: string): void {
+    this.saboresEscolhidos.update((atuais) => {
+      if (atuais.includes(id)) {
+        return atuais.filter((atual) => atual !== id);
+      }
+      return atuais.length < MAXIMO_SABORES ? [...atuais, id] : atuais;
+    });
+  }
+
+  protected selecionado(id: string): boolean {
+    return this.saboresEscolhidos().includes(id);
+  }
+
+  protected bloqueado(id: string): boolean {
+    return !this.selecionado(id) && this.saboresEscolhidos().length >= MAXIMO_SABORES;
+  }
+
+  protected precoDoTamanho(produto: Produto): number {
+    return (this.tamanhoMontagem() === 'GRANDE' ? produto.precoGrande : produto.precoMedia) ?? 0;
+  }
+
+  protected alternarOpcaoBebida(produtoId: string, opcao: 'gelo' | 'limao', marcado: boolean): void {
+    this.opcoesBebida.update((atuais) => {
+      const atual = atuais[produtoId] ?? { gelo: false, limao: false };
+      return { ...atuais, [produtoId]: { ...atual, [opcao]: marcado } };
+    });
+  }
+
+  protected opcaoBebidaMarcada(produtoId: string, opcao: 'gelo' | 'limao'): boolean {
+    return this.opcoesBebida()[produtoId]?.[opcao] ?? false;
+  }
+
+  private observacaoDaBebida(produtoId: string): string | null {
+    const opcoes = this.opcoesBebida()[produtoId];
+    const partes = [opcoes?.gelo ? 'com gelo' : null, opcoes?.limao ? 'com limão' : null].filter(Boolean);
+    return partes.length ? partes.join(', ') : null;
+  }
+
+  protected alternarBordaMarcada(marcada: boolean): void {
+    this.bordaMarcada.set(marcada);
+    if (!marcada) {
+      this.bordaEscolhidaId.set(null);
+    }
+  }
+
+  protected escolherBorda(id: string): void {
+    this.bordaEscolhidaId.set(id);
+  }
+
+  protected montarPizza(): void {
+    const saboresIds = this.saboresEscolhidos();
+    const borda = this.bordaSelecionada();
+    if (saboresIds.length === 0 || (this.bordaMarcada() && !borda)) {
+      return;
+    }
+    const pizza: PizzaMontada = {
+      id: crypto.randomUUID(),
+      tamanho: this.tamanhoMontagem(),
+      saboresIds,
+      nomes: saboresIds.map((id) => this.saboresDisponiveis().find((sabor) => sabor.id === id)?.nome ?? ''),
+      observacao: this.observacaoPizza().trim() || null,
+      borda: borda ? { id: borda.id, nome: borda.nome, preco: this.precoDaBorda(borda) } : null,
+      preco: this.precoDaPizza(saboresIds, this.tamanhoMontagem()) + (borda ? this.precoDaBorda(borda) : 0),
+    };
+    this.pizzasMontadas.update((lista) => [...lista, pizza]);
+    this.saboresEscolhidos.set([]);
+    this.buscaSabor.set('');
+    this.observacaoPizza.set('');
+    this.bordaMarcada.set(false);
+    this.bordaEscolhidaId.set(null);
+  }
+
+  protected removerPizza(id: string): void {
+    this.pizzasMontadas.update((lista) => lista.filter((pizza) => pizza.id !== id));
+  }
+
+  private precoDaPizza(saboresIds: string[], tamanho: TamanhoPizza): number {
+    const precos = saboresIds.map((id) => {
+      const produto = this.cardapio().find((p) => p.id === id);
+      return (tamanho === 'GRANDE' ? produto?.precoGrande : produto?.precoMedia) ?? 0;
+    });
+    return precos.length ? Math.max(...precos) : 0;
+  }
+  protected readonly tamanhoMontagem = signal<TamanhoPizza>('MEDIA');
+  protected readonly saboresEscolhidos = signal<string[]>([]);
+  protected readonly buscaSabor = signal('');
+  protected readonly observacaoPizza = signal('');
+  protected readonly opcoesBebida = signal<Record<string, { gelo: boolean; limao: boolean }>>({});
+  protected readonly bordaMarcada = signal(false);
+  protected readonly bordaEscolhidaId = signal<string | null>(null);
+  protected readonly bordasDisponiveis = computed(() =>
+    this.cardapio().filter((produto) => grupoDe(produto.categoria) === 'Bordas'),
+  );
+  protected readonly bordaSelecionada = computed(() => {
+    if (!this.bordaMarcada()) {
+      return null;
+    }
+    return this.bordasDisponiveis().find((borda) => borda.id === this.bordaEscolhidaId()) ?? null;
+  });
+  protected readonly pizzasMontadas = signal<PizzaMontada[]>([]);
+  protected readonly ehTipoPizza = computed(() => ehPizza(this.tipoSelecionado()));
+  protected readonly saboresDisponiveis = computed(() =>
+    this.cardapio().filter((produto) => ehPizza(grupoDe(produto.categoria))),
+  );
+  protected readonly saboresFiltrados = computed(() => {
+    const termo = this.buscaSabor().trim().toLowerCase();
+    return this.saboresDisponiveis().filter((sabor) => sabor.nome.toLowerCase().includes(termo));
+  });
+  protected readonly precoMontagem = computed(() => {
+    const borda = this.bordaSelecionada();
+    return this.precoDaPizza(this.saboresEscolhidos(), this.tamanhoMontagem()) + (borda ? this.precoDaBorda(borda) : 0);
+  });
+
+  protected precoDaBorda(borda: Produto): number {
+    return borda.preco ?? 0;
+  }
+  protected readonly itensDoPedido = computed<ItemPedidoRequest[]>(() => [
+    ...this.linhasCardapio()
+      .filter((linha) => this.quantidadeDe(linha.chave) > 0)
+      .map((linha) => ({
+        produtoId: linha.produtoId,
+        quantidade: this.quantidadeDe(linha.chave),
+        tamanho: null,
+        sabores: null,
+        observacao: this.observacaoDaBebida(linha.produtoId),
+        bordaId: null,
+      })),
+    ...this.pizzasMontadas().map((pizza) => ({
+      produtoId: pizza.saboresIds[0],
+      quantidade: 1,
+      tamanho: pizza.tamanho,
+      sabores: pizza.saboresIds,
+      observacao: pizza.observacao,
+      bordaId: pizza.borda?.id ?? null,
+    })),
+  ]);
+  protected readonly totalDoPedido = computed(() =>
+    this.linhasCardapio().reduce((total, linha) => total + linha.preco * this.quantidadeDe(linha.chave), 0)
+      + this.pizzasMontadas().reduce((total, pizza) => total + pizza.preco, 0),
+  );
+  protected readonly semItens = computed(() => (this.comanda()?.itens.length ?? 0) === 0);
+  protected readonly quantidadeItens = computed(() =>
+    (this.comanda()?.itens ?? []).reduce((total, item) => total + item.quantidade, 0),
+  );
+  protected readonly dataHora = (() => {
+    const agora = new Date();
+    const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const dia = String(agora.getDate()).padStart(2, '0');
+    const hora = String(agora.getHours()).padStart(2, '0');
+    const minuto = String(agora.getMinutes()).padStart(2, '0');
+    return `${dia} ${meses[agora.getMonth()]} · ${hora}:${minuto}`;
+  })();
+
+  constructor() {
+    const mesaId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+    this.mesasService
+      .listar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((mesas) => this.mesa.set(mesas.find((m) => m.id === mesaId) ?? null));
+    this.produtoService
+      .listarDisponiveis()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (produtos) => this.cardapio.set(produtos),
+        error: () => this.erroPedido.set(MENSAGEM_ERRO_CARREGAR_CARDAPIO),
+      });
+    inject(ActivatedRoute)
+      .paramMap.pipe(
+        switchMap((params) => this.comandaService.buscarAbertaDaMesa(params.get('id') ?? '')),
+        switchMap((aberta) => this.comandaService.buscarPorId(aberta.id)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (detalhes) => {
+          this.comanda.set(detalhes);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.erro.set(MENSAGEM_ERRO_CARREGAR_COMANDA);
+          this.carregando.set(false);
+        },
+      });
+  }
+
+  protected quantidadeDe(produtoId: string): number {
+    return this.quantidades()[produtoId] ?? 0;
+  }
+
+  protected adicionar(produtoId: string): void {
+    this.quantidades.update((atual) => ({ ...atual, [produtoId]: (atual[produtoId] ?? 0) + 1 }));
+  }
+
+  protected remover(produtoId: string): void {
+    this.quantidades.update((atual) => ({ ...atual, [produtoId]: Math.max((atual[produtoId] ?? 0) - 1, 0) }));
+  }
+
+  protected alternarCardapio(): void {
+    this.cardapioAberto.update((aberto) => !aberto);
+  }
+
+  protected enviarPedido(): void {
+    const comanda = this.comanda();
+    if (!comanda || this.itensDoPedido().length === 0) {
+      return;
+    }
+    this.enviando.set(true);
+    this.erroPedido.set(null);
+    this.pedidoService
+      .criar(comanda.id, this.itensDoPedido())
+      .pipe(switchMap(() => this.comandaService.buscarPorId(comanda.id)))
+      .subscribe({
+        next: (detalhes) => {
+          this.comanda.set(detalhes);
+          this.quantidades.set({});
+          this.opcoesBebida.set({});
+          this.pizzasMontadas.set([]);
+          this.enviando.set(false);
+        },
+        error: () => {
+          this.enviando.set(false);
+          this.erroPedido.set(MENSAGEM_ERRO_ENVIAR_PEDIDO);
+        },
+      });
+  }
+
+  protected sair(): void {
+    this.auth.sair();
+    void this.router.navigateByUrl('/login');
+  }
+
+  protected abrirResumo(): void {
+    this.erro.set(null);
+    this.resumoAberto.set(true);
+  }
+
+  protected cancelarResumo(): void {
+    this.resumoAberto.set(false);
+  }
+
+  protected confirmarFechamento(): void {
+    const comanda = this.comanda();
+    if (!comanda) {
+      return;
+    }
+    this.fechando.set(true);
+    this.erro.set(null);
+    this.comandaService.fechar(comanda.id, this.observacao.value.trim()).subscribe({
+      next: () => this.router.navigate([this.baseMesas]),
+      error: () => {
+        this.fechando.set(false);
+        this.erro.set(MENSAGEM_ERRO_FECHAR_COMANDA);
+      },
+    });
+  }
+}

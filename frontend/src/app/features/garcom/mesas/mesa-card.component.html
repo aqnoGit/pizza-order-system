@@ -1,0 +1,37 @@
+<div
+  class="mesa"
+  role="button"
+  tabindex="0"
+  [attr.aria-disabled]="desabilitada()"
+  [class.livre]="livre()"
+  [class.ocupada]="!livre()"
+  [class.desabilitada]="desabilitada()"
+  (click)="escolher()"
+  (keydown.enter)="escolher()"
+>
+  <span class="topo">
+    <span class="numero">{{ numeroFormatado() }}</span>
+  @if (admin()) {
+    <span class="area-admin" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+      <app-toggle
+        [ligado]="mesa().ativa !== false"
+        [comRotulo]="false"
+        (alterado)="alternarAtiva.emit(mesa())"
+      />
+    </span>
+  }
+  </span>
+
+  @if (!livre() && mesa().titular) {
+    <span class="titular">{{ mesa().titular }}</span>
+  }
+
+  @if (mesa().lugares) {
+    <span class="lugares">{{ mesa().lugares }} lugares</span>
+  }
+
+  @if (!livre()) {
+    <span class="valor">{{ (mesa().valorComanda ?? 0) | currency: 'BRL' : 'symbol' : '1.2-2' }}</span>
+  }
+
+</div>

@@ -1,0 +1,50 @@
+import { Routes } from '@angular/router';
+import { AdminLayoutComponent } from './admin-layout.component';
+
+export const adminRoutes: Routes = [
+  {
+    path: '',
+    component: AdminLayoutComponent,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'caixa' },
+      {
+        path: 'visao-geral',
+        loadComponent: () => import('./visao-geral/visao-geral.component').then((m) => m.VisaoGeralComponent),
+      },
+      {
+        path: 'caixa',
+        loadComponent: () => import('./caixa/caixa.component').then((m) => m.CaixaComponent),
+        data: { visao: 'dia' },
+      },
+      {
+        path: 'caixa/historico',
+        loadComponent: () => import('./caixa/caixa.component').then((m) => m.CaixaComponent),
+        data: { visao: 'historico' },
+      },
+      {
+        path: 'pedidos',
+        loadComponent: () => import('./pedidos/pedidos.component').then((m) => m.PedidosComponent),
+      },
+      {
+        path: 'cardapio',
+        loadComponent: () => import('./cardapio/cardapio.component').then((m) => m.CardapioComponent),
+      },
+      {
+        path: 'equipe',
+        loadComponent: () => import('./equipe/equipe.component').then((m) => m.EquipeComponent),
+      },
+      {
+        path: 'relatorios',
+        loadComponent: () => import('./relatorios/relatorios.component').then((m) => m.RelatoriosComponent),
+      },
+      {
+        path: 'garcom',
+        loadChildren: () => import('../garcom/garcom.routes').then((m) => m.garcomRoutes),
+      },
+      {
+        path: 'cozinha',
+        loadChildren: () => import('../cozinha/cozinha.routes').then((m) => m.cozinhaRoutes),
+      },
+    ],
+  },
+];

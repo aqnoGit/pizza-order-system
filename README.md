@@ -49,3 +49,8 @@ npm start                 # http://localhost:4200
 npx ng test --watch=false
 npx ng build
 ```
+
+## Decisoes do frontend
+
+- Sem Angular Material: cards, snackbar e demais componentes sao proprios, seguindo a identidade visual do login (cores pelas variaveis de `:root`, CSS em px, icones `@ng-icons/lucide`).
+- Notificacoes em tempo real do garcom via STOMP (`@stomp/stompjs`) no topico `/topic/garcom/pedidos-prontos`.

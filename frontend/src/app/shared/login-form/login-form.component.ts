@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideCircleHelp, lucideEye, lucideEyeOff, lucideLock, lucideUser } from '@ng-icons/lucide';
+import { lucideArrowRight, lucideCircleHelp, lucideEye, lucideEyeOff, lucideLock, lucideShieldCheck, lucideUser } from '@ng-icons/lucide';
 import { saudacaoPorHora } from './saudacao';
 
 export interface CredenciaisLogin {
@@ -14,7 +14,7 @@ export const VERSAO_APLICACAO = '1.0v';
 @Component({
   selector: 'app-login-form',
   imports: [ReactiveFormsModule, NgIcon],
-  viewProviders: [provideIcons({ lucideUser, lucideLock, lucideEye, lucideEyeOff, lucideCircleHelp, lucideArrowRight })],
+  viewProviders: [provideIcons({ lucideUser, lucideLock, lucideEye, lucideEyeOff, lucideCircleHelp, lucideArrowRight, lucideShieldCheck })],
   templateUrl: './login-form.component.html',
   styleUrl: './login-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

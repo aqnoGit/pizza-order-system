@@ -7,6 +7,7 @@ import com.pizzaria.dto.response.MesaResponse;
 import com.pizzaria.entity.Mesa;
 import com.pizzaria.entity.StatusMesa;
 import com.pizzaria.mapper.MesaMapper;
+import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.MesaRepository;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,9 @@ class MesaServiceTest {
     @Mock
     private MesaRepository mesaRepository;
 
+    @Mock
+    private ComandaRepository comandaRepository;
+
     @Spy
     private MesaMapper mesaMapper = new MesaMapper();
 
@@ -38,8 +42,8 @@ class MesaServiceTest {
         List<MesaResponse> resposta = mesaService.listar();
 
         assertThat(resposta).containsExactly(
-                new MesaResponse(livre.getId(), 1, StatusMesa.LIVRE),
-                new MesaResponse(ocupada.getId(), 2, StatusMesa.OCUPADA));
+                new MesaResponse(livre.getId(), 1, StatusMesa.LIVRE, true, null),
+                new MesaResponse(ocupada.getId(), 2, StatusMesa.OCUPADA, true, null));
     }
 
     @Test

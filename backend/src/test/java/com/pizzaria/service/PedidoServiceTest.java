@@ -12,7 +12,11 @@ import static org.mockito.Mockito.when;
 import com.pizzaria.dto.request.CriarPedidoRequest;
 import com.pizzaria.dto.request.ItemPedidoRequest;
 import com.pizzaria.dto.response.PedidoProntoResponse;
+import com.pizzaria.dto.response.PedidoFilaResponse;
 import com.pizzaria.dto.response.PedidoResponse;
+import com.pizzaria.entity.OrigemPedido;
+import com.pizzaria.entity.StatusPedido;
+import java.time.LocalDateTime;
 import com.pizzaria.entity.Comanda;
 import com.pizzaria.entity.ItemPedido;
 import com.pizzaria.entity.Mesa;
@@ -60,6 +64,9 @@ class PedidoServiceTest {
     @Mock
     private SimpMessagingTemplate mensageria;
 
+    @Mock
+    private FilaPedidosService filaPedidosService;
+
     @Spy
     private PedidoMapper pedidoMapper = new PedidoMapper();
 
@@ -89,10 +96,12 @@ class PedidoServiceTest {
         when(comandaRepository.findById(comanda.getId())).thenReturn(Optional.of(comanda));
         when(mesaRepository.findById(comanda.getMesaId())).thenReturn(Optional.of(mesa));
 
+        when(produtoRepository.findAllById(any())).thenReturn(List.of(produto));
+
         pedidoService.atualizarStatus(pedido.getId(), StatusPedido.PRONTO);
 
         verify(mensageria).convertAndSend(PedidoService.TOPICO_GARCOM_PEDIDOS_PRONTOS,
-                new PedidoProntoResponse(pedido.getId(), 7));
+                new PedidoProntoResponse(pedido.getId(), 7, "1× Calabresa"));
     }
 
     @Test
@@ -101,6 +110,7 @@ class PedidoServiceTest {
         when(pedidoRepository.findById(pedido.getId())).thenReturn(Optional.of(pedido));
 
         pedidoService.atualizarStatus(pedido.getId(), StatusPedido.EM_PREPARO);
+        pedidoService.atualizarStatus(pedido.getId(), StatusPedido.NO_FORNO);
         pedido.avancarPara(StatusPedido.PRONTO);
         pedidoService.atualizarStatus(pedido.getId(), StatusPedido.ENTREGUE);
 
@@ -133,6 +143,7 @@ class PedidoServiceTest {
     private Pedido pedidoEmPreparo(UUID comandaId) {
         Pedido pedido = Pedido.presencial(comandaId, List.of(ItemPedido.de(produto, 1)));
         pedido.avancarPara(StatusPedido.EM_PREPARO);
+        pedido.avancarPara(StatusPedido.NO_FORNO);
         return pedido;
     }
 
@@ -175,14 +186,32 @@ class PedidoServiceTest {
     }
 
     @Test
+    void listaPedidosProntosComONumeroDaMesa() {
+        Mesa mesa = new Mesa(comanda.getMesaId(), 7, StatusMesa.OCUPADA);
+        Pedido pedido = pedidoEmPreparo(comanda.getId());
+        pedido.avancarPara(StatusPedido.PRONTO);
+        when(produtoRepository.findAllById(any())).thenReturn(List.of(produto));
+        when(pedidoRepository.findByStatusInOrderByRegistradoEmAsc(List.of(StatusPedido.PRONTO)))
+                .thenReturn(List.of(pedido));
+        when(comandaRepository.findById(comanda.getId())).thenReturn(Optional.of(comanda));
+        when(mesaRepository.findById(comanda.getMesaId())).thenReturn(Optional.of(mesa));
+
+        assertThat(pedidoService.listarProntos()).containsExactly(new PedidoProntoResponse(pedido.getId(), 7, "1× Calabresa"));
+    }
+
+    @Test
     void publicaPedidoCriadoNaFilaDaCozinha() {
         when(comandaRepository.findById(comanda.getId())).thenReturn(Optional.of(comanda));
         when(produtoRepository.findById(produto.getId())).thenReturn(Optional.of(produto));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(chamada -> chamada.getArgument(0));
 
-        PedidoResponse resposta = pedidoService.criarPresencial(comanda.getId(), requisicao(produto.getId(), 1));
+        PedidoFilaResponse filaEsperada = new PedidoFilaResponse(UUID.randomUUID(), OrigemPedido.PRESENCIAL, 5,
+                LocalDateTime.now(), StatusPedido.REGISTRADO, null, List.of());
+        when(filaPedidosService.paraFila(any(Pedido.class))).thenReturn(filaEsperada);
 
-        verify(mensageria, times(1)).convertAndSend(PedidoService.TOPICO_FILA_PEDIDOS, resposta);
+        pedidoService.criarPresencial(comanda.getId(), requisicao(produto.getId(), 1));
+
+        verify(mensageria, times(1)).convertAndSend(PedidoService.TOPICO_FILA_PEDIDOS, filaEsperada);
     }
 
     @Test
@@ -257,6 +286,6 @@ class PedidoServiceTest {
     }
 
     private CriarPedidoRequest requisicao(UUID produtoId, int quantidade) {
-        return new CriarPedidoRequest(List.of(new ItemPedidoRequest(produtoId, quantidade, null)));
+        return new CriarPedidoRequest(List.of(new ItemPedidoRequest(produtoId, quantidade, null, null, null, null)));
     }
 }

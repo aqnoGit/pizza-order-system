@@ -1,0 +1,166 @@
+:host {
+  display: block;
+  padding: 0 0 32px;
+  color: #2a2a2a;
+}
+
+.cabecalho {
+  padding: 28px 32px 20px;
+}
+
+.rotulo {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #7a1b22;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 36px;
+  font-weight: 400;
+}
+
+.subtitulo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b6b6b;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 0 32px;
+}
+
+.grade-duas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 16px 32px 0;
+}
+
+.card {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.card-rotulo {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #6b6b6b;
+}
+
+.card-valor {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.card-nota {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #8a8a8a;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.tabela th {
+  padding: 8px 6px;
+  background: #f0ebe2;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: #6b6b6b;
+  text-transform: uppercase;
+}
+
+.tabela td {
+  padding: 18px 8px;
+  border-bottom: 1px solid #efe9df;
+}
+
+.selo {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4e7e8;
+  color: #7a1b22;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.selo.verde {
+  background: #e8f4ea;
+  color: #2e7d32;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #efe9df;
+  font-size: 17px;
+}
+
+.lista li:last-child {
+  border-bottom: none;
+}
+
+/* Toda tela do admin ocupa a altura até o rodapé do menu, independente do conteúdo. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 32px;
+}
+
+:host > * {
+  flex-shrink: 0;
+}
+
+:host > :last-child {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:host > :last-child > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Celular: a tela cresce com o conteúdo e rola junto com a página, sem cortar o rodapé. */
+@media (max-width: 767px) {
+  :host,
+  :host > :last-child,
+  :host > :last-child > :last-child {
+    flex: none;
+    min-height: auto;
+  }
+}
