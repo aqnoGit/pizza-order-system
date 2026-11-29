@@ -14,7 +14,7 @@ describe('GarcomLayoutComponent', () => {
     const fixture = TestBed.createComponent(GarcomLayoutComponent);
     fixture.detectChanges();
 
-    pedidos.next({ pedidoId: 'p1', numeroMesa: 5 });
+    pedidos.next({ pedidoId: 'p1', numeroMesa: 5, descricao: '1× Pizza M Calabresa' });
     fixture.detectChanges();
 
     expect(TestBed.inject(SnackbarService).mensagem()).toBe('Pedido da mesa 5 está pronto');

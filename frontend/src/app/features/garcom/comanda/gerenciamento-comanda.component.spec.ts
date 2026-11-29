@@ -1,10 +1,13 @@
 import { ApplicationRef } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { MesasService } from '../mesas/mesas.service';
 import { ComandaDetalhes } from './comanda';
 import { ComandaService } from './comanda.service';
 import { PedidoService } from './pedido.service';
+import { Produto } from './produto';
 import { ProdutoService } from './produto.service';
 import {
   GerenciamentoComandaComponent,
@@ -35,23 +38,31 @@ describe('GerenciamentoComandaComponent', () => {
   const navigate = vi.fn();
   const listarDisponiveis = vi.fn();
   const criarPedido = vi.fn();
-  const cardapio = [
-    { id: 'p1', nome: 'Pizza Calabresa', descricao: 'Com cebola', preco: 40, categoria: 'PIZZA' },
-    { id: 'p2', nome: 'Refrigerante', descricao: null, preco: 10, categoria: 'BEBIDA' },
+  const cardapio: Produto[] = [
+    { id: 'p1', nome: 'Calabresa', descricao: 'Com cebola', preco: null, precoMedia: 40, precoGrande: 55, categoria: 'Pizza salgada' },
+    { id: 'p2', nome: 'Refrigerante', descricao: null, preco: 10, precoMedia: null, precoGrande: null, categoria: 'Bebidas' },
+    { id: 'p3', nome: 'Suco de uva', descricao: null, preco: 12, precoMedia: null, precoGrande: null, categoria: 'Bebidas' },
   ];
+
+  let fixture: ComponentFixture<GerenciamentoComandaComponent>;
 
   function montar(): HTMLElement {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'm1' })) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ id: 'm1' })), snapshot: { paramMap: convertToParamMap({ id: 'm1' }) } },
+        },
+        { provide: AuthService, useValue: { perfilAtual: () => 'GARCOM', nomeAtual: () => 'Teste', sair: () => undefined } },
+        { provide: MesasService, useValue: { listar: () => of([{ id: 'm1', numero: 1, status: 'OCUPADA' }]) } },
         { provide: ComandaService, useValue: { buscarAbertaDaMesa, buscarPorId, fechar } },
         { provide: ProdutoService, useValue: { listarDisponiveis } },
         { provide: PedidoService, useValue: { criar: criarPedido } },
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(navigate);
-    const fixture = TestBed.createComponent(GerenciamentoComandaComponent);
+    fixture = TestBed.createComponent(GerenciamentoComandaComponent);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -63,6 +74,22 @@ describe('GerenciamentoComandaComponent', () => {
 
   function atualizar(): void {
     TestBed.inject(ApplicationRef).tick();
+  }
+
+  function botao(html: HTMLElement, texto: string): HTMLButtonElement {
+    const encontrado = Array.from(html.querySelectorAll('button')).find((b) => b.textContent?.includes(texto));
+    if (!encontrado) {
+      throw new Error(`Botao "${texto}" nao encontrado`);
+    }
+    return encontrado;
+  }
+
+  /** Abre o cardápio e troca para o tipo informado (o padrão é Pizza, que usa o montador). */
+  function abrirCardapio(html: HTMLElement, tipo = 'Bebidas'): void {
+    botao(html, 'Adicionar pedido').click();
+    fixture.componentInstance['escolherTipo'](tipo);
+    fixture.detectChanges();
+    atualizar();
   }
 
   beforeEach(() => {
@@ -82,7 +109,8 @@ describe('GerenciamentoComandaComponent', () => {
     expect(buscarAbertaDaMesa).toHaveBeenCalledWith('m1');
     expect(buscarPorId).toHaveBeenCalledWith('c1');
     expect(html.querySelectorAll('.item').length).toBe(2);
-    expect(html.textContent).toContain('2x Pizza Calabresa');
+    expect(html.querySelector('.item-nome')?.textContent).toContain('Pizza Calabresa');
+    expect(html.querySelector('.quantidade-badge')?.textContent).toContain('2x');
     expect(html.querySelector('.total')?.textContent).toMatch(/90,00/);
   });
 
@@ -102,12 +130,12 @@ describe('GerenciamentoComandaComponent', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     const html = criar();
 
-    (html.querySelector('.fechar-comanda') as HTMLButtonElement).click();
+    botao(html, 'Fechar comanda').click();
     atualizar();
     expect(html.querySelector('.resumo')).not.toBeNull();
     expect(html.querySelector('textarea')).not.toBeNull();
 
-    (html.querySelector('.botao-secundario') as HTMLButtonElement).click();
+    botao(html, 'Cancelar').click();
     atualizar();
     expect(html.querySelector('.resumo')).toBeNull();
   });
@@ -117,12 +145,12 @@ describe('GerenciamentoComandaComponent', () => {
     fechar.mockReturnValue(of({}));
     const html = criar();
 
-    (html.querySelector('.fechar-comanda') as HTMLButtonElement).click();
+    botao(html, 'Fechar comanda').click();
     atualizar();
     const campo = html.querySelector('textarea') as HTMLTextAreaElement;
     campo.value = '  cliente satisfeito ';
     campo.dispatchEvent(new Event('input'));
-    (html.querySelector('.resumo .botao-primario') as HTMLButtonElement).click();
+    botao(html, 'Confirmar fechamento').click();
 
     expect(fechar).toHaveBeenCalledWith('c1', 'cliente satisfeito');
     expect(navigate).toHaveBeenCalledWith(['/garcom']);
@@ -133,64 +161,71 @@ describe('GerenciamentoComandaComponent', () => {
     fechar.mockReturnValue(throwError(() => new Error('falha')));
     const html = criar();
 
-    (html.querySelector('.fechar-comanda') as HTMLButtonElement).click();
+    botao(html, 'Fechar comanda').click();
     atualizar();
-    (html.querySelector('.resumo .botao-primario') as HTMLButtonElement).click();
+    botao(html, 'Confirmar fechamento').click();
     atualizar();
 
     expect(navigate).not.toHaveBeenCalled();
     expect(html.querySelector('[role="alert"]')?.textContent).toContain(MENSAGEM_ERRO_FECHAR_COMANDA);
   });
 
-  it('lista o cardapio com nome e preco', () => {
+  it('lista o cardapio da categoria escolhida com nome e preco', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     const html = criar();
+    abrirCardapio(html);
+
     expect(html.querySelectorAll('.produto').length).toBe(2);
-    expect(html.querySelector('.produto')?.textContent).toContain('Pizza Calabresa');
-    expect(html.querySelector('.produto')?.textContent).toMatch(/40,00/);
+    expect(html.querySelector('.produto')?.textContent).toContain('Refrigerante');
+    expect(html.querySelector('.produto')?.textContent).toMatch(/10,00/);
   });
 
   it('mostra erro quando o cardapio nao carrega', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     listarDisponiveis.mockReturnValue(throwError(() => new Error('falha')));
     const html = criar();
+    abrirCardapio(html);
     expect(html.textContent).toContain(MENSAGEM_ERRO_CARREGAR_CARDAPIO);
   });
 
   it('mantem o envio desabilitado sem itens escolhidos', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     const html = criar();
-    expect((html.querySelector('.enviar-pedido') as HTMLButtonElement).disabled).toBe(true);
+    abrirCardapio(html);
+    expect(botao(html, 'Enviar pedido').disabled).toBe(true);
   });
 
   it('envia o pedido com os itens escolhidos e atualiza a comanda', () => {
-    const atualizada = { ...detalhes, valorTotal: 130 };
+    const atualizada = { ...detalhes, valorTotal: 110 };
     buscarPorId.mockReturnValueOnce(of(detalhes)).mockReturnValueOnce(of(atualizada));
     criarPedido.mockReturnValue(of({}));
     const html = criar();
+    abrirCardapio(html);
 
-    const mais = html.querySelector('[aria-label="Adicionar Pizza Calabresa"]') as HTMLButtonElement;
+    const mais = html.querySelector('[aria-label^="Adicionar Refrigerante"]') as HTMLButtonElement;
     mais.click();
     mais.click();
     atualizar();
     expect(html.querySelector('.produto .quantidade-valor')?.textContent).toBe('2');
-    expect(html.querySelector('.enviar-pedido')?.textContent).toMatch(/80,00/);
+    expect(botao(html, 'Enviar pedido').textContent).toMatch(/20,00/);
 
-    (html.querySelector('.enviar-pedido') as HTMLButtonElement).click();
+    botao(html, 'Enviar pedido').click();
     atualizar();
 
-    expect(criarPedido).toHaveBeenCalledWith('c1', [{ produtoId: 'p1', quantidade: 2 }]);
-    expect(html.querySelector('.total')?.textContent).toMatch(/130,00/);
+    expect(criarPedido).toHaveBeenCalledWith('c1', [
+      { produtoId: 'p2', quantidade: 2, tamanho: null, sabores: null, observacao: null, bordaId: null },
+    ]);
+    expect(html.querySelector('.total')?.textContent).toMatch(/110,00/);
     expect(html.querySelector('.produto .quantidade-valor')?.textContent).toBe('0');
   });
 
   it('remove uma unidade escolhida sem ficar negativo', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     const html = criar();
-    const menos = html.querySelector('[aria-label="Remover Pizza Calabresa"]') as HTMLButtonElement;
-    (html.querySelector('[aria-label="Adicionar Pizza Calabresa"]') as HTMLButtonElement).click();
+    abrirCardapio(html);
+    (html.querySelector('[aria-label^="Adicionar Refrigerante"]') as HTMLButtonElement).click();
     atualizar();
-    menos.click();
+    (html.querySelector('[aria-label^="Remover Refrigerante"]') as HTMLButtonElement).click();
     atualizar();
     expect(html.querySelector('.produto .quantidade-valor')?.textContent).toBe('0');
   });
@@ -199,10 +234,11 @@ describe('GerenciamentoComandaComponent', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     criarPedido.mockReturnValue(throwError(() => new Error('falha')));
     const html = criar();
+    abrirCardapio(html);
 
-    (html.querySelector('[aria-label="Adicionar Pizza Calabresa"]') as HTMLButtonElement).click();
+    (html.querySelector('[aria-label^="Adicionar Refrigerante"]') as HTMLButtonElement).click();
     atualizar();
-    (html.querySelector('.enviar-pedido') as HTMLButtonElement).click();
+    botao(html, 'Enviar pedido').click();
     atualizar();
 
     expect(html.textContent).toContain(MENSAGEM_ERRO_ENVIAR_PEDIDO);

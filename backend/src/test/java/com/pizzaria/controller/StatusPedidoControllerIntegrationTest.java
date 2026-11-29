@@ -46,7 +46,7 @@ class StatusPedidoControllerIntegrationTest extends PostgresIntegrationTest {
         limparPedidos();
         jdbcTemplate.update("insert into mesas (id, numero, status) values (?, ?, 'OCUPADA')", mesaId, NUMERO_MESA);
         jdbcTemplate.update(
-                "insert into usuarios (id, nome, telefone, perfil) values (?, 'garcom status', '11900000005', 'GARCOM')",
+                "insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'garcom status', '11900000005', 'GARCOM', 'Teste')",
                 garcomId);
         jdbcTemplate.update("insert into comandas (id, mesa_id, garcom_id, status) values (?, ?, ?, 'ABERTA')",
                 comandaId, mesaId, garcomId);
@@ -75,8 +75,8 @@ class StatusPedidoControllerIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void emPreparoParaPronto() throws Exception {
-        UUID pedido = inserirPedido("EM_PREPARO");
+    void noFornoParaPronto() throws Exception {
+        UUID pedido = inserirPedido("NO_FORNO");
 
         enviar(pedido, "PRONTO", Perfil.COZINHA)
                 .andExpect(status().isOk())

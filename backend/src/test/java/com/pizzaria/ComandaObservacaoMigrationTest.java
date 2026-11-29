@@ -74,7 +74,7 @@ class ComandaObservacaoMigrationTest extends PostgresIntegrationTest {
     private UUID criarGarcom() {
         UUID id = UUID.randomUUID();
         jdbcTemplate.update(
-                "insert into usuarios (id, nome, telefone, perfil) values (?, ?, ?, ?)",
+                "insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, ?, ?, ?, 'Teste')",
                 id, "Garcom", "11999999999", "GARCOM");
         return id;
     }

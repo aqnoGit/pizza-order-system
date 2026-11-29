@@ -27,7 +27,7 @@ class AuthFuncionarioIntegrationTest extends PostgresIntegrationTest {
 
     private static final String SENHA = "senha-correta";
     private static final String INSERIR_USUARIO =
-            "insert into usuarios (id, nome, telefone, perfil, credenciais) values (?, ?, ?, ?, ?)";
+            "insert into usuarios (id, nome, telefone, perfil, credenciais, nome_completo) values (?, ?, ?, ?, ?, 'Teste')";
 
     @Autowired
     private MockMvc mockMvc;

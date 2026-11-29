@@ -25,7 +25,7 @@ class MesasMigrationTest extends PostgresIntegrationTest {
                         + "where table_name = 'mesas' order by column_name");
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
-                .containsExactlyInAnyOrder("id", "numero", "status");
+                .containsExactlyInAnyOrder("id", "numero", "status", "ativa");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "numero")).isEqualTo("integer");
         assertThat(tipoDa(colunas, "status")).isEqualTo("character varying");

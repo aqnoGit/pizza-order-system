@@ -49,7 +49,7 @@ class ComandaControllerIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void criarMesaEGarcom() {
         jdbcTemplate.update("insert into mesas (id, numero, status) values (?, ?, ?)", mesaId, NUMERO_MESA, "LIVRE");
-        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil) values (?, ?, ?, ?)", garcomId,
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, ?, ?, ?, 'Teste')", garcomId,
                 "garcom teste", "11900000001", "GARCOM");
     }
 

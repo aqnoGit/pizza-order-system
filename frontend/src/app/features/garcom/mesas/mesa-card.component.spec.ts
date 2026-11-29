@@ -17,7 +17,7 @@ describe('MesaCardComponent', () => {
     const cartao = html.querySelector('.mesa') as HTMLElement;
     expect(cartao.classList.contains('livre')).toBe(true);
     expect(html.textContent).toContain('03');
-    expect(html.textContent).toContain('R$');
+    expect(html.textContent).not.toContain('R$');
   });
 
   it('mostra mesa ocupada com a classe ocupada', () => {

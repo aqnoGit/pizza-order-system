@@ -66,7 +66,7 @@ class ComandaObservacaoRoundTripPropertyTest {
         UUID comandaId = UUID.randomUUID();
         jdbcTemplate.update("insert into mesas (id, numero, status) values (?, ?, 'OCUPADA')", mesaId,
                 PROXIMO_NUMERO_DE_MESA.getAndIncrement());
-        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil) values (?, 'garcom jqwik', ?, 'GARCOM')",
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'garcom jqwik', ?, 'GARCOM', 'Teste')",
                 garcomId, "11" + Math.abs(garcomId.getMostSignificantBits() % 1_000_000_000L));
         jdbcTemplate.update("insert into comandas (id, mesa_id, garcom_id, status) values (?, ?, ?, 'ABERTA')",
                 comandaId, mesaId, garcomId);

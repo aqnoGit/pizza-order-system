@@ -9,12 +9,12 @@ describe('PedidoService', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     TestBed.inject(PedidoService)
-      .criar('c1', [{ produtoId: 'p1', quantidade: 2 }])
+      .criar('c1', [{ produtoId: 'p1', quantidade: 2, tamanho: null, sabores: null, observacao: null, bordaId: null }])
       .subscribe();
 
     const req = http.expectOne(`${environment.apiUrl}/comandas/c1/pedidos`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ itens: [{ produtoId: 'p1', quantidade: 2 }] });
+    expect(req.request.body).toEqual({ itens: [{ produtoId: 'p1', quantidade: 2, tamanho: null, sabores: null, observacao: null, bordaId: null }] });
     req.flush({});
     http.verify();
   });

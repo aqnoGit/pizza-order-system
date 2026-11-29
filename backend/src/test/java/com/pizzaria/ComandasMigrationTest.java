@@ -27,12 +27,13 @@ class ComandasMigrationTest extends PostgresIntegrationTest {
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
                 .containsExactlyInAnyOrder(
-                        "id", "mesa_id", "garcom_id", "status", "aberta_em", "fechada_em", "valor_total", "observacao");
+                        "id", "mesa_id", "garcom_id", "status", "aberta_em", "fechada_em", "valor_total", "observacao",
+                        "caixa_id", "forma_pagamento");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "status")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "valor_total")).isEqualTo("numeric");
         assertThat(colunas)
-                .filteredOn(coluna -> !List.of("fechada_em", "observacao").contains(coluna.get("column_name")))
+                .filteredOn(coluna -> !List.of("fechada_em", "observacao", "caixa_id", "forma_pagamento").contains(coluna.get("column_name")))
                 .allMatch(coluna -> coluna.get("is_nullable").equals("NO"));
         assertThat(colunas)
                 .filteredOn(coluna -> List.of("fechada_em", "observacao").contains(coluna.get("column_name")))
@@ -98,7 +99,7 @@ class ComandasMigrationTest extends PostgresIntegrationTest {
     private UUID criarGarcom() {
         UUID id = UUID.randomUUID();
         jdbcTemplate.update(
-                "insert into usuarios (id, nome, telefone, perfil) values (?, ?, ?, ?)",
+                "insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, ?, ?, ?, 'Teste')",
                 id, "Garcom", "11999999999", "GARCOM");
         return id;
     }

@@ -44,10 +44,10 @@ class FilaPedidosControllerIntegrationTest extends PostgresIntegrationTest {
         limparPedidos();
         jdbcTemplate.update("insert into mesas (id, numero, status) values (?, ?, 'OCUPADA')", mesaId, NUMERO_MESA);
         jdbcTemplate.update(
-                "insert into usuarios (id, nome, telefone, perfil) values (?, 'garcom fila', '11900000003', 'GARCOM')",
+                "insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'garcom fila', '11900000003', 'GARCOM', 'Teste')",
                 garcomId);
         jdbcTemplate.update(
-                "insert into usuarios (id, nome, telefone, perfil) values (?, 'cliente fila', '11900000004', 'CLIENTE')",
+                "insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'cliente fila', '11900000004', 'CLIENTE', 'Teste')",
                 clienteId);
         jdbcTemplate.update("insert into comandas (id, mesa_id, garcom_id, status) values (?, ?, ?, 'ABERTA')",
                 comandaId, mesaId, garcomId);
@@ -66,7 +66,7 @@ class FilaPedidosControllerIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void retornaApenasPedidosRegistrados() throws Exception {
+    void retornaPedidosNaFilaRegistradosEmPreparoENoForno() throws Exception {
         UUID registrado = inserirPedidoPresencial("REGISTRADO", "2026-01-01 10:00:00");
         inserirPedidoPresencial("EM_PREPARO", "2026-01-01 10:01:00");
         inserirPedidoPresencial("PRONTO", "2026-01-01 10:02:00");
@@ -74,7 +74,7 @@ class FilaPedidosControllerIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(get(ROTA).header(HttpHeaders.AUTHORIZATION, bearer(Perfil.COZINHA)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(registrado.toString()));
     }
 

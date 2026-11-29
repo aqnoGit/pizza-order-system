@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class UsuariosMigrationTest extends PostgresIntegrationTest {
 
     private static final String INSERIR_USUARIO =
-            "insert into usuarios (id, nome, telefone, perfil, credenciais) values (?, ?, ?, ?, ?)";
+            "insert into usuarios (id, nome, telefone, perfil, credenciais, nome_completo) values (?, ?, ?, ?, ?, 'Teste')";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -26,7 +26,7 @@ class UsuariosMigrationTest extends PostgresIntegrationTest {
                         + "where table_name = 'usuarios'");
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
-                .containsExactlyInAnyOrder("id", "nome", "telefone", "perfil", "credenciais", "criado_em");
+                .containsExactlyInAnyOrder("id", "nome", "telefone", "perfil", "credenciais", "criado_em", "ativo", "nome_completo");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "nome")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "telefone")).isEqualTo("character varying");

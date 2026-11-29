@@ -44,7 +44,7 @@ class PedidoControllerIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void prepararCenario() {
         jdbcTemplate.update("insert into mesas (id, numero, status) values (?, ?, ?)", mesaId, NUMERO_MESA, "OCUPADA");
-        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil) values (?, ?, ?, ?)", garcomId,
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, ?, ?, ?, 'Teste')", garcomId,
                 "garcom pedido", "11900000002", "GARCOM");
         jdbcTemplate.update("insert into comandas (id, mesa_id, garcom_id, status) values (?, ?, ?, 'ABERTA')",
                 comandaId, mesaId, garcomId);

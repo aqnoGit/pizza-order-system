@@ -28,7 +28,7 @@ class ItensPedidoMigrationTest extends PostgresIntegrationTest {
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
                 .containsExactlyInAnyOrder("id", "pedido_id", "produto_id", "quantidade", "preco_unitario",
-                        "observacao");
+                        "observacao", "borda_id", "tamanho");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "pedido_id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "produto_id")).isEqualTo("uuid");
