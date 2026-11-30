@@ -16,7 +16,7 @@
       </div>
       <app-kpi-card
         rotulo="Saldo"
-        [valor]="formatar(caixa.esperadoEmCaixa)"
+        [valor]="formatar(saldo(caixa))"
         [nota]="'Inclui fundo de ' + formatar(caixa.fundoAbertura)"
         icone="lucideBanknote"
       />
@@ -55,8 +55,9 @@
 
         <dl class="resumo">
           <div><dt>Fundo de abertura</dt><dd>{{ formatar(caixa.fundoAbertura) }}</dd></div>
-          <div><dt>Entradas</dt><dd>+ {{ formatar(dinheiroRecebido()) }}</dd></div>
+          <div><dt>Entradas</dt><dd>+ {{ formatar(caixa.totalEntradas) }}</dd></div>
           <div><dt>Saídas</dt><dd>− {{ formatar(caixa.totalSaidas) }}</dd></div>
+          <div><dt>Em aberto</dt><dd>{{ formatar(emAberto(caixa)) }}</dd></div>
         </dl>
 
         <div class="esperado">

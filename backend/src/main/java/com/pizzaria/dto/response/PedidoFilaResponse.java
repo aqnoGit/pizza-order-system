@@ -7,5 +7,5 @@ import java.util.List;
 import java.util.UUID;
 
 public record PedidoFilaResponse(UUID id, OrigemPedido origem, Integer numeroMesa, LocalDateTime registradoEm,
-        StatusPedido status, LocalDateTime inicioPreparo, List<ItemFilaResponse> itens) {
+        StatusPedido status, LocalDateTime inicioPreparo, List<ItemFilaResponse> itens, boolean prioritario) {
 }

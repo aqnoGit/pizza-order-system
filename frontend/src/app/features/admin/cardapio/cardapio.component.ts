@@ -107,8 +107,12 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
           <button type="button" [disabled]="pagina() === 1" (click)="irPara(pagina() - 1)" aria-label="Página anterior">
             <ng-icon name="lucideChevronLeft" />
           </button>
-          @for (n of paginas(); track n) {
-            <button type="button" [class.ativa]="n === pagina()" (click)="irPara(n)">{{ n }}</button>
+          @for (item of paginas(); track $index) {
+            @if (item.numero === null) {
+              <span class="reticencias">…</span>
+            } @else {
+              <button type="button" [class.ativa]="item.numero === pagina()" (click)="irPara(item.numero!)">{{ item.numero }}</button>
+            }
           }
           <button
             type="button"
@@ -189,15 +193,15 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       grid-template-columns: 1fr 130px 150px 56px;
       align-items: center;
       gap: 36px;
-      padding: 20px 26px;
+      padding: 1vh 2.5vw;
     }
     .cabecalho-lista {
-      background: #f0ebe2;
+      background: #7a1b22;
       font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.5px;
       text-transform: uppercase;
-      color: #6b6b6b;
+      color: #fff;
     }
     .linha {
       border-top: 1px solid #efe9df;
@@ -215,11 +219,11 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 96px;
-      height: 96px;
+      width: 7vh;
+      height: 7vh;
       border-radius: 10px;
       background: #f5f0e8;
-      font-size: 40px;
+      font-size: 3.4vh;
       color: #7a1b22;
       overflow: hidden;
     }
@@ -352,6 +356,13 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       background: #7a1b22;
       color: #fff;
     }
+    .paginas .reticencias {
+      min-width: 34px;
+      height: 34px;
+      line-height: 34px;
+      text-align: center;
+      color: #6b6b6b;
+    }
     .paginas button:disabled {
       opacity: 0.4;
       cursor: default;
@@ -398,7 +409,28 @@ export class CardapioComponent {
   protected readonly totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.produtosFiltrados().length / TAMANHO_PAGINA)),
   );
-  protected readonly paginas = computed(() => Array.from({ length: this.totalPaginas() }, (_, i) => i + 1));
+  /** No máximo 5 números de página; onde há páginas ocultas entram reticências (numero === null). */
+  protected readonly paginas = computed<{ numero: number | null }[]>(() => {
+    const total = this.totalPaginas();
+    const atual = this.pagina();
+    if (total <= 5) {
+      return Array.from({ length: total }, (_, i) => ({ numero: i + 1 }));
+    }
+    const inicio = Math.max(2, atual - 1);
+    const fim = Math.min(total - 1, atual + 1);
+    const itens: { numero: number | null }[] = [{ numero: 1 }];
+    if (inicio > 2) {
+      itens.push({ numero: null });
+    }
+    for (let p = inicio; p <= fim; p++) {
+      itens.push({ numero: p });
+    }
+    if (fim < total - 1) {
+      itens.push({ numero: null });
+    }
+    itens.push({ numero: total });
+    return itens;
+  });
   protected readonly produtosPaginados = computed(() => {
     const inicio = (this.pagina() - 1) * TAMANHO_PAGINA;
     return this.produtosFiltrados().slice(inicio, inicio + TAMANHO_PAGINA);
@@ -470,4 +502,4 @@ export class CardapioComponent {
   }
 }
 
-const TAMANHO_PAGINA = 5;
+const TAMANHO_PAGINA = 8;

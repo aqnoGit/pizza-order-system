@@ -23,6 +23,7 @@
   transition: transform 0.25s ease;
   width: 288px;
   max-width: 85vw;
+  overflow: hidden;
   padding: 24px 16px;
   box-sizing: border-box;
   background: #7a1b22;
@@ -167,6 +168,17 @@
   scrollbar-width: none;
 }
 
+.menu-lateral > * {
+  flex-shrink: 0;
+}
+
+.menu-lateral > .navegacao {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
 .conteudo-admin::-webkit-scrollbar,
 .conteudo-admin ::ng-deep *::-webkit-scrollbar,
 .menu-lateral::-webkit-scrollbar {
@@ -174,8 +186,24 @@
 }
 
 
+.usuario .botao-sair {
+  flex-shrink: 0;
+  width: 36px;
+  margin-left: auto;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.usuario .botao-sair:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
 .botao-sair {
-  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
   margin: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 8px;
@@ -245,6 +273,20 @@
 .barra-mobile.cozinha {
   background: var(--cor-marca);
   color: #fff;
+  padding: 8px 12px;
+  min-height: 0;
+}
+
+.barra-mobile.cozinha .logo-mobile {
+  height: 32px;
+}
+
+.barra-mobile.oculta {
+  display: none;
+}
+
+.conteudo-admin.cozinha.tela-cheia > ::ng-deep :not(router-outlet) {
+  height: 100vh;
 }
 
 .barra-mobile.cozinha .hamburguer {

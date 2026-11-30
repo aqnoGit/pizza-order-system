@@ -15,4 +15,6 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
 
     @EntityGraph(attributePaths = "itens")
     List<Pedido> findByComandaId(UUID comandaId);
+
+    List<Pedido> findByComandaIdInAndStatus(Collection<UUID> comandaIds, StatusPedido status);
 }

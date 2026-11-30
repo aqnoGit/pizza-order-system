@@ -137,7 +137,7 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
 
     <section class="grade-duas">
       <app-tabela-admin [colunas]="colunas" [listaMobile]="true">
-        @for (p of pedidosFiltrados(); track p.id) {
+        @for (p of pedidosPaginados(); track p.id) {
           <tr>
             <td>{{ formatarData(p.data) }}</td>
             <td>{{ p.hora }}</td>
@@ -152,9 +152,15 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
             <td colspan="7" class="vazio">Nenhum pedido neste período.</td>
           </tr>
         }
+        @for (_ of linhasVazias(); track $index) {
+          <tr class="linha-vazia" aria-hidden="true">
+            <td colspan="6">&nbsp;</td>
+            <td><span class="selo">Entregue</span></td>
+          </tr>
+        }
 
         <ul cartao-mobile class="lista-cartoes">
-          @for (p of pedidosFiltrados(); track p.id) {
+          @for (p of pedidosPaginados(); track p.id) {
             <li class="item-pedido">
               <div class="linha-topo">
                 <strong>{{ p.pedido }}</strong>
@@ -172,9 +178,26 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
           }
         </ul>
       </app-tabela-admin>
+      <div class="rodape-paginacao">
+        <p class="rodape">Exibindo {{ pedidosPaginados().length }} de {{ pedidosFiltrados().length }} pedidos</p>
+        <nav class="paginas" aria-label="Paginação">
+          <button type="button" [disabled]="pagina() === 1" (click)="irPara(pagina() - 1)" aria-label="Página anterior">‹</button>
+          @for (item of paginas(); track $index) {
+            @if (item.numero === null) {
+              <span class="reticencias">…</span>
+            } @else {
+              <button type="button" [class.ativa]="item.numero === pagina()" (click)="irPara(item.numero!)">{{ item.numero }}</button>
+            }
+          }
+          <button type="button" [disabled]="pagina() === totalPaginas()" (click)="irPara(pagina() + 1)" aria-label="Próxima página">›</button>
+        </nav>
+      </div>
     </section>
   `,
   styleUrls: ['../shared/pagina-admin.scss', './pedidos.component.scss'],
+  styles: [
+    '.rodape-paginacao { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; } .rodape { margin: 0; font-size: 14px; color: #6b6b6b; } .paginas { display: flex; gap: 8px; } .paginas button { min-width: 34px; height: 34px; border: 1px solid #e0d8cb; border-radius: 8px; background: #fff; color: #2a2a2a; font-size: 14px; cursor: pointer; } .paginas button.ativa { border-color: #7a1b22; background: #7a1b22; color: #fff; } .paginas button:disabled { opacity: 0.4; cursor: default; } .paginas .reticencias { min-width: 34px; height: 34px; line-height: 34px; text-align: center; color: #6b6b6b; }',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PedidosComponent {
@@ -227,12 +250,57 @@ export class PedidosComponent {
   protected readonly quantidade = computed(() => this.pedidosFiltrados().length);
   protected readonly total = computed(() => this.pedidosFiltrados().reduce((soma, p) => soma + p.valor, 0));
 
+  protected readonly tamanhoPagina = 8;
+  protected readonly pagina = signal(1);
+  protected readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.pedidosFiltrados().length / this.tamanhoPagina)),
+  );
+  protected readonly pedidosPaginados = computed(() => {
+    const inicio = (this.pagina() - 1) * this.tamanhoPagina;
+    return this.pedidosFiltrados().slice(inicio, inicio + this.tamanhoPagina);
+  });
+
+  /** No máximo 5 números de página; onde há páginas ocultas entram reticências (numero === null). */
+  protected readonly paginas = computed<{ numero: number | null }[]>(() => {
+    const total = this.totalPaginas();
+    const atual = this.pagina();
+    if (total <= 5) {
+      return Array.from({ length: total }, (_, i) => ({ numero: i + 1 }));
+    }
+    const inicio = Math.max(2, atual - 1);
+    const fim = Math.min(total - 1, atual + 1);
+    const itens: { numero: number | null }[] = [{ numero: 1 }];
+    if (inicio > 2) {
+      itens.push({ numero: null });
+    }
+    for (let p = inicio; p <= fim; p++) {
+      itens.push({ numero: p });
+    }
+    if (fim < total - 1) {
+      itens.push({ numero: null });
+    }
+    itens.push({ numero: total });
+    return itens;
+  });
+
+  /** Linhas em branco para a última página manter o mesmo tamanho das outras. */
+  /** Na lista vazia a primeira linha é a mensagem, então sobram linhas em branco para completar a página. */
+  protected readonly linhasVazias = computed(() =>
+    Array.from({ length: this.tamanhoPagina - Math.max(1, this.pedidosPaginados().length) }, (_, i) => i),
+  );
+
+  protected irPara(numero: number): void {
+    this.pagina.set(Math.min(Math.max(1, numero), this.totalPaginas()));
+  }
+
   protected escolherPeriodo(valor: string): void {
     this.periodo.set(valor as Periodo);
+    this.pagina.set(1);
   }
 
   protected escolherPagamento(valor: string): void {
     this.pagamento.set(valor as FiltroPagamento);
+    this.pagina.set(1);
   }
 
   protected definirData(campo: 'de' | 'ate', evento: Event): void {

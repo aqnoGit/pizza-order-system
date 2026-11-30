@@ -40,10 +40,10 @@ describe('ComandaService', () => {
   });
 
   it('fecha a comanda com PATCH e a observacao', () => {
-    service.fechar('c1', 'sem gelo').subscribe();
+    service.fechar('c1', 'sem gelo', 'PIX').subscribe();
     const req = http.expectOne(`${environment.apiUrl}/comandas/c1/fechar`);
     expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ observacao: 'sem gelo' });
+    expect(req.request.body).toEqual({ observacao: 'sem gelo', formaPagamento: 'PIX' });
     req.flush({});
   });
 });

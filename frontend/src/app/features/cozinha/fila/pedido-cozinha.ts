@@ -9,6 +9,10 @@ export interface ItemPedidoCozinha {
   sabores: string[];
   quantidade: number;
   observacao: string | null;
+  /** Calzone é um item OUTRO, mas o rótulo mostra o nome "Calzone". */
+  calzone?: boolean;
+  /** Nome da borda recheada da pizza, quando houver. */
+  borda?: string | null;
 }
 
 export interface PedidoCozinha {

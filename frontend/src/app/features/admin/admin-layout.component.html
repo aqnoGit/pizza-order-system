@@ -47,23 +47,22 @@
     </div>
 
     <div class="usuario">
-      <span class="usuario-inicial">RL</span>
+      <span class="usuario-inicial">PP</span>
       <div>
         <strong>Administrador</strong>
-        <small>Autenticado</small>
       </div>
+      <button type="button" class="botao-sair" (click)="sair()" aria-label="Sair" title="Sair"><ng-icon name="lucideLogOut" /></button>
     </div>
-    <button type="button" class="botao-sair" (click)="sair()">Sair</button>
   </aside>
 
   <div class="principal">
-    <div class="barra-mobile" [class.cozinha]="ehCozinha()">
+    <div class="barra-mobile" [class.cozinha]="ehCozinha()" [class.oculta]="ehCozinha() && telaCheia()">
       <button type="button" class="hamburguer" aria-label="Abrir menu" (click)="alternarMenu()">
         <ng-icon name="lucideMenu" />
       </button>
       <img class="logo-mobile" src="logo-pede-pizza.png" alt="Pede Pizza" />
     </div>
-    <main class="conteudo-admin" [class.cozinha]="ehCozinha()">
+    <main class="conteudo-admin" [class.cozinha]="ehCozinha()" [class.tela-cheia]="ehCozinha() && telaCheia()">
       <router-outlet />
     </main>
     <app-snackbar />

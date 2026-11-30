@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBell } from '@ng-icons/lucide';
 import { Router } from '@angular/router';
-import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { BehaviorSubject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { tocarAlertaPronto } from '../../../core/notificacoes/alerta-pronto';
 import { PedidoPronto, PedidosProntosService } from '../../../core/notificacoes/pedidos-prontos.service';
@@ -148,6 +148,17 @@ export class MapaMesasComponent {
     this.pedidoService.marcarEntregue(pedido.pedidoId).subscribe({
       next: () => this.prontos.update((lista) => lista.filter((p) => p.pedidoId !== pedido.pedidoId)),
       error: () => this.snackbar.mostrar('Não foi possível marcar como entregue. Tente novamente.'),
+    });
+  }
+
+  protected marcarTodosEntregues(): void {
+    const pedidos = this.prontos();
+    if (pedidos.length === 0) {
+      return;
+    }
+    forkJoin(pedidos.map((pedido) => this.pedidoService.marcarEntregue(pedido.pedidoId))).subscribe({
+      next: () => this.prontos.set([]),
+      error: () => this.snackbar.mostrar('Não foi possível marcar todos como entregues. Tente novamente.'),
     });
   }
 

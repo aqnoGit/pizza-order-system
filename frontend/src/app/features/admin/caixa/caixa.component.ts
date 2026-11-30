@@ -32,9 +32,9 @@ const OPCOES_EXPORT: { valor: PeriodoExport; rotulo: string }[] = [
 
 const FORMAS_PAGAMENTO: { forma: FormaPagamento; nome: string; cor: string }[] = [
   { forma: 'PIX', nome: 'Pix', cor: '#7a1b22' },
-  { forma: 'CREDITO', nome: 'Crédito', cor: '#a13337' },
+  { forma: 'CARTAO', nome: 'Cartão', cor: '#a13337' },
   { forma: 'DINHEIRO', nome: 'Dinheiro', cor: '#c4696d' },
-  { forma: 'DEBITO', nome: 'Débito', cor: '#e0a9a9' },
+  { forma: 'EM_ABERTO', nome: 'Em aberto', cor: '#bdbdbd' },
 ];
 
 const MENSAGEM_FALHA = 'Não foi possível concluir a operação.';
@@ -88,7 +88,17 @@ export class CaixaComponent implements OnInit {
 
   protected readonly colunasHistorico = ['Data', 'Abertura', 'Fechamento', 'Entradas', 'Saídas', 'Saldo final', 'Responsável'];
 
-  protected readonly tituloPagina = computed(() => (this.visao() === 'historico' ? 'Histórico de caixa' : 'Caixa do dia'));
+  /** Valor de comandas fechadas sem pagamento: aparece na conferência, mas não entra no saldo. */
+  protected emAberto(caixa: ResumoCaixa): number {
+    return caixa.entradasPorForma.find((entrada) => entrada.formaPagamento === 'EM_ABERTO')?.valor ?? 0;
+  }
+
+  /** Saldo do período: fundo + entradas recebidas − saídas (o em aberto não entra). */
+  protected saldo(caixa: ResumoCaixa): number {
+    return Math.round((caixa.fundoAbertura + caixa.totalEntradas - caixa.totalSaidas) * 100) / 100;
+  }
+
+  protected readonly tituloPagina = computed(() => (this.visao() === 'historico' ? 'Histórico de caixa' : 'Caixa da semana'));
   protected readonly subtituloPagina = computed(() => {
     if (this.visao() === 'historico') {
       return '';
@@ -251,7 +261,7 @@ export class CaixaComponent implements OnInit {
     }
     const saidas = caixa.saidas.map((s) => `- ${s.motivo}: ${formatarReais(s.valor)}`);
     const linhas = [
-      'Caixa do dia',
+      'Caixa da semana',
       `Data: ${formatarDia(caixa.abertoEm)}`,
       '',
       `Entradas: ${formatarReais(caixa.totalEntradas)}`,
@@ -261,7 +271,7 @@ export class CaixaComponent implements OnInit {
       'Saídas registradas:',
       ...(saidas.length ? saidas : ['(nenhuma saída registrada)']),
     ];
-    this.baixarPdf('caixa-do-dia.pdf', linhas);
+    this.baixarPdf('caixa-da-semana.pdf', linhas);
   }
 
   private caixasNoPeriodo(): ResumoCaixa[] {

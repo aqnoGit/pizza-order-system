@@ -22,6 +22,7 @@ interface ItemFilaApi {
   tamanho: TamanhoApi | null;
   sabores: string[];
   borda: string | null;
+  categoria: string | null;
 }
 
 interface PedidoFilaApi {
@@ -31,6 +32,7 @@ interface PedidoFilaApi {
   status: StatusPedidoCozinha | 'ENTREGUE';
   inicioPreparo: string | null;
   itens: ItemFilaApi[];
+  prioritario: boolean;
 }
 
 /** O servidor envia datas em UTC, sem indicar o fuso; aqui elas são lidas como UTC. */
@@ -49,6 +51,8 @@ function paraItem(api: ItemFilaApi): ItemPedidoCozinha {
     sabores: ehPizza ? api.sabores : [api.nomeProduto],
     quantidade: api.quantidade,
     observacao: observacoes.length ? observacoes.join(' · ') : null,
+    calzone: /calzone/i.test(api.categoria ?? ''),
+    borda: api.borda,
   };
 }
 
@@ -60,7 +64,7 @@ function paraPedido(api: PedidoFilaApi): PedidoCozinha {
     registradoEm: paraMilissegundos(api.registradoEm),
     iniciadoEm: api.inicioPreparo ? paraMilissegundos(api.inicioPreparo) : null,
     observacao: null,
-    prioritario: false,
+    prioritario: api.prioritario,
     itens: api.itens.map(paraItem).sort((a, b) => Number(b.tipo === 'PIZZA') - Number(a.tipo === 'PIZZA')),
   };
 }
@@ -73,7 +77,11 @@ export class FilaCozinhaService {
 
   private readonly pedidos = signal<PedidoCozinha[]>([]);
   /** Pedidos aguardando a cozinha, na ordem de chegada. */
-  readonly naFila = computed(() => this.pedidos().filter((pedido) => pedido.status === 'REGISTRADO'));
+  readonly naFila = computed(() =>
+    this.pedidos()
+      .filter((pedido) => pedido.status === 'REGISTRADO')
+      .sort((a, b) => Number(b.prioritario) - Number(a.prioritario)),
+  );
   /** Pedidos em preparo. O primeiro é o que a cozinha está fazendo agora. */
   readonly emPreparo = computed(() => this.pedidos().filter((pedido) => pedido.status === 'EM_PREPARO'));
   /** Pedidos que já foram para o forno e aguardam a conclusão. */

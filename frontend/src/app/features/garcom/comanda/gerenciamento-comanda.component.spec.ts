@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { MesasService } from '../mesas/mesas.service';
@@ -150,9 +151,11 @@ describe('GerenciamentoComandaComponent', () => {
     const campo = html.querySelector('textarea') as HTMLTextAreaElement;
     campo.value = '  cliente satisfeito ';
     campo.dispatchEvent(new Event('input'));
-    botao(html, 'Confirmar fechamento').click();
+    botao(html, 'Pix').click();
+    atualizar();
+    botao(html, 'Confirmar').click();
 
-    expect(fechar).toHaveBeenCalledWith('c1', 'cliente satisfeito');
+    expect(fechar).toHaveBeenCalledWith('c1', 'cliente satisfeito', 'PIX');
     expect(navigate).toHaveBeenCalledWith(['/garcom']);
   });
 
@@ -160,14 +163,31 @@ describe('GerenciamentoComandaComponent', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     fechar.mockReturnValue(throwError(() => new Error('falha')));
     const html = criar();
+    const mostrar = vi.spyOn(TestBed.inject(SnackbarService), 'mostrar');
 
     botao(html, 'Fechar comanda').click();
     atualizar();
-    botao(html, 'Confirmar fechamento').click();
+    botao(html, 'Dinheiro').click();
+    atualizar();
+    botao(html, 'Confirmar').click();
     atualizar();
 
     expect(navigate).not.toHaveBeenCalled();
-    expect(html.querySelector('[role="alert"]')?.textContent).toContain(MENSAGEM_ERRO_FECHAR_COMANDA);
+    expect(mostrar).toHaveBeenCalledWith(MENSAGEM_ERRO_FECHAR_COMANDA);
+    expect(html.querySelector('.resumo')).not.toBeNull();
+  });
+
+  it('so libera o fechamento depois de escolher a forma de pagamento', () => {
+    buscarPorId.mockReturnValue(of(detalhes));
+    const html = criar();
+
+    botao(html, 'Fechar comanda').click();
+    atualizar();
+    expect(botao(html, 'Confirmar').disabled).toBe(true);
+
+    botao(html, 'Cartão').click();
+    atualizar();
+    expect(botao(html, 'Confirmar').disabled).toBe(false);
   });
 
   it('lista o cardapio da categoria escolhida com nome e preco', () => {

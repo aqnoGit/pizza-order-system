@@ -20,7 +20,7 @@ public class CaixaMapper {
 
     public ResumoCaixaResponse paraResumo(Caixa caixa, String responsavel, List<Comanda> comandas,
             List<SaidaCaixa> saidas) {
-        BigDecimal totalEntradas = somar(comandas, comanda -> true);
+        BigDecimal totalEntradas = somar(comandas, comanda -> comanda.getFormaPagamento() != FormaPagamento.EM_ABERTO);
         BigDecimal dinheiroRecebido = somar(comandas, comanda -> comanda.getFormaPagamento() == FormaPagamento.DINHEIRO);
         BigDecimal totalSaidas = saidas.stream().map(SaidaCaixa::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -35,7 +35,7 @@ public class CaixaMapper {
                 totalEntradas,
                 saidas.stream().map(this::paraSaida).toList(),
                 totalSaidas,
-                caixa.esperadoEmCaixa(dinheiroRecebido, totalSaidas),
+                caixa.esperadoEmCaixa(totalEntradas, totalSaidas),
                 caixa.getValorContado(),
                 caixa.getObservacao());
     }

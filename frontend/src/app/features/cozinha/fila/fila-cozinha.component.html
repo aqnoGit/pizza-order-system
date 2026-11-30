@@ -1,5 +1,5 @@
 <div class="tela">
-  @if (!ehAdmin) {
+  @if (!ehAdmin && !telaCheia()) {
     <header class="barra">
       <div></div>
       <img class="logo" src="logo-pede-pizza.png" alt="Pede Pizza" />
@@ -17,20 +17,26 @@
 
   <div class="corpo">
     <aside class="forno" aria-label="No forno">
-      @for (pedido of forno(); track pedido.id) {
-        <article class="cartao-forno">
+      @for (pedido of forno(); track pedido.id; let primeiro = $first) {
+        <article class="cartao-forno" [class.primeiro]="primeiro">
           <header class="cartao-topo">
             <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
           </header>
           <ul class="itens">
             @for (item of pedido.itens; track $index) {
-              <li class="item" [class.suco]="item.tipo === 'OUTRO'">
-                <span class="tipo">{{ rotuloItem(item) }}</span>
-                <span class="sabores">{{ item.sabores.join(' + ') }}</span>
+              <li class="item" [class.suco]="item.tipo === 'OUTRO' && !item.calzone">
+                @if (item.tipo === 'PIZZA' || item.calzone) {
+                  <span class="etiqueta-forno">{{ rotuloItem(item) }}</span>
+                  <span class="sabores">{{ textoSabores(item) }}</span>
+                } @else {
+                  <span class="tipo">{{ rotuloItem(item) }}</span>
+                  @if (item.observacao) {
+                    <span class="observacao-fila">{{ item.observacao }}</span>
+                  }
+                }
               </li>
             }
           </ul>
-          <button type="button" class="concluir-forno" (click)="marcarPronto(pedido)">Concluir</button>
         </article>
       }
     </aside>
@@ -52,10 +58,10 @@
             >
               <ul class="itens">
                 @for (item of pedido.itens; track $index) {
-                  <li class="item" [class.suco]="item.tipo === 'OUTRO'">
+                  <li class="item" [class.suco]="item.tipo === 'OUTRO' && !item.calzone">
                     <span class="tipo">{{ rotuloItem(item) }}</span>
-                    @if (item.tipo === 'PIZZA') {
-                      <span class="sabores">{{ maiusculo(item.sabores) }}</span>
+                    @if (item.tipo === 'PIZZA' || item.calzone) {
+                      <span class="sabores">{{ item.calzone ? textoSabores(item) : saboresDoCartao(item.sabores) }}</span>
                     }
                     @if (observacoesDoCartao(pedido, item).length > 0) {
                       <div class="item-observacao">
@@ -90,9 +96,6 @@
           }
         </article>
 
-        <button type="button" class="botao-concluir" [class.atrasado]="atrasado(pedido)" (click)="enviarAoForno(pedido)">
-          Enviar ao forno
-        </button>
       } @else {
         <div class="sem-pedidos">
           @if (cozinhaAberta()) {
@@ -107,9 +110,16 @@
     <aside class="fila" aria-label="Na fila">
       <div class="fila-lista">
         @for (pedido of naFila(); track pedido.id; let i = $index) {
-          <article class="cartao-fila" (click)="puxar(pedido)">
+          <article class="cartao-fila" [class.primeiro]="i === 0" tabindex="0" (click)="puxar(pedido)" (keydown.enter)="puxar(pedido)">
             <div class="faixa">
               <span class="ordem">{{ i + 1 }}</span>
+            </div>
+            <div class="etiquetas">
+              @for (item of pedido.itens; track $index) {
+                @if (item.tipo === 'PIZZA' || item.calzone) {
+                  <span class="tipo">{{ rotuloItem(item) }}</span>
+                }
+              }
             </div>
             <header class="cartao-topo">
               <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
@@ -120,9 +130,22 @@
             }
             <ul class="itens">
               @for (item of pedido.itens; track $index) {
-                <li class="item" [class.suco]="item.tipo === 'OUTRO'">
-                  <span class="tipo">{{ rotuloItem(item) }}</span>
-                  <span class="sabores">{{ item.sabores.join(' + ') }}</span>
+                @if (item.calzone && $index > 0 && temPizza(pedido)) {
+                  <hr class="separador-calzone" />
+                }
+                <li class="item" [class.suco]="item.tipo === 'OUTRO' && !item.calzone">
+                  @if (item.tipo === 'OUTRO' && !item.calzone) {
+                    <span class="tipo">{{ rotuloItem(item) }}</span>
+                  }
+                  @if (item.tipo === 'PIZZA' || item.calzone) {
+                    <span class="sabores">{{ textoSabores(item) }}</span>
+                  }
+                  @if (item.borda) {
+                    <span class="borda-fila">Borda: {{ item.borda }}</span>
+                  }
+                  @if (item.tipo === 'OUTRO' && item.observacao) {
+                    <span class="observacao-fila">{{ item.observacao }}</span>
+                  }
                 </li>
               }
             </ul>
@@ -157,9 +180,9 @@
                   <div class="menu-detalhe">
                     <ul class="itens">
                       @for (item of pedido.itens; track $index) {
-                        <li class="item" [class.suco]="item.tipo === 'OUTRO'">
+                        <li class="item" [class.suco]="item.tipo === 'OUTRO' && !item.calzone">
                           <span class="tipo">{{ rotuloItem(item) }}</span>
-                          <span class="sabores">{{ item.sabores.join(' + ') }}</span>
+                          <span class="sabores">{{ textoSabores(item) }}</span>
                         </li>
                       }
                     </ul>

@@ -84,6 +84,9 @@
           <p class="lista-vazia">Nenhum pedido pronto.</p>
         }
         </div>
+        @if (prontos().length > 1) {
+          <button type="button" class="botao-ok" (click)="marcarTodosEntregues()">Marcar todos</button>
+        }
         <button type="button" class="botao-ok" (click)="fecharLista()">Fechar</button>
       </section>
     </div>

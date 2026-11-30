@@ -7,12 +7,14 @@ import com.pizzaria.entity.ItemPedido;
 import com.pizzaria.entity.Mesa;
 import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
+import com.pizzaria.entity.StatusComanda;
 import com.pizzaria.entity.StatusPedido;
 import com.pizzaria.mapper.PedidoFilaMapper;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.MesaRepository;
 import com.pizzaria.repository.PedidoRepository;
 import com.pizzaria.repository.ProdutoRepository;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,9 +44,14 @@ public class FilaPedidosService {
         List<Pedido> pedidos = pedidoRepository.findByStatusInOrderByRegistradoEmAsc(STATUS_NA_FILA);
         Map<UUID, Integer> numerosDasMesasPorComanda = numerosDasMesasPorComanda(pedidos);
         Map<UUID, String> nomesDosProdutos = nomesDosProdutos(pedidos);
+        Set<UUID> comandasPrioritarias = comandasComPreparoAberto(
+                pedidos.stream().map(Pedido::getComandaId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        // Pedidos de comanda com preparo em andamento vêm primeiro; dentro de cada grupo, a ordem de chegada.
         return pedidos.stream()
+                .sorted(Comparator.comparing(pedido -> !ehPrioritario(pedido, comandasPrioritarias)))
                 .map(pedido -> pedidoFilaMapper.paraResponse(pedido,
-                        numerosDasMesasPorComanda.get(pedido.getComandaId()), nomesDosProdutos))
+                        numerosDasMesasPorComanda.get(pedido.getComandaId()), nomesDosProdutos,
+                        categoriasDosProdutos(pedidos), ehPrioritario(pedido, comandasPrioritarias)))
                 .toList();
     }
 
@@ -52,7 +59,40 @@ public class FilaPedidosService {
     public PedidoFilaResponse paraFila(Pedido pedido) {
         List<Pedido> pedidos = List.of(pedido);
         Integer numeroDaMesa = numerosDasMesasPorComanda(pedidos).get(pedido.getComandaId());
-        return pedidoFilaMapper.paraResponse(pedido, numeroDaMesa, nomesDosProdutos(pedidos));
+        Set<UUID> comandasPrioritarias = pedido.getComandaId() == null
+                ? Set.of() : comandasComPreparoAberto(Set.of(pedido.getComandaId()));
+        boolean prioritario = ehPrioritario(pedido, comandasPrioritarias);
+        return pedidoFilaMapper.paraResponse(pedido, numeroDaMesa, nomesDosProdutos(pedidos),
+                categoriasDosProdutos(pedidos), prioritario);
+    }
+
+    private Map<UUID, String> categoriasDosProdutos(List<Pedido> pedidos) {
+        Set<UUID> produtoIds = pedidos.stream().flatMap(pedido -> pedido.getItens().stream())
+                .map(ItemPedido::getProdutoId).collect(Collectors.toSet());
+        return produtoRepository.findAllById(produtoIds).stream()
+                .collect(Collectors.toMap(Produto::getId, Produto::getCategoria, (primeiro, segundo) -> primeiro));
+    }
+
+    private static boolean ehPrioritario(Pedido pedido, Set<UUID> comandasPrioritarias) {
+        return pedido.getStatus() == StatusPedido.REGISTRADO && pedido.getComandaId() != null
+                && comandasPrioritarias.contains(pedido.getComandaId());
+    }
+
+    /** Comandas abertas que já têm pedido em preparo: os próximos pedidos delas têm prioridade na fila. */
+    private Set<UUID> comandasComPreparoAberto(Set<UUID> comandaIds) {
+        if (comandaIds.isEmpty()) {
+            return Set.of();
+        }
+        Set<UUID> comandasEmPreparo = pedidoRepository
+                .findByComandaIdInAndStatus(comandaIds, StatusPedido.EM_PREPARO).stream()
+                .map(Pedido::getComandaId).collect(Collectors.toSet());
+        if (comandasEmPreparo.isEmpty()) {
+            return Set.of();
+        }
+        return comandaRepository.findAllById(comandasEmPreparo).stream()
+                .filter(comanda -> comanda.getStatus() == StatusComanda.ABERTA)
+                .map(Comanda::getId)
+                .collect(Collectors.toSet());
     }
 
     @Transactional(readOnly = true)
@@ -60,10 +100,14 @@ public class FilaPedidosService {
         List<Pedido> pedidos = pedidoRepository.findAll(Sort.by(Sort.Direction.DESC, "registradoEm"));
         Map<UUID, Integer> numerosDasMesasPorComanda = numerosDasMesasPorComanda(pedidos);
         Map<UUID, String> nomesDosProdutos = nomesDosProdutos(pedidos);
+        Map<UUID, String> categoriasDosProdutos = categoriasDosProdutos(pedidos);
         return pedidos.stream()
                 .map(pedido -> new PedidoHistoricoResponse(pedido.getId(), pedido.getRegistradoEm(),
                         numerosDasMesasPorComanda.get(pedido.getComandaId()), pedido.getStatus(),
-                        pedido.getValorTotal(), DescricaoPedido.descrever(pedido, nomesDosProdutos)))
+                        pedido.getValorTotal(), DescricaoPedido.descrever(pedido, nomesDosProdutos),
+                        pedido.getInicioPreparo(), pedido.getFinalizadoEm(),
+                        pedidoFilaMapper.paraResponse(pedido, null, nomesDosProdutos, categoriasDosProdutos, false)
+                                .itens()))
                 .toList();
     }
 

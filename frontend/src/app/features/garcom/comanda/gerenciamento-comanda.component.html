@@ -171,8 +171,11 @@
           @if (erroPedido()) {
             <p class="mensagem-erro" role="alert">{{ erroPedido() }}</p>
           }
+          @if (pedidoExcedido()) {
+            <p class="aviso">Máximo de 2 itens por pedido. Envie o restante em outro pedido.</p>
+          }
           <button type="button" class="botao-primario"
-            [disabled]="enviando() || itensDoPedido().length === 0" (click)="enviarPedido()">
+            [disabled]="enviando() || itensDoPedido().length === 0 || pedidoExcedido()" (click)="enviarPedido()">
             <ng-icon name="lucideSend" />
             Enviar pedido ({{ totalDoPedido() | moeda }})
           </button>
@@ -199,10 +202,6 @@
           <span>Dividir por 4 pessoas</span>
           <span class="valor-dividir">{{ (comandaAtual.valorTotal / 4) | moeda }}</span>
         </button>
-        <button type="button" class="botao-primario">
-          <ng-icon name="lucideCreditCard" />
-          Solicitar pagamento
-        </button>
         <button type="button" class="botao-contorno" (click)="abrirResumo()" [hidden]="resumoAberto()">
           <ng-icon name="lucideCheck" />
           Fechar comanda
@@ -221,6 +220,15 @@
           <h2>Fechar comanda</h2>
           <p class="aviso">{{ comandaAtual.itens.length }} item(ns) — total {{ comandaAtual.valorTotal | moeda }}</p>
           <div class="campo">
+            <span class="rotulo-campo">Forma de pagamento</span>
+            <div class="tamanhos">
+              @for (forma of formasPagamento; track forma.valor) {
+                <button type="button" class="tamanho" [class.ativo]="formaPagamento() === forma.valor"
+                  (click)="escolherForma(forma.valor)">{{ forma.rotulo }}</button>
+              }
+            </div>
+          </div>
+          <div class="campo">
             <label for="observacao">Observação</label>
             <textarea id="observacao" rows="3" [formControl]="observacao"></textarea>
           </div>
@@ -228,9 +236,8 @@
             <button type="button" class="botao-contorno" [disabled]="fechando()" (click)="cancelarResumo()">
               Cancelar
             </button>
-            <button type="button" class="botao-primario" [disabled]="fechando()" (click)="confirmarFechamento()">
-              <ng-icon name="lucideCheck" />
-              Confirmar fechamento
+            <button type="button" class="botao-primario" [disabled]="fechando() || !formaPagamento()" (click)="confirmarFechamento()">
+              Confirmar
             </button>
           </div>
         </section>

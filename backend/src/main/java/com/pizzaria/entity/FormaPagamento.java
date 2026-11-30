@@ -2,7 +2,7 @@ package com.pizzaria.entity;
 
 public enum FormaPagamento {
     PIX,
-    CREDITO,
-    DEBITO,
-    DINHEIRO
+    CARTAO,
+    DINHEIRO,
+    EM_ABERTO
 }

@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Comanda, ComandaDetalhes } from './comanda';
 
+export type FormaPagamento = 'PIX' | 'CARTAO' | 'DINHEIRO' | 'EM_ABERTO';
+
 @Injectable({ providedIn: 'root' })
 export class ComandaService {
   private readonly http = inject(HttpClient);
@@ -21,7 +23,7 @@ export class ComandaService {
     return this.http.get<ComandaDetalhes>(`${this.url}/${id}`);
   }
 
-  fechar(id: string, observacao: string): Observable<Comanda> {
-    return this.http.patch<Comanda>(`${this.url}/${id}/fechar`, { observacao });
+  fechar(id: string, observacao: string, formaPagamento: FormaPagamento): Observable<Comanda> {
+    return this.http.patch<Comanda>(`${this.url}/${id}/fechar`, { observacao, formaPagamento });
   }
 }

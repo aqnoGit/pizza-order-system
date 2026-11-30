@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, HostListener } from '@angular/core';
 import { inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -10,6 +10,7 @@ import {
   lucideBarChart3,
   lucideBookOpen,
   lucideClipboardList,
+  lucideLogOut,
   lucideLayoutDashboard,
   lucideUsers,
   lucideWallet,
@@ -35,6 +36,7 @@ interface ItemMenu {
       lucideBarChart3,
       lucideBookOpen,
       lucideClipboardList,
+      lucideLogOut,
       lucideLayoutDashboard,
       lucideUsers,
       lucideWallet,
@@ -56,6 +58,15 @@ export class AdminLayoutComponent {
   /** A barra de cima fica vermelha na tela da cozinha. */
   protected readonly ehCozinha = computed(() => this.url().startsWith('/admin/cozinha'));
 
+  /** Em tela cheia (API do navegador ou F11) a barra de cima da cozinha some para ganhar espaço. */
+  protected readonly telaCheia = signal(false);
+
+  @HostListener('window:resize')
+  @HostListener('document:fullscreenchange')
+  protected medirTelaCheia(): void {
+    this.telaCheia.set(document.fullscreenElement !== null || window.outerHeight - window.innerHeight <= 10);
+  }
+
   protected readonly itensMenu: ItemMenu[] = [
     { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
     {
@@ -63,14 +74,13 @@ export class AdminLayoutComponent {
       rotulo: 'Caixa',
       icone: 'lucideWallet',
       subitens: [
-        { rota: 'caixa', rotulo: 'Caixa do dia' },
+        { rota: 'caixa', rotulo: 'Caixa da semana' },
         { rota: 'caixa/historico', rotulo: 'Histórico' },
       ],
     },
     { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
     { rota: 'cardapio', rotulo: 'Cardápio', icone: 'lucideBookOpen' },
     { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
-    { rota: 'relatorios', rotulo: 'Relatórios', icone: 'lucideBarChart3' },
   ];
 
   protected readonly perfis: ItemMenu[] = [

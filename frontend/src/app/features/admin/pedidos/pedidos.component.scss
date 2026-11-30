@@ -141,10 +141,32 @@ h1 {
   padding: 0 32px 32px;
 }
 
+.grade-duas {
+  display: block !important;
+  flex: none !important;
+}
+
 .grade-duas > app-tabela-admin {
-  display: flex;
-  flex: 1;
+  display: flex !important;
+  flex: none !important;
+  width: 100%;
   min-height: 0;
+  height: auto;
+}
+
+tr.linha-vazia {
+  visibility: hidden;
+}
+
+.grade-duas > app-tabela-admin ::ng-deep .cartao {
+  flex: 1 1 auto !important;
+  width: 100%;
+  height: auto;
+}
+
+.grade-duas > app-tabela-admin ::ng-deep .cartao,
+.grade-duas > app-tabela-admin ::ng-deep .rolagem {
+  overflow: visible;
 }
 
 /* Desktop: tabela completa. A lista de cartões só aparece no celular. */

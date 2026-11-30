@@ -13,18 +13,31 @@ import org.springframework.stereotype.Component;
 public class PedidoFilaMapper {
 
     public PedidoFilaResponse paraResponse(Pedido pedido, Integer numeroMesa, Map<UUID, String> nomesDosProdutos) {
-        return new PedidoFilaResponse(pedido.getId(), pedido.getOrigem(), numeroMesa, pedido.getRegistradoEm(),
-                pedido.getStatus(), pedido.getInicioPreparo(),
-                pedido.getItens().stream().map(item -> paraItemResponse(item, nomesDosProdutos)).toList());
+        return paraResponse(pedido, numeroMesa, nomesDosProdutos, false);
     }
 
-    private ItemFilaResponse paraItemResponse(ItemPedido item, Map<UUID, String> nomesDosProdutos) {
+    public PedidoFilaResponse paraResponse(Pedido pedido, Integer numeroMesa, Map<UUID, String> nomesDosProdutos,
+            boolean prioritario) {
+        return paraResponse(pedido, numeroMesa, nomesDosProdutos, Map.of(), prioritario);
+    }
+
+    public PedidoFilaResponse paraResponse(Pedido pedido, Integer numeroMesa, Map<UUID, String> nomesDosProdutos,
+            Map<UUID, String> categoriasDosProdutos, boolean prioritario) {
+        return new PedidoFilaResponse(pedido.getId(), pedido.getOrigem(), numeroMesa, pedido.getRegistradoEm(),
+                pedido.getStatus(), pedido.getInicioPreparo(),
+                pedido.getItens().stream()
+                        .map(item -> paraItemResponse(item, nomesDosProdutos, categoriasDosProdutos)).toList(),
+                prioritario);
+    }
+
+    private ItemFilaResponse paraItemResponse(ItemPedido item, Map<UUID, String> nomesDosProdutos,
+            Map<UUID, String> categoriasDosProdutos) {
         List<String> sabores = item.getSaboresIds().stream().map(nomesDosProdutos::get).toList();
         String nome = sabores.isEmpty()
                 ? nomesDosProdutos.get(item.getProdutoId())
                 : String.join(" / ", sabores);
         String borda = item.getBordaId() == null ? null : nomesDosProdutos.get(item.getBordaId());
         return new ItemFilaResponse(item.getProdutoId(), nome, item.getQuantidade(), item.getObservacao(),
-                item.getTamanho(), sabores, borda);
+                item.getTamanho(), sabores, borda, categoriasDosProdutos.get(item.getProdutoId()));
     }
 }

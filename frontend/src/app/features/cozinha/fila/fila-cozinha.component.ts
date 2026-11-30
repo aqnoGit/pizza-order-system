@@ -6,6 +6,7 @@ import {
   DestroyRef,
   effect,
   ElementRef,
+  HostListener,
   inject,
   signal,
   ViewChild,
@@ -17,16 +18,51 @@ import { ItemPedidoCozinha, PedidoCozinha } from './pedido-cozinha';
 
 const MINUTO_MS = 60000;
 const LIMITE_PREPARO_MS = 5 * MINUTO_MS;
-const ESCALA_MAXIMA = 1.6;
-const ESCALA_MINIMA = 0.5;
+const ESCALA_MAXIMA = 1;
+const ESCALA_MINIMA = 0.25;
+const FONTE_UNICA_MAXIMA = 9;
+const FONTE_UNICA_MINIMA = 3;
 
 @Component({
   selector: 'app-fila-cozinha',
   templateUrl: './fila-cozinha.component.html',
   styleUrl: './fila-cozinha.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[style.zoom]': 'zoomTela()',
+    '[style.--z]': 'zoomTela()',
+    '[style.width.px]': 'zoomTela() < 1 ? larguraJanela() / zoomTela() : null',
+    '[style.height.px]': 'zoomTela() < 1 ? alturaJanela() / zoomTela() : null',
+  },
 })
 export class FilaCozinhaComponent {
+  /** Largura de referência do desktop: abaixo dela a tela inteira é reduzida na mesma proporção. */
+  private static readonly LARGURA_REFERENCIA = 1916;
+  private static readonly LIMITE_CELULAR = 768;
+
+  protected readonly larguraJanela = signal(window.innerWidth);
+  protected readonly alturaJanela = signal(window.innerHeight);
+  protected readonly zoomTela = computed(() =>
+    this.larguraJanela() < FilaCozinhaComponent.LIMITE_CELULAR
+      ? 1
+      : Math.min(1, this.larguraJanela() / FilaCozinhaComponent.LARGURA_REFERENCIA),
+  );
+
+  @HostListener('window:resize')
+  protected medirJanela(): void {
+    this.larguraJanela.set(window.innerWidth);
+    this.alturaJanela.set(window.innerHeight);
+    this.telaCheia.set(document.fullscreenElement !== null || window.innerHeight >= window.screen.height);
+  }
+
+  /** Em tela cheia (botão do navegador ou F11) o cabeçalho some para ganhar espaço. */
+  protected readonly telaCheia = signal(false);
+
+  @HostListener('document:fullscreenchange')
+  protected mudarTelaCheia(): void {
+    this.medirJanela();
+  }
+
   private readonly servico = inject(FilaCozinhaService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -94,6 +130,42 @@ export class FilaCozinhaComponent {
     this.servico.marcarPronto(pedido);
   }
 
+  /**
+   * Atalhos do teclado numérico: 1 puxa o próximo pedido da fila, Enter manda o do preparo ao forno
+   * e 0 conclui o primeiro do forno. Botões e cartões focados já respondem ao próprio Enter.
+   */
+  @HostListener('document:keydown', ['$event'])
+  protected atalhoTeclado(evento: KeyboardEvent): void {
+    if (this.modalAberto() || evento.ctrlKey || evento.altKey || evento.metaKey) {
+      return;
+    }
+    const alvo = evento.target as HTMLElement;
+    if (alvo instanceof HTMLButtonElement || alvo.closest('.cartao-fila')) {
+      if (evento.key !== '1' && evento.key !== '0') {
+        return;
+      }
+    }
+    if (evento.key === '1') {
+      const proximo = this.naFila()[0];
+      if (proximo) {
+        evento.preventDefault();
+        this.puxar(proximo);
+      }
+    } else if (evento.key === 'Enter') {
+      const pedido = this.atual();
+      if (pedido) {
+        evento.preventDefault();
+        this.enviarAoForno(pedido);
+      }
+    } else if (evento.key === '0') {
+      const pedido = this.forno()[0];
+      if (pedido) {
+        evento.preventDefault();
+        this.marcarPronto(pedido);
+      }
+    }
+  }
+
   protected alternarCozinha(): void {
     if (this.cozinhaAberta()) {
       this.modalAberto.set(true);
@@ -133,15 +205,43 @@ export class FilaCozinhaComponent {
     return this.decorridoPreparo(pedido) > LIMITE_PREPARO_MS;
   }
 
-  protected maiusculo(sabores: string[]): string {
-    return sabores.join(' + ').toUpperCase();
+  /** Sabores do cartão em preparo: "com" vira "c/" e a capitalização original é mantida. */
+  protected saboresDoCartao(sabores: string[]): string {
+    return sabores.map((sabor) => sabor.replace(/\bcom\b/gi, 'c/')).join(' +\n');
+  }
+
+  protected temPizza(pedido: PedidoCozinha): boolean {
+    return pedido.itens.some((item) => item.tipo === 'PIZZA');
+  }
+
+  /** Sabores do item; no calzone o nome "Calzone de/do/da" some e fica só o recheio. */
+  protected textoSabores(item: ItemPedidoCozinha): string {
+    const texto = item.sabores.join(' + ');
+    return item.calzone ? texto.replace(/^calzone\s+(de|do|da)\s+/i, '') : texto;
   }
 
   protected rotuloItem(item: ItemPedidoCozinha): string {
+    if (item.calzone) {
+      return `${item.quantidade}x Calzone`;
+    }
     if (item.tipo === 'OUTRO') {
       return `${item.quantidade}× ${item.sabores[0]}`;
     }
-    return `${item.quantidade} - Pizza${item.tamanho ? ' ' + item.tamanho : ''}`;
+    return `${item.quantidade}x ${item.tamanho ?? 'Pizza'}`;
+  }
+
+  /** Pedido com mais de uma pizza: soma as unidades de cada tamanho (ex.: "2× Pizza G · 1× Pizza M"). */
+  protected resumoTamanhos(pedido: PedidoCozinha): string | null {
+    const pizzas = pedido.itens.filter((item) => item.tipo === 'PIZZA');
+    if (pizzas.reduce((total, item) => total + item.quantidade, 0) < 2) {
+      return null;
+    }
+    const contagem = new Map<string, number>();
+    for (const item of pizzas) {
+      const tamanho = item.tamanho ?? '';
+      contagem.set(tamanho, (contagem.get(tamanho) ?? 0) + item.quantidade);
+    }
+    return [...contagem].map(([tamanho, quantidade]) => `${quantidade}× Pizza${tamanho ? ' ' + tamanho : ''}`).join(' · ');
   }
 
   /** Mais de um item no pedido: as observações ficam nos balões das pizzas. */
@@ -201,12 +301,38 @@ export class FilaCozinhaComponent {
     if (alturaConteudo <= 0 || alturaArea <= 0) {
       return;
     }
+    if (conteudo.classList.contains('unico')) {
+      this.ajustarFonteUnica(area, conteudo);
+      return;
+    }
     const proposta = Math.min(
       ESCALA_MAXIMA,
       Math.max(ESCALA_MINIMA, escalaAtual * ((alturaArea * 0.97) / alturaConteudo)),
     );
     if (Math.abs(proposta - escalaAtual) > 0.02) {
       this.escala.set(proposta);
+    }
+  }
+
+  /** Pizza única: diminui a fonte dos sabores até o texto inteiro caber na área, sem cortar. */
+  private ajustarFonteUnica(area: HTMLElement, conteudo: HTMLElement): void {
+    const sabores = conteudo.querySelector<HTMLElement>('.sabores');
+    if (!sabores) {
+      return;
+    }
+    const limite = area.getBoundingClientRect().bottom;
+    let tamanho = FONTE_UNICA_MAXIMA;
+    sabores.style.fontSize = `calc(${tamanho}vw / var(--z, 1))`;
+    /** Mede só o texto (não a caixa esticada): quantas linhas ocupa e se passa do fim da área. */
+    const transborda = (): boolean => {
+      const intervalo = document.createRange();
+      intervalo.selectNodeContents(sabores);
+      const linhas = new Set(Array.from(intervalo.getClientRects()).map((caixa) => Math.round(caixa.top))).size;
+      return intervalo.getBoundingClientRect().bottom > limite || linhas > 2;
+    };
+    while (tamanho > FONTE_UNICA_MINIMA && transborda()) {
+      tamanho -= 0.25;
+      sabores.style.fontSize = `calc(${tamanho}vw / var(--z, 1))`;
     }
   }
 

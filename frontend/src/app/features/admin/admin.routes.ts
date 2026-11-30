@@ -34,10 +34,6 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./equipe/equipe.component').then((m) => m.EquipeComponent),
       },
       {
-        path: 'relatorios',
-        loadComponent: () => import('./relatorios/relatorios.component').then((m) => m.RelatoriosComponent),
-      },
-      {
         path: 'garcom',
         loadChildren: () => import('../garcom/garcom.routes').then((m) => m.garcomRoutes),
       },

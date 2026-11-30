@@ -19,10 +19,11 @@ import { MoedaPipe } from '../../../shared/moeda.pipe';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 import { Mesa } from '../mesas/mesa';
 import { MesasService } from '../mesas/mesas.service';
 import { ComandaDetalhes } from './comanda';
-import { ComandaService } from './comanda.service';
+import { ComandaService, FormaPagamento } from './comanda.service';
 import { PedidoService } from './pedido.service';
 import { ItemPedidoRequest, Produto, TamanhoPizza } from './produto';
 import { ProdutoService } from './produto.service';
@@ -49,6 +50,9 @@ const ORDEM_GRUPOS = ['Pizza', 'Calzone', 'Bebidas', 'Outros'];
 const TIPO_INICIAL = ORDEM_GRUPOS[0];
 
 const MAXIMO_SABORES = 2;
+
+/** Cada envio para a cozinha tem no máximo esta quantidade de itens; o resto vai em outro pedido. */
+const MAXIMO_ITENS_POR_PEDIDO = 2;
 
 const ROTULOS_TAMANHO: Record<TamanhoPizza, string> = { MEDIA: 'Média', GRANDE: 'Grande' };
 
@@ -152,6 +156,7 @@ export class GerenciamentoComandaComponent {
   protected readonly baseMesas = this.router.url.startsWith('/admin') ? '/admin/garcom' : '/garcom';
   /** Dentro do admin o menu lateral já cuida do topo, então o cabeçalho do garçom não aparece. */
   private readonly auth = inject(AuthService);
+  private readonly snackbar = inject(SnackbarService);
   protected readonly ehAdmin =
     this.auth.perfilAtual() === 'ADMIN' && this.router.url.startsWith('/admin');
   protected readonly mesa = signal<Mesa | null>(null);
@@ -166,6 +171,13 @@ export class GerenciamentoComandaComponent {
   protected readonly resumoAberto = signal(false);
   protected readonly fechando = signal(false);
   protected readonly observacao = new FormControl('', { nonNullable: true });
+  protected readonly formaPagamento = signal<FormaPagamento | null>(null);
+  protected readonly formasPagamento: { valor: FormaPagamento; rotulo: string }[] = [
+    { valor: 'PIX', rotulo: 'Pix' },
+    { valor: 'CARTAO', rotulo: 'Cartão' },
+    { valor: 'EM_ABERTO', rotulo: 'Em aberto' },
+    { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
+  ];
   protected readonly cardapio = signal<Produto[]>([]);
   protected readonly quantidades = signal<Record<string, number>>({});
   protected readonly enviando = signal(false);
@@ -386,9 +398,13 @@ export class GerenciamentoComandaComponent {
     this.cardapioAberto.update((aberto) => !aberto);
   }
 
+  protected readonly pedidoExcedido = computed(
+    () => this.itensDoPedido().reduce((total, item) => total + item.quantidade, 0) > MAXIMO_ITENS_POR_PEDIDO,
+  );
+
   protected enviarPedido(): void {
     const comanda = this.comanda();
-    if (!comanda || this.itensDoPedido().length === 0) {
+    if (!comanda || this.itensDoPedido().length === 0 || this.pedidoExcedido()) {
       return;
     }
     this.enviando.set(true);
@@ -403,6 +419,7 @@ export class GerenciamentoComandaComponent {
           this.opcoesBebida.set({});
           this.pizzasMontadas.set([]);
           this.enviando.set(false);
+          this.snackbar.mostrar('Pedido enviado para a cozinha.');
         },
         error: () => {
           this.enviando.set(false);
@@ -425,18 +442,26 @@ export class GerenciamentoComandaComponent {
     this.resumoAberto.set(false);
   }
 
+  protected escolherForma(forma: FormaPagamento): void {
+    this.formaPagamento.set(forma);
+  }
+
   protected confirmarFechamento(): void {
     const comanda = this.comanda();
-    if (!comanda) {
+    const forma = this.formaPagamento();
+    if (!comanda || !forma) {
       return;
     }
     this.fechando.set(true);
     this.erro.set(null);
-    this.comandaService.fechar(comanda.id, this.observacao.value.trim()).subscribe({
-      next: () => this.router.navigate([this.baseMesas]),
+    this.comandaService.fechar(comanda.id, this.observacao.value.trim(), forma).subscribe({
+      next: () => {
+        this.snackbar.mostrar('Comanda fechada com sucesso.');
+        this.router.navigate([this.baseMesas]);
+      },
       error: () => {
         this.fechando.set(false);
-        this.erro.set(MENSAGEM_ERRO_FECHAR_COMANDA);
+        this.snackbar.mostrar(MENSAGEM_ERRO_FECHAR_COMANDA);
       },
     });
   }
