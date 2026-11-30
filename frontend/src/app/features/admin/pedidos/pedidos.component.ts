@@ -5,8 +5,9 @@ import { CurrencyPipe } from '@angular/common';
 import { environment } from '../../../../environments/environment';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { TabelaAdminComponent } from '../../../shared/admin-ui/tabela-admin.component';
+import { PaginacaoComponent } from '../../../shared/admin-ui/paginacao.component';
 
-type Periodo = 'hoje' | 'ontem' | '7dias' | '30dias' | 'todos' | 'personalizado';
+export type Periodo = 'hoje' | 'ontem' | '7dias' | '30dias' | 'todos' | 'personalizado';
 
 
 interface Pedido {
@@ -30,7 +31,7 @@ const OPCOES_PAGAMENTO: { valor: FiltroPagamento; rotulo: string }[] = [
   { valor: 'naoPagos', rotulo: 'Não pagos' },
 ];
 
-const ROTULOS_OPCOES: { valor: Periodo; rotulo: string }[] = [
+export const ROTULOS_OPCOES: { valor: Periodo; rotulo: string }[] = [
   { valor: 'hoje', rotulo: 'Hoje' },
   { valor: 'ontem', rotulo: 'Ontem' },
   { valor: '7dias', rotulo: 'Últimos 7 dias' },
@@ -104,7 +105,7 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
 
 @Component({
   selector: 'app-pedidos',
-  imports: [CurrencyPipe, SelectComponent, TabelaAdminComponent],
+  imports: [CurrencyPipe, SelectComponent, TabelaAdminComponent, PaginacaoComponent],
   template: `
     <header class="cabecalho">
       <div>
@@ -178,26 +179,15 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
           }
         </ul>
       </app-tabela-admin>
-      <div class="rodape-paginacao">
-        <p class="rodape">Exibindo {{ pedidosPaginados().length }} de {{ pedidosFiltrados().length }} pedidos</p>
-        <nav class="paginas" aria-label="Paginação">
-          <button type="button" [disabled]="pagina() === 1" (click)="irPara(pagina() - 1)" aria-label="Página anterior">‹</button>
-          @for (item of paginas(); track $index) {
-            @if (item.numero === null) {
-              <span class="reticencias">…</span>
-            } @else {
-              <button type="button" [class.ativa]="item.numero === pagina()" (click)="irPara(item.numero!)">{{ item.numero }}</button>
-            }
-          }
-          <button type="button" [disabled]="pagina() === totalPaginas()" (click)="irPara(pagina() + 1)" aria-label="Próxima página">›</button>
-        </nav>
-      </div>
+      <app-paginacao
+        [rotulo]="'Exibindo ' + pedidosPaginados().length + ' de ' + pedidosFiltrados().length + ' pedidos'"
+        [pagina]="pagina()"
+        [totalPaginas]="totalPaginas()"
+        (mudarPagina)="irPara($event)"
+      />
     </section>
   `,
   styleUrls: ['../shared/pagina-admin.scss', './pedidos.component.scss'],
-  styles: [
-    '.rodape-paginacao { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; } .rodape { margin: 0; font-size: 14px; color: #6b6b6b; } .paginas { display: flex; gap: 8px; } .paginas button { min-width: 34px; height: 34px; border: 1px solid #e0d8cb; border-radius: 8px; background: #fff; color: #2a2a2a; font-size: 14px; cursor: pointer; } .paginas button.ativa { border-color: #7a1b22; background: #7a1b22; color: #fff; } .paginas button:disabled { opacity: 0.4; cursor: default; } .paginas .reticencias { min-width: 34px; height: 34px; line-height: 34px; text-align: center; color: #6b6b6b; }',
-  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PedidosComponent {
@@ -258,29 +248,6 @@ export class PedidosComponent {
   protected readonly pedidosPaginados = computed(() => {
     const inicio = (this.pagina() - 1) * this.tamanhoPagina;
     return this.pedidosFiltrados().slice(inicio, inicio + this.tamanhoPagina);
-  });
-
-  /** No máximo 5 números de página; onde há páginas ocultas entram reticências (numero === null). */
-  protected readonly paginas = computed<{ numero: number | null }[]>(() => {
-    const total = this.totalPaginas();
-    const atual = this.pagina();
-    if (total <= 5) {
-      return Array.from({ length: total }, (_, i) => ({ numero: i + 1 }));
-    }
-    const inicio = Math.max(2, atual - 1);
-    const fim = Math.min(total - 1, atual + 1);
-    const itens: { numero: number | null }[] = [{ numero: 1 }];
-    if (inicio > 2) {
-      itens.push({ numero: null });
-    }
-    for (let p = inicio; p <= fim; p++) {
-      itens.push({ numero: p });
-    }
-    if (fim < total - 1) {
-      itens.push({ numero: null });
-    }
-    itens.push({ numero: total });
-    return itens;
   });
 
   /** Linhas em branco para a última página manter o mesmo tamanho das outras. */

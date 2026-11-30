@@ -49,6 +49,7 @@
 }
 
 .aviso-principal {
+  width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -205,6 +206,21 @@
   text-align: center;
 }
 
+.lista-prontos {
+  max-width: 420px;
+  padding: 28px 28px 24px;
+}
+
+.lista-prontos .botoes-lista {
+  display: flex;
+  gap: 12px;
+}
+
+.lista-prontos .botoes-lista .botao-ok {
+  flex: 1;
+  height: 48px;
+}
+
 .popup-texto,
 .lista-item {
   margin: 0 0 16px;
@@ -219,10 +235,15 @@
   text-overflow: ellipsis;
 }
 
+.lista-item strong {
+  color: var(--cor-marca);
+  font-weight: 700;
+}
+
 .botao-entregue {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   border: 2px solid var(--cor-marca);
   border-radius: 50%;
   background: #fff;

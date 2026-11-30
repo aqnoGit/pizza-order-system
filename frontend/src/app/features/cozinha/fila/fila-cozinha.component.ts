@@ -18,9 +18,14 @@ import { ItemPedidoCozinha, PedidoCozinha } from './pedido-cozinha';
 
 const MINUTO_MS = 60000;
 const LIMITE_PREPARO_MS = 5 * MINUTO_MS;
+/** Abreviações usadas na tela da cozinha para caber mais texto: "com" vira "c/" e "Peito de Peru" vira "Peito de P". */
+function abreviarSabor(sabor: string): string {
+  return sabor.replace(/\bcom\b/gi, 'c/').replace(/\bpeito de peru\b/gi, 'Peito de P');
+}
+
 const ESCALA_MAXIMA = 1;
 const ESCALA_MINIMA = 0.25;
-const FONTE_UNICA_MAXIMA = 9;
+const FONTE_UNICA_MAXIMA = 12;
 const FONTE_UNICA_MINIMA = 3;
 
 @Component({
@@ -80,6 +85,10 @@ export class FilaCozinhaComponent {
   protected readonly atual = computed(() => this.servico.emPreparo()[0] ?? null);
   /** Os demais pedidos em preparo, que aguardam o forno. */
   protected readonly forno = this.servico.noForno;
+  /** Sem outros pedidos na fila nem no forno, o pedido atual ocupa a tela toda (a cozinha aberta). */
+  protected readonly sozinho = computed(
+    () => this.forno().length === 0 && this.naFila().length === 0 && this.cozinhaAberta(),
+  );
   protected readonly prontos = this.servico.prontos;
   protected readonly prontoAberto = signal<string | null>(null);
   protected readonly cozinhaAberta = this.servico.cozinhaAberta;
@@ -207,7 +216,7 @@ export class FilaCozinhaComponent {
 
   /** Sabores do cartão em preparo: "com" vira "c/" e a capitalização original é mantida. */
   protected saboresDoCartao(sabores: string[]): string {
-    return sabores.map((sabor) => sabor.replace(/\bcom\b/gi, 'c/')).join(' +\n');
+    return sabores.map(abreviarSabor).join(' +\n');
   }
 
   protected temPizza(pedido: PedidoCozinha): boolean {
@@ -216,7 +225,7 @@ export class FilaCozinhaComponent {
 
   /** Sabores do item; no calzone o nome "Calzone de/do/da" some e fica só o recheio. */
   protected textoSabores(item: ItemPedidoCozinha): string {
-    const texto = item.sabores.join(' + ');
+    const texto = item.sabores.map(abreviarSabor).join(' + ');
     return item.calzone ? texto.replace(/^calzone\s+(de|do|da)\s+/i, '') : texto;
   }
 
@@ -327,8 +336,11 @@ export class FilaCozinhaComponent {
     const transborda = (): boolean => {
       const intervalo = document.createRange();
       intervalo.selectNodeContents(sabores);
-      const linhas = new Set(Array.from(intervalo.getClientRects()).map((caixa) => Math.round(caixa.top))).size;
-      return intervalo.getBoundingClientRect().bottom > limite || linhas > 2;
+      const caixa = sabores.getBoundingClientRect();
+      const passaDaLargura = Array.from(intervalo.getClientRects()).some(
+        (linha) => linha.right > caixa.right + 1 || linha.left < caixa.left - 1,
+      );
+      return intervalo.getBoundingClientRect().bottom > limite || passaDaLargura;
     };
     while (tamanho > FONTE_UNICA_MINIMA && transborda()) {
       tamanho -= 0.25;

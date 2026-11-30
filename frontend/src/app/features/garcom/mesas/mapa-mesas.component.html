@@ -49,7 +49,7 @@
 
   <footer class="rodape-aviso">
     <button type="button" class="aviso-principal" (click)="abrirLista()">
-      <ng-icon name="lucideBell" />
+      <ng-icon name="lucideConciergeBell" />
       @if (prontos().length > 0) {
         <span>{{ rotuloMesa(prontos()[0].numeroMesa) }} · pedido pronto para servir{{ prontos().length > 1 ? ' (' + prontos().length + ')' : '' }}</span>
       } @else {
@@ -59,17 +59,6 @@
     <p class="aviso-secundario">Atualizado agora · {{ mesasOcupadas() }} mesas ocupadas</p>
   </footer>
 
-  @if (popupPronto(); as pedido) {
-    <div class="fundo-popup">
-      <div class="popup" role="alertdialog" aria-live="assertive">
-        <ng-icon name="lucideBell" class="popup-icone" />
-        <p class="popup-titulo">Pedido pronto</p>
-        <p class="popup-mesa">{{ rotuloMesa(pedido.numeroMesa) }}</p>
-        <button type="button" class="botao-ok botao-ok-largo" (click)="fecharPopup()">OK</button>
-      </div>
-    </div>
-  }
-
   @if (listaAberta()) {
     <div class="fundo-popup" (click)="fecharLista()">
       <section class="lista-prontos" aria-label="Pedidos prontos" (click)="$event.stopPropagation()">
@@ -77,17 +66,19 @@
         <div class="lista-itens">
         @for (pedido of prontos(); track pedido.pedidoId) {
           <div class="lista-item">
-            <span>{{ rotuloMesa(pedido.numeroMesa) }} · {{ somentePizzas(pedido.descricao) }}</span>
-            <button type="button" class="botao-entregue" (click)="marcarEntregue(pedido)" aria-label="Marcar como entregue">✓</button>
+            <span><strong>{{ rotuloMesa(pedido.numeroMesa) }}</strong> · {{ somentePizzas(pedido.descricao) }}</span>
+            <button type="button" class="botao-entregue" (click)="marcarEntregue(pedido)" aria-label="Marcar como entregue"></button>
           </div>
         } @empty {
           <p class="lista-vazia">Nenhum pedido pronto.</p>
         }
         </div>
-        @if (prontos().length > 1) {
-          <button type="button" class="botao-ok" (click)="marcarTodosEntregues()">Marcar todos</button>
-        }
-        <button type="button" class="botao-ok" (click)="fecharLista()">Fechar</button>
+        <div class="botoes-lista">
+          @if (prontos().length > 1) {
+            <button type="button" class="botao-ok" (click)="marcarTodosEntregues()">Marcar todos</button>
+          }
+          <button type="button" class="botao-ok" (click)="fecharLista()">Fechar</button>
+        </div>
       </section>
     </div>
   }

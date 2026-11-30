@@ -15,7 +15,7 @@
     </header>
   }
 
-  <div class="corpo">
+  <div class="corpo" [class.sozinho]="sozinho()">
     <aside class="forno" aria-label="No forno">
       @for (pedido of forno(); track pedido.id; let primeiro = $first) {
         <article class="cartao-forno" [class.primeiro]="primeiro">

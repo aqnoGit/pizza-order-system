@@ -1,4 +1,10 @@
 <div class="pagina">
+  @if (avisoLimiteAberto()) {
+    <app-modal titulo="Limite atingido" (fechar)="fecharAvisoLimite()">
+      <p>Limite de pizzas e calzones atingido. Envie este pedido para a cozinha e faça outro em seguida.</p>
+      <button type="button" class="botao-primario" (click)="fecharAvisoLimite()">OK</button>
+    </app-modal>
+  }
   @if (!ehAdmin) {
     <app-cabecalho-interno (sair)="sair()" />
   }
@@ -115,15 +121,6 @@
                 <button type="button" class="botao-contorno" [disabled]="saboresEscolhidos().length === 0 || (bordaMarcada() && !bordaSelecionada())" (click)="montarPizza()">
                   Adicionar pizza ({{ precoMontagem() | moeda }})
                 </button>
-                @for (pizza of pizzasMontadas(); track pizza.id) {
-                  <div class="linha-montagem">
-                    <span>{{ pizza.tamanho === 'MEDIA' ? 'Média' : 'Grande' }} · {{ pizza.nomes.join(' / ') }}@if (pizza.borda) { · Borda {{ pizza.borda.nome }} }@if (pizza.observacao) { · {{ pizza.observacao }} }</span>
-                    <strong>{{ pizza.preco | moeda }}</strong>
-                    <button type="button" class="botao-quantidade" aria-label="Remover pizza" (click)="removerPizza(pizza.id)">
-                      <ng-icon name="lucideMinus" />
-                    </button>
-                  </div>
-                }
               </div>
             } @else if (grupoAtual(); as grupo) {
               <ul class="produtos">
@@ -150,17 +147,24 @@
                         </div>
                       }
                     </div>
-                    <div class="quantidade">
-                      <button type="button" class="botao-quantidade" [attr.aria-label]="'Remover ' + linha.nome + ' ' + linha.rotulo"
-                        [disabled]="quantidadeDe(linha.chave) === 0" (click)="remover(linha.chave)">
-                        <ng-icon name="lucideMinus" />
-                      </button>
-                      <span class="quantidade-valor">{{ quantidadeDe(linha.chave) }}</span>
-                      <button type="button" class="botao-quantidade" [attr.aria-label]="'Adicionar ' + linha.nome + ' ' + linha.rotulo"
+                    @if (grupo.titulo === 'Calzone') {
+                      <button type="button" class="botao-quantidade" [attr.aria-label]="'Adicionar ' + linha.nome"
                         (click)="adicionar(linha.chave)">
                         <ng-icon name="lucidePlus" />
                       </button>
-                    </div>
+                    } @else {
+                      <div class="quantidade">
+                        <button type="button" class="botao-quantidade" [attr.aria-label]="'Remover ' + linha.nome + ' ' + linha.rotulo"
+                          [disabled]="quantidadeDe(linha.chave) === 0" (click)="remover(linha.chave)">
+                          <ng-icon name="lucideMinus" />
+                        </button>
+                        <span class="quantidade-valor">{{ quantidadeDe(linha.chave) }}</span>
+                        <button type="button" class="botao-quantidade" [attr.aria-label]="'Adicionar ' + linha.nome + ' ' + linha.rotulo"
+                          (click)="adicionar(linha.chave)">
+                          <ng-icon name="lucidePlus" />
+                        </button>
+                      </div>
+                    }
                   </li>
                 }
               </ul>
@@ -168,14 +172,34 @@
               <p class="aviso">Nenhum produto neste tipo.</p>
             }
           }
+          @if (itensSelecionados()) {
+            <div class="selecionados">
+              <span class="rotulo-campo">Itens do pedido</span>
+              @for (pizza of pizzasMontadas(); track pizza.id) {
+                <div class="linha-montagem">
+                  <span>{{ pizza.tamanho === 'MEDIA' ? 'Média' : 'Grande' }} · {{ pizza.nomes.join(' / ') }}@if (pizza.borda) { · Borda {{ pizza.borda.nome }} }@if (pizza.observacao) { · {{ pizza.observacao }} }</span>
+                  <strong>{{ pizza.preco | moeda }}</strong>
+                  <button type="button" class="botao-quantidade" aria-label="Remover pizza" (click)="removerPizza(pizza.id)">
+                    <ng-icon name="lucideMinus" />
+                  </button>
+                </div>
+              }
+              @for (linha of linhasSelecionadas(); track linha.chave) {
+                <div class="linha-montagem">
+                  <span>{{ quantidadeDe(linha.chave) }}x {{ linha.nome }}@if (linha.rotulo) { · {{ linha.rotulo }} }</span>
+                  <strong>{{ linha.preco * quantidadeDe(linha.chave) | moeda }}</strong>
+                  <button type="button" class="botao-quantidade" [attr.aria-label]="'Remover ' + linha.nome" (click)="remover(linha.chave)">
+                    <ng-icon name="lucideMinus" />
+                  </button>
+                </div>
+              }
+            </div>
+          }
           @if (erroPedido()) {
             <p class="mensagem-erro" role="alert">{{ erroPedido() }}</p>
           }
-          @if (pedidoExcedido()) {
-            <p class="aviso">Máximo de 2 itens por pedido. Envie o restante em outro pedido.</p>
-          }
           <button type="button" class="botao-primario"
-            [disabled]="enviando() || itensDoPedido().length === 0 || pedidoExcedido()" (click)="enviarPedido()">
+            [disabled]="enviando() || itensDoPedido().length === 0" (click)="enviarPedido()">
             <ng-icon name="lucideSend" />
             Enviar pedido ({{ totalDoPedido() | moeda }})
           </button>

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -14,6 +24,8 @@ import {
 } from '@ng-icons/lucide';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
+import { TabelaAdminComponent } from '../../../shared/admin-ui/tabela-admin.component';
+import { PaginacaoComponent } from '../../../shared/admin-ui/paginacao.component';
 import { ModalComponent } from '../../../shared/admin-ui/modal.component';
 import { ToggleComponent } from '../../../shared/admin-ui/toggle.component';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
@@ -33,12 +45,15 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
     CabecalhoPaginaComponent,
     SelectComponent,
     ToggleComponent,
+    TabelaAdminComponent,
+    PaginacaoComponent,
     ModalComponent,
     ProdutoFormComponent,
   ],
   template: `
     <app-cabecalho-pagina
       titulo="Gerenciador de cardápio"
+      subtitulo="Produtos, preços e disponibilidade"
     >
       <button type="button" class="novo" (click)="abrirNovo()">
         <ng-icon name="lucidePlus" /> Novo produto
@@ -60,70 +75,69 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         <app-select rotulo="Categoria" [opcoes]="opcoesFiltro()" [valor]="filtro()" (alterado)="escolherFiltro($event)" />
       </div>
 
-      <div class="lista">
-        <div class="cabecalho-lista">
-          <span>Produto</span>
-          <span>Preço</span>
-          <span>Disponibilidade</span>
-          <span></span>
-        </div>
-
+      <app-tabela-admin #tabela [colunas]="colunas" [style.height.px]="alturaTabela()">
         @for (p of produtosPaginados(); track p.id) {
-          <div class="linha" [class.esgotado]="!p.disponivel">
-            <div class="produto">
-              <span class="imagem">
-                @if (p.imagemUrl) {
-                  <img [src]="p.imagemUrl" [alt]="p.nome" />
+          <tr [class.esgotado]="!p.disponivel">
+            <td>
+              <div class="produto">
+                <span class="imagem">
+                  @if (p.imagemUrl) {
+                    <img [src]="p.imagemUrl" [alt]="p.nome" />
+                  } @else {
+                    <ng-icon [name]="iconeDe(p)" />
+                  }
+                </span>
+                <span class="textos">
+                  <strong>{{ p.nome }}</strong>
+                  <small class="preco-celular">
+                    @if (ehPizza(p.categoria)) {
+                      Média {{ p.precosPizza.media | currency: 'BRL' : 'symbol' : '1.2-2' }} · Grande {{ p.precosPizza.grande | currency: 'BRL' : 'symbol' : '1.2-2' }}
+                    } @else {
+                      {{ p.precoUnitario | currency: 'BRL' : 'symbol' : '1.2-2' }}
+                    }
+                  </small>
+                  <small>{{ p.categoria }} · {{ p.descricao }}{{ p.categoria === 'Bebidas' ? ' · estoque: ' + (p.estoque ?? 0) : '' }}</small>
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="preco">
+                @if (ehPizza(p.categoria)) {
+                  <small>Média {{ p.precosPizza.media | currency: 'BRL' : 'symbol' : '1.2-2' }}</small>
+                  <small>Grande {{ p.precosPizza.grande | currency: 'BRL' : 'symbol' : '1.2-2' }}</small>
                 } @else {
-                  <ng-icon [name]="iconeDe(p)" />
+                  {{ p.precoUnitario | currency: 'BRL' : 'symbol' : '1.2-2' }}
                 }
               </span>
-              <span class="textos">
-                <strong>{{ p.nome }}</strong>
-                <small>{{ p.categoria }} · {{ p.descricao }}{{ p.categoria === 'Bebidas' ? ' · estoque: ' + (p.estoque ?? 0) : '' }}</small>
-              </span>
-            </div>
-            <span class="preco">
-              @if (ehPizza(p.categoria)) {
-                <small>Média {{ p.precosPizza.media | currency: 'BRL' : 'symbol' : '1.2-2' }}</small>
-                <small>Grande {{ p.precosPizza.grande | currency: 'BRL' : 'symbol' : '1.2-2' }}</small>
-              } @else {
-                {{ p.precoUnitario | currency: 'BRL' : 'symbol' : '1.2-2' }}
-              }
-            </span>
-            <app-toggle [ligado]="p.disponivel" (alterado)="alternarDisponivel(p.id)" />
-            <button type="button" class="editar" aria-label="Editar produto" (click)="abrirEdicao(p)">
-              <ng-icon name="lucidePencil" />
-            </button>
-          </div>
+            </td>
+            <td><app-toggle [ligado]="p.disponivel" [rotuloLigado]="''" (alterado)="alternarDisponivel(p.id)" /></td>
+            <td>
+              <button type="button" class="editar" aria-label="Editar produto" (click)="abrirEdicao(p)">
+                <ng-icon name="lucidePencil" />
+              </button>
+            </td>
+          </tr>
         } @empty {
-          <p class="vazio">{{ carregando() ? 'Carregando produtos...' : 'Nenhum produto encontrado.' }}</p>
+          <tr>
+            <td colspan="4" class="vazio">{{ carregando() ? 'Carregando produtos...' : 'Nenhum produto encontrado.' }}</td>
+          </tr>
         }
-      </div>
+        @for (_ of linhasVazias(); track $index) {
+          <tr class="linha-vazia" aria-hidden="true">
+            <td><div class="produto"><span class="imagem"></span></div></td>
+            <td>&nbsp;</td>
+            <td><span class="chave-vazia"></span></td>
+            <td>&nbsp;</td>
+          </tr>
+        }
+      </app-tabela-admin>
 
-      <div class="rodape-paginacao">
-        <p class="rodape">Exibindo {{ produtosPaginados().length }} de {{ produtosFiltrados().length }} produtos</p>
-        <nav class="paginas" aria-label="Paginação">
-          <button type="button" [disabled]="pagina() === 1" (click)="irPara(pagina() - 1)" aria-label="Página anterior">
-            <ng-icon name="lucideChevronLeft" />
-          </button>
-          @for (item of paginas(); track $index) {
-            @if (item.numero === null) {
-              <span class="reticencias">…</span>
-            } @else {
-              <button type="button" [class.ativa]="item.numero === pagina()" (click)="irPara(item.numero!)">{{ item.numero }}</button>
-            }
-          }
-          <button
-            type="button"
-            [disabled]="pagina() === totalPaginas()"
-            (click)="irPara(pagina() + 1)"
-            aria-label="Próxima página"
-          >
-            <ng-icon name="lucideChevronRight" />
-          </button>
-        </nav>
-      </div>
+      <app-paginacao
+        [rotulo]="'Exibindo ' + produtosPaginados().length + ' de ' + produtosFiltrados().length + ' produtos'"
+        [pagina]="pagina()"
+        [totalPaginas]="totalPaginas()"
+        (mudarPagina)="irPara($event)"
+      />
     </section>
 
     @if (modalAberto()) {
@@ -141,8 +155,8 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      height: 52px;
-      padding: 0 26px;
+      height: 40px;
+      padding: 0 18px;
       border: none;
       border-radius: 10px;
       background: #7a1b22;
@@ -151,11 +165,24 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       font-weight: 600;
       cursor: pointer;
     }
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
     .area {
-      padding: 0 32px 40px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 0 32px 24px;
     }
     .busca {
       display: flex;
+      flex: none;
       align-items: center;
       gap: 10px;
       padding: 0 16px;
@@ -169,11 +196,12 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       border: none;
       outline: none;
       font: inherit;
-      font-size: 17px;
+      font-size: 14px;
       background: transparent;
     }
     .filtros {
       display: flex;
+      flex: none;
       flex-wrap: wrap;
       gap: 8px;
       margin: 18px 0;
@@ -182,32 +210,34 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       width: 260px;
       max-width: 100%;
     }
-    .lista {
-      border-radius: 12px;
-      overflow: hidden;
-      background: #fff;
-    }
-    .cabecalho-lista,
-    .linha {
-      display: grid;
-      grid-template-columns: 1fr 130px 150px 56px;
-      align-items: center;
-      gap: 36px;
-      padding: 1vh 2.5vw;
-    }
-    .cabecalho-lista {
-      background: #7a1b22;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      color: #fff;
-    }
-    .linha {
-      border-top: 1px solid #efe9df;
-    }
-    .linha.esgotado {
+    tr.esgotado {
       opacity: 0.6;
+    }
+    app-toggle {
+      flex-direction: row;
+      gap: 10px;
+    }
+    app-tabela-admin ::ng-deep tbody td {
+      padding-top: 1vh;
+      padding-bottom: 1vh;
+    }
+    app-tabela-admin ::ng-deep .rolagem {
+      overflow: visible;
+    }
+    app-tabela-admin {
+      flex: none;
+    }
+    app-tabela-admin ::ng-deep .cartao {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    tr.linha-vazia {
+      visibility: hidden;
+    }
+    .chave-vazia {
+      display: inline-block;
+      width: 54px;
+      height: 3vh;
     }
     .produto {
       display: flex;
@@ -219,11 +249,11 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 7vh;
-      height: 7vh;
+      width: 4vh;
+      height: 4vh;
       border-radius: 10px;
       background: #f5f0e8;
-      font-size: 3.4vh;
+      font-size: 2.6vh;
       color: #7a1b22;
       overflow: hidden;
     }
@@ -237,14 +267,17 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       flex-direction: column;
     }
     .textos strong {
-      font-size: 19px;
+      font-size: 16px;
+    }
+    .preco-celular {
+      display: none;
     }
     .textos small {
       color: #8a8a8a;
       font-size: 14px;
     }
     .preco {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 600;
     }
     .preco small {
@@ -273,6 +306,22 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       color: #8a8a8a;
     }
     @media (max-width: 767px) {
+      app-tabela-admin ::ng-deep table {
+        min-width: 0;
+      }
+      app-tabela-admin ::ng-deep thead th:nth-child(2),
+      app-tabela-admin ::ng-deep tbody td:nth-child(2),
+      app-tabela-admin ::ng-deep thead th:nth-child(3),
+      app-tabela-admin ::ng-deep tbody td:nth-child(3) {
+        display: none;
+      }
+      app-tabela-admin ::ng-deep tbody td:last-child {
+        width: 56px;
+        text-align: right;
+      }
+      .preco-celular {
+        display: block;
+      }
       app-cabecalho-pagina {
         flex-direction: column;
         align-items: stretch;
@@ -295,7 +344,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         padding: 0 16px 24px;
       }
       .busca {
-        height: 48px;
+        height: 56px;
       }
       .filtros app-select {
         width: 100%;
@@ -315,10 +364,6 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       .textos strong {
         font-size: 16px;
       }
-      .rodape-paginacao {
-        flex-wrap: wrap;
-        gap: 12px;
-      }
       .cabecalho-lista {
         display: none;
       }
@@ -331,47 +376,6 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         display: none;
       }
     }
-    .rodape-paginacao {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 14px;
-    }
-    .paginas {
-      display: flex;
-      gap: 8px;
-    }
-    .paginas button {
-      min-width: 34px;
-      height: 34px;
-      border: 1px solid #e0d8cb;
-      border-radius: 8px;
-      background: #fff;
-      color: #2a2a2a;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .paginas button.ativa {
-      border-color: #7a1b22;
-      background: #7a1b22;
-      color: #fff;
-    }
-    .paginas .reticencias {
-      min-width: 34px;
-      height: 34px;
-      line-height: 34px;
-      text-align: center;
-      color: #6b6b6b;
-    }
-    .paginas button:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-    .rodape {
-      margin: 12px 0 0;
-      font-size: 12px;
-      color: #8a8a8a;
-    }
   `,
   viewProviders: [
     provideIcons({ lucideCupSoda, lucidePencil, lucidePizza, lucidePlus, lucideSearch, lucideShoppingBag, lucideUtensils, lucideChevronLeft, lucideChevronRight }),
@@ -379,8 +383,40 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardapioComponent {
+  protected readonly colunas = ['Produto', 'Preço', 'Status', ''];
+
   private readonly service = inject(CardapioService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly tabela = viewChild.required<ElementRef<HTMLElement>>('tabela');
+
+  /** Quantas linhas cabem na altura disponível da tela; a paginação segue esse número. */
+  protected readonly tamanhoPagina = signal(TAMANHO_PAGINA);
+
+  /** Altura da tabela: o espaço que sobra da tela abaixo dela, descontada a paginação. */
+  protected readonly alturaTabela = signal<number | null>(null);
+
+  constructor() {
+    afterNextRender(() => {
+      const host = this.tabela().nativeElement;
+      const medir = () => {
+        const paginacao = host.parentElement?.querySelector('app-paginacao') as HTMLElement | null;
+        const reserva = (paginacao?.getBoundingClientRect().height ?? 0) + 14 + 24;
+        const disponivel = Math.max(0, window.innerHeight - host.getBoundingClientRect().top - reserva);
+        this.alturaTabela.set(Math.round(disponivel));
+
+        const cabecalho = host.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+        const linha = host.querySelector<HTMLElement>('tbody tr:not(.linha-vazia)');
+        const alturaLinha = linha?.getBoundingClientRect().height || 64;
+        this.tamanhoPagina.set(Math.max(1, Math.floor((disponivel - cabecalho) / alturaLinha)));
+        this.pagina.update((p) => Math.min(p, this.totalPaginas()));
+      };
+      const observador = new ResizeObserver(medir);
+      observador.observe(document.documentElement);
+      medir();
+      this.destroyRef.onDestroy(() => observador.disconnect());
+    });
+  }
 
   protected readonly carregando = this.service.carregando;
   protected readonly ehPizza = ehPizza;
@@ -407,34 +443,18 @@ export class CardapioComponent {
 
   protected readonly pagina = signal(1);
   protected readonly totalPaginas = computed(() =>
-    Math.max(1, Math.ceil(this.produtosFiltrados().length / TAMANHO_PAGINA)),
+    Math.max(1, Math.ceil(this.produtosFiltrados().length / this.tamanhoPagina())),
   );
-  /** No máximo 5 números de página; onde há páginas ocultas entram reticências (numero === null). */
-  protected readonly paginas = computed<{ numero: number | null }[]>(() => {
-    const total = this.totalPaginas();
-    const atual = this.pagina();
-    if (total <= 5) {
-      return Array.from({ length: total }, (_, i) => ({ numero: i + 1 }));
-    }
-    const inicio = Math.max(2, atual - 1);
-    const fim = Math.min(total - 1, atual + 1);
-    const itens: { numero: number | null }[] = [{ numero: 1 }];
-    if (inicio > 2) {
-      itens.push({ numero: null });
-    }
-    for (let p = inicio; p <= fim; p++) {
-      itens.push({ numero: p });
-    }
-    if (fim < total - 1) {
-      itens.push({ numero: null });
-    }
-    itens.push({ numero: total });
-    return itens;
-  });
   protected readonly produtosPaginados = computed(() => {
-    const inicio = (this.pagina() - 1) * TAMANHO_PAGINA;
-    return this.produtosFiltrados().slice(inicio, inicio + TAMANHO_PAGINA);
+    const tamanho = this.tamanhoPagina();
+    const inicio = (this.pagina() - 1) * tamanho;
+    return this.produtosFiltrados().slice(inicio, inicio + tamanho);
   });
+
+  /** Linhas invisíveis para toda página ter o mesmo tamanho, mesmo com menos produtos. */
+  protected readonly linhasVazias = computed(() =>
+    Array.from({ length: this.tamanhoPagina() - Math.max(1, this.produtosPaginados().length) }, (_, i) => i),
+  );
 
   protected buscar(evento: Event): void {
     this.busca.set((evento.target as HTMLInputElement).value);

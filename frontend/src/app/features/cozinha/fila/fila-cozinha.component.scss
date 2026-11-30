@@ -13,6 +13,12 @@
   min-height: 0;
 }
 
+/* Sem outros pedidos: as colunas do forno e da fila somem e o pedido atual ocupa a tela toda. */
+.corpo.sozinho > .forno,
+.corpo.sozinho > .fila {
+  display: none;
+}
+
 .menu {
   position: relative;
   flex-shrink: 0;
@@ -663,6 +669,7 @@
 
 .conteudo.unico .sabores {
   display: flex;
+  white-space: pre;
   flex: 1;
   align-items: center;
   justify-content: center;

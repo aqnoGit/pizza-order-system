@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { SelectComponent } from '../../../shared/admin-ui/select.component';
+import { OpcaoSelect } from '../../../shared/admin-ui/select.component';
 import { CaixaService, ResumoCaixa } from '../caixa/caixa.service';
 
 interface PedidoHistoricoApi {
@@ -11,7 +13,7 @@ interface PedidoHistoricoApi {
   valorTotal: number;
 }
 
-type Agrupamento = 'dia' | 'semana';
+type Agrupamento = 'dia' | 'semana' | 'mes';
 
 interface Intervalo {
   rotulo: string;
@@ -20,7 +22,8 @@ interface Intervalo {
   lucro: number;
 }
 
-const PERIODOS_EM_DIAS = [7, 30, 90];
+const MASCARA_VALOR = 'R$ ••••';
+const NOMES_MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MILISSEGUNDOS_POR_DIA = 86400000;
 
 const formatadorReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -39,12 +42,19 @@ function chaveDeMilissegundos(ms: number): number {
   return chaveDia(new Date(ms));
 }
 
+/** Lê uma data do input (AAAA-MM-DD) no fuso local. */
+function dataLocal(texto: string): Date {
+  const [ano, mes, dia] = texto.split('-').map(Number);
+  return new Date(ano, mes - 1, dia);
+}
+
 function rotuloDia(data: Date): string {
   return `${String(data.getDate()).padStart(2, '0')}/${String(data.getMonth() + 1).padStart(2, '0')}`;
 }
 
 @Component({
   selector: 'app-relatorios',
+  imports: [SelectComponent],
   template: `
     <header class="separador">
       <p class="rotulo">Análise</p>
@@ -52,45 +62,56 @@ function rotuloDia(data: Date): string {
     </header>
 
     <section class="filtros" aria-label="Filtros do relatório">
-      <div class="grupo" role="group" aria-label="Período">
-        @for (dias of periodos; track dias) {
-          <button type="button" [class.ativo]="periodoDias() === dias" (click)="periodoDias.set(dias)">
-            Últimos {{ dias }} dias
-          </button>
-        }
-      </div>
-      <div class="grupo" role="group" aria-label="Agrupamento">
-        <button type="button" [class.ativo]="agrupamento() === 'dia'" (click)="agrupamento.set('dia')">Por dia</button>
-        <button type="button" [class.ativo]="agrupamento() === 'semana'" (click)="agrupamento.set('semana')">Por semana</button>
+      <div class="linha-filtros">
+        <app-select class="campo-select" rotulo="Agrupar por" [opcoes]="opcoesAgrupamento" [valor]="agrupamento()" (alterado)="escolherAgrupamento($event)" />
+        <div class="painel-intervalo" aria-label="Período personalizado">
+          <label class="campo">
+            <span>De</span>
+            <input type="date" [value]="dataDe()" (change)="definirData('de', $event)" />
+          </label>
+          <label class="campo">
+            <span>Até</span>
+            <input type="date" [value]="dataAte()" (change)="definirData('ate', $event)" />
+          </label>
+        </div>
       </div>
     </section>
 
     <section class="kpis">
       <article class="kpi">
         <span>Entradas</span>
-        <strong>{{ formatar(totalEntradas()) }}</strong>
+        <strong>{{ mostrar(totalEntradas()) }}</strong>
       </article>
       <article class="kpi">
         <span>Saídas</span>
-        <strong>{{ formatar(totalSaidas()) }}</strong>
+        <strong>{{ mostrar(totalSaidas()) }}</strong>
       </article>
       <article class="kpi" [class.positivo]="totalLucro() >= 0" [class.negativo]="totalLucro() < 0">
         <span>Lucro</span>
-        <strong>{{ formatar(totalLucro()) }}</strong>
+        <strong>{{ mostrar(totalLucro()) }}</strong>
       </article>
     </section>
 
-    <section class="grade">
-      <article class="card">
-        <header class="card-cabecalho">
-          <h2>Vendas {{ agrupamento() === 'dia' ? 'por dia' : 'por semana' }}</h2>
-          <span class="total">{{ formatar(totalEntradas()) }}</span>
-        </header>
+    @if (!ocultarValores()) {
+    <section class="grade-pizza">
+    <section class="card" aria-label="Vendas por semana">
+      <header class="card-cabecalho">
+        <h2>Vendas {{ rotuloAgrupamento() }}</h2>
+        <span class="total">{{ formatar(totalEntradas()) }}</span>
+      </header>
+      <div class="grafico">
+        <div class="eixo" aria-hidden="true">
+          @for (marca of marcasVendas(); track $index) {
+            <div class="marca" [style.bottom]="posicaoEixo(marca.fracao, 26)">
+              <span class="rotulo-eixo">{{ marca.rotulo }}</span>
+            </div>
+          }
+        </div>
         <div class="colunas">
           @for (b of intervalos(); track $index) {
             <div class="coluna" [title]="b.rotulo + ': ' + formatar(b.entradas)">
               <div class="area">
-                <span class="valor-coluna">{{ formatarCurto(b.entradas) }}</span>
+                <span class="valor-coluna">{{ formatarCompacto(b.entradas) }}</span>
                 <div class="barra-vertical" [style.height.%]="alturaEm(b.entradas, maiorEntrada())"></div>
               </div>
               <span class="rotulo-coluna">{{ b.rotulo }}</span>
@@ -99,34 +120,23 @@ function rotuloDia(data: Date): string {
             <p class="vazio">Sem vendas no período.</p>
           }
         </div>
-      </article>
-
-      <article class="card">
-        <header class="card-cabecalho">
-          <h2>Fluxo de entradas e saídas</h2>
-          <div class="legenda-fluxo">
-            <span><i class="ponto entrada"></i> Entradas</span>
-            <span><i class="ponto saida"></i> Saídas</span>
-          </div>
-        </header>
-        <div class="colunas fluxo">
-          @for (b of intervalos(); track $index) {
-            <div class="coluna-fluxo" [title]="b.rotulo + ' · entradas ' + formatar(b.entradas) + ' · saídas ' + formatar(b.saidas)">
-              <div class="area">
-                <div class="pares">
-                  <div class="barra-vertical entrada" [style.height.%]="alturaEm(b.entradas, maiorFluxo())"></div>
-                  <div class="barra-vertical saida" [style.height.%]="alturaEm(b.saidas, maiorFluxo())"></div>
-                </div>
-              </div>
-              <span class="rotulo-coluna">{{ b.rotulo }}</span>
-              <span class="lucro" [class.positivo]="b.lucro >= 0" [class.negativo]="b.lucro < 0">{{ formatarCurto(b.lucro) }}</span>
-            </div>
-          } @empty {
-            <p class="vazio">Sem movimento no período.</p>
-          }
-        </div>
-      </article>
+        <span class="titulo-eixo-x">{{ rotuloEixoX() }}</span>
+      </div>
     </section>
+    <section class="card pizza-card" aria-label="Proporção de entradas e saídas">
+      <header class="card-cabecalho">
+        <h2>Entradas e saídas</h2>
+      </header>
+      <div class="pizza-conteudo">
+        <div class="pizza" [style.background]="pizza()" role="img" [attr.aria-label]="'Entradas ' + percentualEntradas() + '%, saídas ' + (100 - percentualEntradas()) + '%'"></div>
+        <ul class="legenda-pizza">
+          <li><i class="ponto entrada"></i> Entradas <strong>{{ percentualEntradas() }}%</strong> · {{ formatar(totalEntradas()) }}</li>
+          <li><i class="ponto saida"></i> Saídas <strong>{{ 100 - percentualEntradas() }}%</strong> · {{ formatar(totalSaidas()) }}</li>
+        </ul>
+      </div>
+    </section>
+    </section>
+    }
   `,
   styles: `
     :host {
@@ -166,6 +176,48 @@ function rotuloDia(data: Date): string {
       background: #fff;
       padding: 4px;
       border-radius: 10px;
+    }
+    .linha-filtros {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .campo-select {
+      width: 260px;
+      max-width: 100%;
+    }
+    .painel-intervalo {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .campo span {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #6b6b6b;
+    }
+    .campo input {
+      height: 44px;
+      padding: 0 12px;
+      box-sizing: border-box;
+      border: 1px solid #d9d0c2;
+      border-radius: 10px;
+      background: #fff;
+      font: inherit;
+      font-size: 15px;
+      color: #2a2a2a;
+    }
+    .campo input:focus {
+      outline: none;
+      border-color: #7a1b22;
     }
     .grupo button {
       border: none;
@@ -277,15 +329,6 @@ function rotuloDia(data: Date): string {
       min-height: 220px;
       flex: 1;
       overflow-x: auto;
-      background-image: repeating-linear-gradient(
-        to top,
-        transparent 0,
-        transparent calc(20% - 1px),
-        #ece6da calc(20% - 1px),
-        #ece6da 20%
-      );
-      background-size: 100% 100%;
-      background-repeat: no-repeat;
     }
     .coluna {
       display: flex;
@@ -376,6 +419,18 @@ function rotuloDia(data: Date): string {
     .pares .barra-vertical {
       max-width: 22px;
       flex: 1;
+      position: relative;
+    }
+    .valor-barra {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-bottom: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #2a2a2a;
     }
     .lucro {
       font-size: 13px;
@@ -387,8 +442,164 @@ function rotuloDia(data: Date): string {
     .lucro.negativo {
       color: #7a1b22;
     }
+    .grafico {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-left: 62px;
+      min-height: 220px;
+    }
+    .eixo {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      pointer-events: none;
+    }
+    .marca {
+      position: absolute;
+      left: 62px;
+      right: 0;
+      height: 0;
+      border-top: 1px solid #ece6da;
+    }
+    .rotulo-eixo {
+      position: absolute;
+      right: 100%;
+      margin-right: 8px;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: #8a8a8a;
+      white-space: nowrap;
+    }
+    .titulo-eixo-y {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      font-size: 12px;
+      color: #6b6b6b;
+    }
+    .titulo-eixo-x {
+      display: block;
+      margin-top: 6px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b6b6b;
+    }
+    .grafico .colunas {
+      flex: 1;
+    }
+    .grade-pizza {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media (max-width: 960px) {
+      .grade-pizza {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .pizza-card {
+      min-width: 0;
+    }
+    .pizza-conteudo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .pizza {
+      width: 60%;
+      max-width: 240px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+    }
+    .legenda-pizza {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 14px;
+      color: #6b6b6b;
+      text-align: center;
+    }
+    .legenda-pizza li {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .legenda-pizza strong {
+      color: #2a2a2a;
+    }
+    .valor-compacto {
+      display: none;
+    }
     .vazio {
       color: #8a8a8a;
+    }
+    /* Celular: KPIs empilhados, botões sem quebra e as colunas dos gráficos cabem na largura da tela. */
+    @media (max-width: 767px) {
+      .linha-filtros {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .campo-select {
+        width: 100%;
+      }
+      .painel-intervalo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+        width: 100%;
+      }
+      .campo input {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+      .grupo button {
+        white-space: nowrap;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      .kpis {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .kpi strong {
+        font-size: 22px;
+        overflow-wrap: anywhere;
+      }
+      .colunas {
+        grid-auto-columns: minmax(0, 1fr);
+        overflow: visible;
+      }
+      .card {
+        padding: 16px;
+      }
+      .grafico {
+        padding-left: 50px;
+      }
+      .marca {
+        left: 50px;
+      }
+      .valor-completo {
+        display: none;
+      }
+      .valor-compacto {
+        display: inline;
+      }
+      .valor-coluna,
+      .lucro {
+        font-size: 10px;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -398,20 +609,69 @@ export class RelatoriosComponent {
   private readonly caixa = inject(CaixaService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly periodos = PERIODOS_EM_DIAS;
-  protected readonly periodoDias = signal(7);
-  protected readonly agrupamento = signal<Agrupamento>('dia');
+  /** Quando ligado, os valores em reais viram máscara e os gráficos somem. */
+  readonly ocultarValores = input(false);
+
+  /** Até 7 dias agrupa por dia; períodos maiores agrupam por semana. */
+  protected readonly diasDoPeriodo = computed(() => {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const [inicio, fim] = this.faixaDoPeriodo(hoje);
+    return Math.max(1, Math.round((fim.getTime() - inicio.getTime()) / MILISSEGUNDOS_POR_DIA) + 1);
+  });
+  /** Agrupamento escolhido na tela; começa em semana. */
+  protected readonly agrupamentoEscolhido = signal<Agrupamento | null>('semana');
+  protected readonly opcoesAgrupamento: OpcaoSelect[] = [
+    { valor: 'dia', rotulo: 'Dia' },
+    { valor: 'semana', rotulo: 'Semana' },
+    { valor: 'mes', rotulo: 'Mês' },
+  ];
+  protected readonly agrupamento = computed<Agrupamento>(() => {
+    const escolhido = this.agrupamentoEscolhido();
+    if (escolhido) {
+      return escolhido;
+    }
+    const dias = this.diasDoPeriodo();
+    if (dias <= 7) {
+      return 'dia';
+    }
+    return dias >= 28 ? 'mes' : 'semana';
+  });
+
+  protected escolherAgrupamento(valor: string): void {
+    this.agrupamentoEscolhido.set(valor as Agrupamento);
+  }
+  protected readonly rotuloAgrupamento = computed(() => ({ dia: 'por dia', semana: 'por semana', mes: 'por mês' })[this.agrupamento()]);
+  protected readonly rotuloEixoX = computed(() => ({ dia: 'dias', semana: 'semanas', mes: 'meses' })[this.agrupamento()]);
+  protected readonly dataDe = signal('');
+  protected readonly dataAte = signal('');
+
+  /** Ao digitar uma data, o período passa a ser o intervalo escolhido. */
+  protected definirData(campo: 'de' | 'ate', evento: Event): void {
+    const valor = (evento.target as HTMLInputElement).value;
+    if (campo === 'de') {
+      this.dataDe.set(valor);
+    } else {
+      this.dataAte.set(valor);
+    }
+  }
+
+  /** Início e fim do período: as datas escolhidas, ou os últimos 7 dias se nenhuma for escolhida. */
+  private faixaDoPeriodo(hoje: Date): [Date, Date] {
+    const fim = this.dataAte() ? dataLocal(this.dataAte()) : hoje;
+    const inicio = this.dataDe() ? dataLocal(this.dataDe()) : new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() - 6);
+    return [inicio, fim];
+  }
 
   private readonly pedidos = signal<PedidoHistoricoApi[]>([]);
   private readonly caixas = signal<ResumoCaixa[]>([]);
 
   /** Intervalos do período, do mais antigo ao mais recente, já com entradas, saídas e lucro. */
   protected readonly intervalos = computed<Intervalo[]>(() => {
-    const dias = this.periodoDias();
-    const tamanho = this.agrupamento() === 'dia' ? 1 : 7;
-    const quantidade = Math.ceil(dias / tamanho);
+    const agrupamento = this.agrupamento();
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
+    const [inicioPeriodo, fimPeriodo] = this.faixaDoPeriodo(hoje);
 
     const entradasPorDia = new Map<number, number>();
     for (const pedido of this.pedidos()) {
@@ -428,11 +688,15 @@ export class RelatoriosComponent {
     }
 
     const lista: Intervalo[] = [];
-    for (let k = 0; k < quantidade; k++) {
-      const fim = new Date(hoje);
-      fim.setDate(hoje.getDate() - (quantidade - 1 - k) * tamanho);
-      const inicio = new Date(fim);
-      inicio.setDate(fim.getDate() - (tamanho - 1));
+    let indice = 0;
+    let cursor = new Date(inicioPeriodo);
+    while (cursor <= fimPeriodo) {
+      const inicio = new Date(cursor);
+      const fimDoGrupo =
+        agrupamento === 'mes'
+          ? new Date(inicio.getFullYear(), inicio.getMonth() + 1, 0)
+          : new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + (agrupamento === 'dia' ? 0 : 6));
+      const fim = fimDoGrupo > fimPeriodo ? new Date(fimPeriodo) : fimDoGrupo;
 
       let entradas = 0;
       let saidas = 0;
@@ -442,8 +706,15 @@ export class RelatoriosComponent {
         saidas += saidasPorDia.get(chave) ?? 0;
       }
 
-      const rotulo = tamanho === 1 ? rotuloDia(fim) : `${rotuloDia(inicio)} a ${rotuloDia(fim)}`;
+      indice++;
+      const rotulo =
+        agrupamento === 'dia'
+          ? `Dia ${indice}`
+          : agrupamento === 'mes'
+            ? NOMES_MESES[inicio.getMonth()]
+            : `Semana ${indice}`;
       lista.push({ rotulo, entradas, saidas, lucro: entradas - saidas });
+      cursor = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() + 1);
     }
     return lista;
   });
@@ -451,6 +722,16 @@ export class RelatoriosComponent {
   protected readonly totalEntradas = computed(() => this.intervalos().reduce((soma, b) => soma + b.entradas, 0));
   protected readonly totalSaidas = computed(() => this.intervalos().reduce((soma, b) => soma + b.saidas, 0));
   protected readonly totalLucro = computed(() => this.totalEntradas() - this.totalSaidas());
+  /** Parte das entradas no total movimentado (entradas + saídas), em porcentagem inteira. */
+  protected readonly percentualEntradas = computed(() => {
+    const total = this.totalEntradas() + this.totalSaidas();
+    return total > 0 ? Math.round((this.totalEntradas() / total) * 100) : 0;
+  });
+  protected readonly pizza = computed(() => {
+    const entradas = this.percentualEntradas();
+    return `conic-gradient(#7a1b22 0% ${entradas}%, #cfc7bb ${entradas}% 100%)`;
+  });
+
   protected readonly maiorEntrada = computed(() => Math.max(0, ...this.intervalos().map((b) => b.entradas)));
   protected readonly maiorFluxo = computed(() =>
     Math.max(0, ...this.intervalos().flatMap((b) => [b.entradas, b.saidas])),
@@ -477,6 +758,37 @@ export class RelatoriosComponent {
 
   protected formatar(valor: number): string {
     return formatadorReais.format(valor);
+  }
+
+  protected mostrar(valor: number): string {
+    return this.ocultarValores() ? MASCARA_VALOR : this.formatar(valor);
+  }
+
+  /** Escala do gráfico: valor de cada linha de fundo, em 20%, 40%, 60%, 80% e 100% do maior valor. */
+  private marcas(maior: number): { fracao: number; rotulo: string }[] {
+    if (maior <= 0) {
+      return [];
+    }
+    return [0.2, 0.4, 0.6, 0.8, 1].map((fracao) => ({
+      fracao,
+      rotulo: `R$ ${this.formatarCompacto(maior * fracao)}`,
+    }));
+  }
+
+  protected readonly marcasVendas = computed(() => this.marcas(this.maiorEntrada()));
+  protected readonly marcasFluxo = computed(() => this.marcas(this.maiorFluxo()));
+
+  /** Posição da linha de fundo: acompanha a área das barras, que termina %dpx acima da base. */
+  protected posicaoEixo(fracao: number, base: number): string {
+    return `calc(${base}px + ${fracao} * (100% - ${base}px))`;
+  }
+
+  /** Versão curta para o celular: 2838 vira "2,8k". */
+  protected formatarCompacto(valor: number): string {
+    if (valor === 0) {
+      return '—';
+    }
+    return Math.abs(valor) >= 1000 ? `${(valor / 1000).toFixed(1).replace('.', ',')}k` : String(Math.round(valor));
   }
 
   protected formatarCurto(valor: number): string {

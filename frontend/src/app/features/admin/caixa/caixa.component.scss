@@ -523,6 +523,9 @@ h2 {
     gap: 10px;
     width: 100%;
   }
+  app-cabecalho-pagina ::ng-deep .acoes > .botao-vinho {
+    grid-column: 1 / -1;
+  }
 
   .botao-secundario {
     height: 48px;
@@ -599,5 +602,21 @@ h2 {
 
   .tabela td {
     padding: 14px 8px;
+  }
+}
+
+/* Celular: o histórico cabe na largura da tela; some Abertura, Fechamento e Responsável. */
+@media (max-width: 767px) {
+  app-tabela-admin ::ng-deep table {
+    min-width: 0;
+  }
+
+  app-tabela-admin ::ng-deep thead th:nth-child(2),
+  app-tabela-admin ::ng-deep thead th:nth-child(3),
+  app-tabela-admin ::ng-deep thead th:nth-child(7),
+  app-tabela-admin ::ng-deep tbody td:nth-child(2),
+  app-tabela-admin ::ng-deep tbody td:nth-child(3),
+  app-tabela-admin ::ng-deep tbody td:nth-child(7) {
+    display: none;
   }
 }

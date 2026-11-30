@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBell } from '@ng-icons/lucide';
+import { lucideConciergeBell } from '@ng-icons/lucide';
 import { Router } from '@angular/router';
 import { BehaviorSubject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { tocarAlertaPronto } from '../../../core/notificacoes/alerta-pronto';
 import { PedidoPronto, PedidosProntosService } from '../../../core/notificacoes/pedidos-prontos.service';
 import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
@@ -27,7 +26,7 @@ interface EstadoMapa {
 @Component({
   selector: 'app-mapa-mesas',
   imports: [CabecalhoInternoComponent, MesaCardComponent, NgIcon],
-  viewProviders: [provideIcons({ lucideBell })],
+  viewProviders: [provideIcons({ lucideConciergeBell })],
   templateUrl: './mapa-mesas.component.html',
   styleUrl: './mapa-mesas.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +40,6 @@ export class MapaMesasComponent {
   private readonly pedidoService = inject(PedidoService);
 
   protected readonly prontos = signal<PedidoPronto[]>([]);
-  protected readonly popupPronto = signal<PedidoPronto | null>(null);
   protected readonly listaAberta = signal(false);
 
   protected readonly abrindo = signal(false);
@@ -113,13 +111,11 @@ export class MapaMesasComponent {
       .pipe(takeUntilDestroyed())
       .subscribe((pedido) => {
         this.receberPronto(pedido);
-        tocarAlertaPronto();
       });
   }
 
   private receberPronto(pedido: PedidoPronto): void {
     this.prontos.update((lista) => [pedido, ...lista.filter((p) => p.pedidoId !== pedido.pedidoId)]);
-    this.popupPronto.set(pedido);
   }
 
   /** Na lista de prontos mostra só as pizzas; pedido sem pizza mostra a descrição inteira. */
@@ -132,9 +128,6 @@ export class MapaMesasComponent {
     return `Mesa ${numero < 10 ? '0' + numero : numero}`;
   }
 
-  protected fecharPopup(): void {
-    this.popupPronto.set(null);
-  }
 
   protected abrirLista(): void {
     this.listaAberta.set(true);

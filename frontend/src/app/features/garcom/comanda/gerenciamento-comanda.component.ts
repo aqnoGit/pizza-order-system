@@ -20,6 +20,7 @@ import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
+import { ModalComponent } from '../../../shared/admin-ui/modal.component';
 import { Mesa } from '../mesas/mesa';
 import { MesasService } from '../mesas/mesas.service';
 import { ComandaDetalhes } from './comanda';
@@ -51,8 +52,8 @@ const TIPO_INICIAL = ORDEM_GRUPOS[0];
 
 const MAXIMO_SABORES = 2;
 
-/** Cada envio para a cozinha tem no máximo esta quantidade de itens; o resto vai em outro pedido. */
-const MAXIMO_ITENS_POR_PEDIDO = 2;
+/** Cada envio para a cozinha tem no máximo esta quantidade de pizzas e calzones; o resto vai em outro envio. */
+const MAXIMO_PIZZAS_CALZONES_POR_PEDIDO = 2;
 
 const ROTULOS_TAMANHO: Record<TamanhoPizza, string> = { MEDIA: 'Média', GRANDE: 'Grande' };
 
@@ -96,6 +97,11 @@ function ehPizza(grupo: string): boolean {
   return grupo === 'Pizza';
 }
 
+/** Pizzas iguais (mesmo tamanho, sabores e borda) são o mesmo item do pedido. */
+function chavePizza(pizza: PizzaMontada): string {
+  return `p:${pizza.tamanho}:${[...pizza.saboresIds].sort().join(',')}:${pizza.borda?.id ?? ''}`;
+}
+
 function linhasDe(produto: Produto): LinhaCardapio[] {
   const grupo = grupoDe(produto.categoria);
   const base = { produtoId: produto.id, nome: produto.nome, descricao: produto.descricao, categoria: grupo };
@@ -126,7 +132,7 @@ export const MENSAGEM_ERRO_FECHAR_COMANDA = 'Não foi possível fechar a comanda
 
 @Component({
   selector: 'app-gerenciamento-comanda',
-  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, CabecalhoInternoComponent],
+  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, CabecalhoInternoComponent, ModalComponent],
   viewProviders: [
     provideIcons({
       lucideArrowLeft,
@@ -262,6 +268,9 @@ export class GerenciamentoComandaComponent {
       borda: borda ? { id: borda.id, nome: borda.nome, preco: this.precoDaBorda(borda) } : null,
       preco: this.precoDaPizza(saboresIds, this.tamanhoMontagem()) + (borda ? this.precoDaBorda(borda) : 0),
     };
+    if (this.bloqueiaItem(chavePizza(pizza))) {
+      return;
+    }
     this.pizzasMontadas.update((lista) => [...lista, pizza]);
     this.saboresEscolhidos.set([]);
     this.buscaSabor.set('');
@@ -387,7 +396,51 @@ export class GerenciamentoComandaComponent {
   }
 
   protected adicionar(produtoId: string): void {
+    const produto = this.cardapio().find((p) => p.id === produtoId);
+    if (produto && grupoDe(produto.categoria) === 'Calzone' && this.bloqueiaItem(`c:${produtoId}`)) {
+      return;
+    }
     this.quantidades.update((atual) => ({ ...atual, [produtoId]: (atual[produtoId] ?? 0) + 1 }));
+  }
+
+  /** Itens diferentes que ainda não foram enviados para a cozinha; unidades iguais contam como um só item. */
+  protected readonly itensDistintosDoPedido = computed(() => {
+    const chaves = new Set<string>();
+    for (const linha of this.linhasCardapio()) {
+      if (linha.categoria === 'Calzone' && this.quantidadeDe(linha.chave) > 0) {
+        chaves.add(`c:${linha.produtoId}`);
+      }
+    }
+    for (const pizza of this.pizzasMontadas()) {
+      chaves.add(chavePizza(pizza));
+    }
+    return chaves;
+  });
+
+  /** Calzones, bebidas e outros itens com quantidade no pedido (as pizzas montadas ficam em pizzasMontadas). */
+  protected readonly linhasSelecionadas = computed(() =>
+    this.linhasCardapio().filter((linha) => this.quantidadeDe(linha.chave) > 0),
+  );
+
+  protected readonly itensSelecionados = computed(
+    () => this.pizzasMontadas().length > 0 || this.linhasSelecionadas().length > 0,
+  );
+
+  /** Popup de limite, aberto só quando a pessoa tenta adicionar um item que passa do limite. */
+  protected readonly avisoLimiteAberto = signal(false);
+
+  protected fecharAvisoLimite(): void {
+    this.avisoLimiteAberto.set(false);
+  }
+
+  /** Um terceiro item diferente não entra no pedido; repetir um item já presente continua liberado. */
+  private bloqueiaItem(chave: string): boolean {
+    const chaves = this.itensDistintosDoPedido();
+    const bloqueado = !chaves.has(chave) && chaves.size >= MAXIMO_PIZZAS_CALZONES_POR_PEDIDO;
+    if (bloqueado) {
+      this.avisoLimiteAberto.set(true);
+    }
+    return bloqueado;
   }
 
   protected remover(produtoId: string): void {
@@ -398,13 +451,9 @@ export class GerenciamentoComandaComponent {
     this.cardapioAberto.update((aberto) => !aberto);
   }
 
-  protected readonly pedidoExcedido = computed(
-    () => this.itensDoPedido().reduce((total, item) => total + item.quantidade, 0) > MAXIMO_ITENS_POR_PEDIDO,
-  );
-
   protected enviarPedido(): void {
     const comanda = this.comanda();
-    if (!comanda || this.itensDoPedido().length === 0 || this.pedidoExcedido()) {
+    if (!comanda || this.itensDoPedido().length === 0) {
       return;
     }
     this.enviando.set(true);
