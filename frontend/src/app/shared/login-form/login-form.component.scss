@@ -548,3 +548,19 @@ form {
     line-height: 1.12;
   }
 }
+
+.aguardando,
+.aviso-demora {
+  margin: 12px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.aguardando {
+  color: #6b6b6b;
+}
+
+.aviso-demora {
+  color: #7a1b22;
+  font-weight: 600;
+}

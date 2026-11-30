@@ -25,6 +25,7 @@ export class LoginFormComponent {
   readonly subtitulo = input.required<string>();
   readonly erro = input<string | null>(null);
   readonly enviando = input(false);
+  readonly demorando = input(false);
   readonly enviar = output<CredenciaisLogin>();
 
   protected readonly saudacao = saudacaoPorHora(new Date().getHours());

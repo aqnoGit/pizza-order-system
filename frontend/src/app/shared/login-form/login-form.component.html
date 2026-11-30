@@ -48,8 +48,14 @@
 
         <button type="submit" class="botao-primario" [disabled]="formulario.invalid || enviando()">
           <ng-icon name="lucideArrowRight" aria-hidden="true" />
-          Entrar
+          {{ enviando() ? 'Entrando...' : 'Entrar' }}
         </button>
+        @if (enviando()) {
+          <p class="aguardando" role="status">Verificando seu acesso, aguarde...</p>
+        }
+        @if (demorando()) {
+          <p class="aviso-demora" role="status">Está demorando mais que o normal. Verifique a conexão e tente de novo se continuar assim.</p>
+        }
       </form>
 
       <p class="acesso">
