@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideConciergeBell } from '@ng-icons/lucide';
-import { tocarAlertaPronto } from '../../core/notificacoes/alerta-pronto';
+import { liberarAlertaPronto, tocarAlertaPronto } from '../../core/notificacoes/alerta-pronto';
 import { PedidoPronto, PedidosProntosService } from '../../core/notificacoes/pedidos-prontos.service';
 import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
 
@@ -41,6 +41,7 @@ export class GarcomLayoutComponent {
   protected readonly pedidoPronto = signal<PedidoPronto | null>(null);
 
   constructor() {
+    liberarAlertaPronto();
     inject(PedidosProntosService)
       .escutar()
       .pipe(takeUntilDestroyed())

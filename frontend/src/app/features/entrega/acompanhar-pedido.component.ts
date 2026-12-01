@@ -332,7 +332,13 @@ export class AcompanharPedidoComponent {
   protected readonly carregando = signal(true);
   protected readonly linkWhatsApp = computed(() => {
     const pedido = this.pedido();
-    return pedido ? linkWhatsAppPedido(pedido, this.servico.cliente()?.nome ?? null) : null;
+    if (!pedido) {
+      return null;
+    }
+    const nomes = new Map<string, string>();
+    this.servico.linhas().forEach((linha) => nomes.set(linha.produtoId, linha.nome));
+    this.servico.bordas().forEach((borda) => nomes.set(borda.id, borda.nome));
+    return linkWhatsAppPedido(pedido, this.servico.cliente()?.nome ?? null, (id) => nomes.get(id) ?? null);
   });
   protected readonly pedido = signal<PedidoEntrega | null>(null);
   protected readonly indiceAtual = computed(() => {
@@ -377,6 +383,9 @@ export class AcompanharPedidoComponent {
     if (!this.servico.cliente()) {
       this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.pedido(this.idPedido()) } });
       return;
+    }
+    if (this.servico.linhas().length === 0) {
+      this.servico.carregarCardapio();
     }
     this.servico.buscarPedido(this.idPedido()).subscribe({
       next: (pedido) => {

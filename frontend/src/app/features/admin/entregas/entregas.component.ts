@@ -120,7 +120,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
           <div class="acoes-modal">
             <button type="button" class="botao-secundario" (click)="fecharConfirmacao()">Cancelar</button>
             <button type="button" class="botao-confirmar" [disabled]="!pago() || confirmando()" (click)="confirmar(pedido)">
-              {{ confirmando() ? 'Confirmando...' : pedido.retirada ? 'Confirmar retirada' : 'Confirmar entrega' }}
+              {{ confirmando() ? 'Confirmando...' : 'Confirmar' }}
             </button>
           </div>
         </div>
@@ -184,8 +184,11 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       color: #6b6b6b;
     }
     .cartao {
-      display: grid;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
+      min-height: 260px;
+      box-sizing: border-box;
       padding: 14px 16px;
       border-bottom: 1px solid var(--cor-borda, #e5e1dc);
     }
@@ -248,7 +251,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     }
     .concluir {
       height: 44px;
-      margin-top: 6px;
+      margin-top: auto;
       border: none;
       border-radius: 10px;
       background: var(--cor-marca, #a13337);
@@ -334,8 +337,19 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       cursor: not-allowed;
     }
     @media (max-width: 900px) {
+      :host,
+      .area,
+      .colunas,
+      .coluna {
+        flex: none;
+        min-height: auto;
+      }
       .colunas {
         grid-template-columns: minmax(0, 1fr);
+      }
+      .lista {
+        flex: none;
+        overflow: visible;
       }
     }
     @media (max-width: 767px) {

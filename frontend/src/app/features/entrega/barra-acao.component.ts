@@ -30,7 +30,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       display: flex;
       justify-content: center;
       box-sizing: border-box;
-      padding: 14px 16px;
+      padding: 12px 16px;
       background: var(--cor-marca, #a13337);
     }
     button {

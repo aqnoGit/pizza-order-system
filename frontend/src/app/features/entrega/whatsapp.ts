@@ -2,37 +2,86 @@ import { ItemPedidoEntrega, PedidoEntrega, ROTULO_PAGAMENTO } from './dados';
 
 export const WHATSAPP_PIZZARIA = '5574999271239';
 
-const formatadorReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+export type NomeDoProduto = (id: string) => string | null;
 
-export function textoPedidoWhatsApp(pedido: PedidoEntrega, nomeCliente?: string | null): string {
+const formatadorReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const reais = (valor: number) => formatadorReais.format(valor);
+const SEPARADOR = '━━━━━━━━━━━━━━━';
+
+function numeroDoPedido(pedido: PedidoEntrega): string {
+  return pedido.id.slice(-6).toUpperCase();
+}
+
+function linhasDaPizza(item: ItemPedidoEntrega, nomeDoProduto: NomeDoProduto): string[] {
+  const tamanho = item.tamanho === 'GRANDE' ? 'Grande' : 'Média';
+  const sabores = (item.saboresIds ?? []).map((id) => nomeDoProduto(id)).filter((nome): nome is string => !!nome);
+  const fracao = sabores.length > 1 ? `1/${sabores.length} ` : '';
+  const linhas = [`▪️ ${item.quantidade}x Pizza ${tamanho} — ${reais(item.subtotal)}`];
+  linhas.push(...(sabores.length ? sabores : [item.nome]).map((sabor) => `   • ${fracao}${sabor}`));
+  const borda = item.bordaId ? nomeDoProduto(item.bordaId) : null;
+  if (borda) {
+    linhas.push(`   • Borda: ${borda}`);
+  }
+  if (item.observacao) {
+    linhas.push(`   _Obs: ${item.observacao}_`);
+  }
+  return linhas;
+}
+
+function linhasDoItem(item: ItemPedidoEntrega): string[] {
+  const linhas = [`▪️ ${item.quantidade}x ${item.nome} — ${reais(item.subtotal)}`];
+  if (item.observacao) {
+    linhas.push(`   _Obs: ${item.observacao}_`);
+  }
+  return linhas;
+}
+
+function secao(titulo: string, linhas: string[]): string[] {
+  return linhas.length ? [`*${titulo}*`, ...linhas, ''] : [];
+}
+
+export function textoPedidoWhatsApp(
+  pedido: PedidoEntrega,
+  nomeCliente?: string | null,
+  nomeDoProduto: NomeDoProduto = () => null,
+): string {
   const retirada = pedido.retirada === true;
-  const linhaDeItem = (item: ItemPedidoEntrega, rotulo: string) =>
-    `${item.quantidade}x ${rotulo} - ${formatadorReais.format(item.subtotal)}`;
-  const secaoDe = (titulo: string, itens: string[]) => (itens.length ? [`*${titulo}*`, ...itens, ''] : []);
   const ehCalzone = (item: ItemPedidoEntrega) => !item.tamanho && /calzone/i.test(item.categoria ?? '');
   const pizzas = pedido.itens.filter((item) => item.tamanho);
   const calzones = pedido.itens.filter(ehCalzone);
   const outros = pedido.itens.filter((item) => !item.tamanho && !ehCalzone(item));
 
-  const linhas: string[] = [`*Pedido:* #${pedido.id.slice(-6).toUpperCase()}`, ''];
+  const linhas: string[] = [
+    `🍕 *NOVO PEDIDO #${numeroDoPedido(pedido)}*`,
+    retirada ? '🏪 Retirada na pizzaria' : '🛵 Delivery',
+    SEPARADOR,
+    '',
+  ];
   if (nomeCliente) {
-    linhas.push(`*Cliente:* ${nomeCliente}`, '');
+    linhas.push(`👤 *Cliente:* ${nomeCliente}`, '');
   }
   linhas.push(
-    ...secaoDe('PIZZAS', pizzas.map((item) => linhaDeItem(item, `${item.tamanho === 'GRANDE' ? 'G' : 'M'} · ${item.nome}`))),
-    ...secaoDe('CALZONES', calzones.map((item) => linhaDeItem(item, item.nome))),
-    ...secaoDe('OUTROS', outros.map((item) => linhaDeItem(item, item.nome))),
+    ...secao('PIZZAS', pizzas.flatMap((item) => linhasDaPizza(item, nomeDoProduto))),
+    ...secao('CALZONES', calzones.flatMap(linhasDoItem)),
+    ...secao('BEBIDAS E OUTROS', outros.flatMap(linhasDoItem)),
   );
-  if (retirada) {
-    linhas.push('*RETIRADA NA PIZZARIA*', '');
-  } else {
-    linhas.push('*ENTREGA*', `Endereço: ${pedido.endereco}`, `Taxa de entrega: ${formatadorReais.format(pedido.taxa)}`, '');
+  if (!retirada && pedido.endereco) {
+    linhas.push('📍 *Endereço de entrega*', pedido.endereco, '');
   }
-  linhas.push(`*Pagamento:* ${ROTULO_PAGAMENTO[pedido.pagamento]}`, '');
   if (pedido.observacao) {
-    linhas.push(`*Observação:* ${pedido.observacao}`, '');
+    linhas.push('📝 *Observação*', pedido.observacao, '');
   }
-  linhas.push(`*Total:* ${formatadorReais.format(pedido.total)}`);
+  linhas.push(SEPARADOR, `Subtotal: ${reais(pedido.subtotal)}`);
+  if (!retirada) {
+    linhas.push(`Taxa de entrega: ${reais(pedido.taxa)}`);
+  }
+  linhas.push(
+    `💰 *Total: ${reais(pedido.total)}*`,
+    `💳 *Pagamento:* ${ROTULO_PAGAMENTO[pedido.pagamento]}`,
+    SEPARADOR,
+    '',
+    'Aguardo a confirmação. Obrigado! 😊',
+  );
   return linhas.join('\n');
 }
 
@@ -41,13 +90,17 @@ export function linkComprovanteWhatsApp(pedido: PedidoEntrega, nomeCliente?: str
     return null;
   }
   const quem = nomeCliente ? ` de ${nomeCliente}` : '';
-  const texto = `Olá! Segue o comprovante do Pix${quem} do pedido #${pedido.id.slice(-6)}.`;
+  const texto = `Olá! Segue o comprovante do Pix${quem} do pedido #${numeroDoPedido(pedido)}.`;
   return `https://wa.me/${WHATSAPP_PIZZARIA}?text=${encodeURIComponent(texto)}`;
 }
 
-export function linkWhatsAppPedido(pedido: PedidoEntrega, nomeCliente?: string | null): string | null {
+export function linkWhatsAppPedido(
+  pedido: PedidoEntrega,
+  nomeCliente?: string | null,
+  nomeDoProduto?: NomeDoProduto,
+): string | null {
   if (!WHATSAPP_PIZZARIA) {
     return null;
   }
-  return `https://wa.me/${WHATSAPP_PIZZARIA}?text=${encodeURIComponent(textoPedidoWhatsApp(pedido, nomeCliente))}`;
+  return `https://wa.me/${WHATSAPP_PIZZARIA}?text=${encodeURIComponent(textoPedidoWhatsApp(pedido, nomeCliente, nomeDoProduto))}`;
 }
