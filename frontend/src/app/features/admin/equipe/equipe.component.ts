@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { iniciais } from '../../../shared/util/texto';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePencil, lucidePlus } from '@ng-icons/lucide';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
@@ -182,13 +183,7 @@ export class EquipeComponent {
     });
   }
 
-  protected iniciais(nome: string): string {
-    return nome
-      .split(' ')
-      .slice(0, 2)
-      .map((parte) => parte.charAt(0).toUpperCase())
-      .join('');
-  }
+  protected readonly iniciais = iniciais;
 
   protected abrirNovo(): void {
     this.integranteEditando.set(null);

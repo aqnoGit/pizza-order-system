@@ -1,9 +1,12 @@
-import { BarraAcaoComponent } from './barra-acao.component';
+import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
+import { semAcento } from '../../shared/util/texto';
+import { RodapeEntregaComponent } from './rodape-entrega.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingCart } from '@ng-icons/lucide';
+import { lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingBag } from '@ng-icons/lucide';
+import { saudacaoPorHora } from '../../shared/util/saudacao';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { LinhaCardapio, TipoCalzoneEntrega, TipoPizzaEntrega, tipoDoCalzone } from './dados';
 import { EntregaService } from './entrega.service';
@@ -11,6 +14,11 @@ import { EntregaService } from './entrega.service';
 type Secao = 'Pizzas' | 'Calzones' | 'Bebidas' | 'Outros';
 
 const SECOES: Secao[] = ['Pizzas', 'Calzones', 'Bebidas', 'Outros'];
+
+const SUBTITULOS: Partial<Record<Secao, string>> = {
+  Pizzas: 'Escolha até 2 sabores',
+  Bebidas: 'Não entregamos só bebidas',
+};
 
 function secaoDaLinha(linha: LinhaCardapio): Secao {
   if (linha.grupo === 'Pizza') {
@@ -22,20 +30,18 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
   return linha.grupo;
 }
 
-function semAcento(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
 
 @Component({
   selector: 'app-cardapio-entrega',
-  imports: [BarraAcaoComponent, MoedaPipe, NgIcon],
-  viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingCart })],
+  imports: [RodapeEntregaComponent, BarraAcaoComponent, MoedaPipe, NgIcon],
+  viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingBag })],
   template: `
-    <div class="rolagem">
-      <section class="apresentacao">
-        <h1>Boa noite{{ servico.cliente() ? ', ' + servico.cliente()!.nome.split(' ')[0] : '' }}</h1>
-        <p>O que vai querer hoje?</p>
-      </section>
+    <section class="apresentacao fixo">
+      <h1>{{ saudacao }}{{ servico.cliente() ? ', ' + servico.cliente()!.nome.split(' ')[0] : '' }}</h1>
+      <p>O que vai querer hoje?</p>
+    </section>
+
+    <div class="rolagem" [class.com-sacola]="servico.quantidadeTotal() > 0">
 
       @if (servico.carregandoCardapio()) {
         <p class="aviso">Carregando cardápio...</p>
@@ -49,6 +55,9 @@ function semAcento(texto: string): string {
       @for (secao of secoes(); track secao.titulo) {
         <section class="secao">
           <h2>{{ secao.titulo }}</h2>
+          @if (secao.subtitulo) {
+            <p class="subtitulo-secao">{{ secao.subtitulo }}</p>
+          }
 
           @if (secao.pizza) {
             <ul class="lista">
@@ -57,11 +66,8 @@ function semAcento(texto: string): string {
                   <button type="button" class="item" (click)="abrirPagina(tipo.rota, tipo.tipo)">
                     <span class="texto">
                       <strong>{{ tipo.rotulo }}</strong>
-                      @if (tipo.subtitulo) {
-                  <small>{{ tipo.subtitulo }}</small>
-                }
                     </span>
-                    <span class="preco"><span class="a-partir">a partir de</span> {{ tipo.minimo | moeda }}</span>
+                    <span class="preco a-partir">a partir de {{ tipo.minimo | moeda }}</span>
                   </button>
                 </li>
               }
@@ -101,14 +107,21 @@ function semAcento(texto: string): string {
           <p class="aviso">Nenhum item disponível no momento.</p>
         }
       }
+      <app-rodape-entrega />
     </div>
 
-    <app-barra-acao rotulo="Abrir carrinho" (acionar)="continuar()">
-        <ng-icon name="lucideShoppingCart" />
-        @if (servico.quantidadeTotal() > 0) {
-          {{ servico.quantidadeTotal() }} {{ servico.quantidadeTotal() === 1 ? 'item' : 'itens' }} · {{ servico.total() | moeda }}
-        }
-    </app-barra-acao>
+    @if (servico.quantidadeTotal() > 0) {
+      <app-barra-acao rotulo="Ver sacola" (acionar)="continuar()">
+        <span class="sacola">
+          <span class="sacola-icone">
+            <ng-icon name="lucideShoppingBag" />
+            <span class="sacola-quantidade">{{ servico.quantidadeTotal() }}</span>
+          </span>
+          <span class="sacola-texto">Ver sacola</span>
+          <span class="sacola-valor">{{ servico.subtotal() | moeda }}</span>
+        </span>
+      </app-barra-acao>
+    }
   `,
   styles: `
     :host {
@@ -120,11 +133,60 @@ function semAcento(texto: string): string {
     .fixo {
       flex: none;
     }
+    .rolagem > app-rodape-entrega {
+      margin-top: auto;
+    }
+    .sacola {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      width: 100%;
+    }
+    .sacola-icone {
+      position: relative;
+      justify-self: start;
+      display: inline-flex;
+      font-size: 26px;
+    }
+    .sacola-icone ng-icon {
+      font-size: 26px;
+    }
+    .sacola-quantidade {
+      position: absolute;
+      right: -8px;
+      bottom: -6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      box-sizing: border-box;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--cor-marca, #a13337);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .sacola-texto {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .sacola-valor {
+      justify-self: end;
+      font-size: 16px;
+      font-weight: 500;
+    }
     .rolagem {
+      display: flex;
+      flex-direction: column;
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding-bottom: 96px;
+      padding-bottom: 12px;
+    }
+    .rolagem.com-sacola {
+      padding-bottom: 80px;
     }
     .busca input {
       width: 100%;
@@ -174,12 +236,19 @@ function semAcento(texto: string): string {
       font-size: 22px;
       font-weight: 400;
     }
+    .subtitulo-secao {
+      margin: -6px 0 10px;
+      color: #8a8a8a;
+      font-size: 14px;
+    }
     .lista {
       display: grid;
-      gap: 10px;
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    .lista > li + li {
+      border-top: 1px solid #f2ede5;
     }
     .item {
       box-sizing: border-box;
@@ -212,8 +281,9 @@ function semAcento(texto: string): string {
       font-weight: 600;
       color: var(--cor-marca, #a13337);
     }
-    .a-partir {
-      color: #6b6b6b;
+    .preco.a-partir {
+      margin-top: 0;
+      font-weight: 400;
     }
     .quantidade {
       display: flex;
@@ -224,10 +294,10 @@ function semAcento(texto: string): string {
     .quantidade button {
       width: 36px;
       height: 36px;
-      border: 1px solid #d9d0c2;
-      border-radius: 8px;
-      background: #fff;
+      border: none;
+      background: none;
       color: var(--cor-marca, #a13337);
+      font-size: 18px;
       cursor: pointer;
     }
     .quantidade button:disabled {
@@ -243,6 +313,7 @@ function semAcento(texto: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardapioEntregaComponent {
+  protected readonly saudacao = saudacaoPorHora(new Date().getHours());
   protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
 
@@ -263,7 +334,6 @@ export class CardapioEntregaComponent {
               return {
                 tipo,
                 rota: 'calzone',
-                subtitulo: '',
                 rotulo: tipo === 'doce' ? 'Calzone Doce' : 'Calzone Salgado',
                 minimo: precos.length ? Math.min(...precos) : 0,
               };
@@ -273,12 +343,12 @@ export class CardapioEntregaComponent {
               return {
                 tipo,
                 rota: 'pizza',
-                subtitulo: 'Escolha até 2 sabores',
                 rotulo: tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada',
                 minimo: precos.length ? Math.min(...precos) : 0,
               };
             });
-      return { titulo, pizza: titulo === 'Pizzas' || titulo === 'Calzones', tipos, linhas: linhasDaSecao };
+      const subtitulo = SUBTITULOS[titulo] ?? '';
+      return { titulo, subtitulo, pizza: titulo === 'Pizzas' || titulo === 'Calzones', tipos, linhas: linhasDaSecao };
     }).filter((secao) => secao.linhas.length > 0);
   });
 

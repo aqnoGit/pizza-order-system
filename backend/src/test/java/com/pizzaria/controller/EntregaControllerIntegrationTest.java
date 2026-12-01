@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.pizzaria.PostgresIntegrationTest;
 import com.pizzaria.entity.Perfil;
 import com.pizzaria.entity.Usuario;
+import com.pizzaria.service.EntregaService;
 import com.pizzaria.service.JwtService;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +43,7 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
     private final UUID outroClienteId = UUID.randomUUID();
     private final UUID pizzaId = UUID.randomUUID();
     private final UUID bordaId = UUID.randomUUID();
+    private final UUID bebidaId = UUID.randomUUID();
 
     @BeforeEach
     void prepararCenario() {
@@ -52,6 +54,8 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
                 + "values (?, 'Mussarela', 'Pizza salgada', true, 40.00, 50.00)", pizzaId);
         jdbcTemplate.update("insert into produtos (id, nome, preco, categoria, disponivel) "
                 + "values (?, 'Catupiry', 5.00, 'Bordas Recheadas', true)", bordaId);
+        jdbcTemplate.update("insert into produtos (id, nome, preco, categoria, disponivel) "
+                + "values (?, 'Refrigerante', 9.00, 'Bebidas', true)", bebidaId);
     }
 
     @AfterEach
@@ -61,7 +65,7 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
         jdbcTemplate.update("delete from pedidos where comanda_id in (select id from comandas where cliente_id in (?, ?))",
                 clienteId, outroClienteId);
         jdbcTemplate.update("delete from comandas where cliente_id in (?, ?)", clienteId, outroClienteId);
-        jdbcTemplate.update("delete from produtos where id in (?, ?, ?)", produtoId, pizzaId, bordaId);
+        jdbcTemplate.update("delete from produtos where id in (?, ?, ?, ?)", produtoId, pizzaId, bordaId, bebidaId);
         jdbcTemplate.update("delete from usuarios where id in (?, ?)", clienteId, outroClienteId);
     }
 
@@ -118,6 +122,19 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
         mockMvc.perform(get("/pedidos/fila").header(HttpHeaders.AUTHORIZATION, bearerCozinha()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.numeroMesa == null && @.retirada == true)]").isNotEmpty());
+    }
+
+    @Test
+    void pedidoSoDeBebidaERecusado() throws Exception {
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'Cliente', ?, 'CLIENTE', 'Cliente')",
+                clienteId, TELEFONE_CLIENTE);
+
+        mockMvc.perform(post("/entrega/pedidos").header(HttpHeaders.AUTHORIZATION, bearer(clienteId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"itens\":[{\"produtoId\":\"" + bebidaId + "\",\"quantidade\":2}],"
+                                + "\"pagamento\":\"PIX\",\"retirada\":true}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.mensagem").value(EntregaService.MENSAGEM_SO_BEBIDAS));
     }
 
     @Test

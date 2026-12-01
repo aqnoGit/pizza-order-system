@@ -1,10 +1,12 @@
-import { BarraAcaoComponent } from './barra-acao.component';
+import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
+import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
+import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBike, lucidePencil, lucideStore, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideBike, lucideStore } from '@ng-icons/lucide';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { FormaPagamentoEntrega, ROTULO_PAGAMENTO } from './dados';
 import { EntregaService, ItemCarrinho } from './entrega.service';
@@ -13,27 +15,30 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 
 @Component({
   selector: 'app-finalizar-entrega',
-  imports: [BarraAcaoComponent, MoedaPipe, NgIcon],
-  viewProviders: [provideIcons({ lucideBike, lucidePencil, lucideStore, lucideTrash2 })],
+  imports: [BarraAcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon],
+  viewProviders: [provideIcons({ lucideBike, lucideStore })],
   template: `
     <section class="bloco">
       <h1>Seu pedido</h1>
       <ul class="itens">
         @for (item of servico.itens(); track item.chave) {
-          <li>
-            <span class="nome-item">
-              <span class="texto-item">{{ item.quantidade }}x {{ prefixo(item) }}{{ item.nome }}@if (item.rotulo) { · {{ item.rotulo }} }</span>
+          <li class="item">
+            <span class="titulo-item">{{ tituloItem(item) }}</span>
+            <strong class="preco-item">{{ item.preco * item.quantidade | moeda }}</strong>
+            @if (descricaoItem(item); as descricao) {
+              <span class="descricao-item">{{ descricao }}</span>
+            }
+            <span class="rodape-item">
               @if (servico.rotaDeEdicao(item.chave); as rota) {
-                <button type="button" class="editar-item" [attr.aria-label]="'Editar ' + item.nome" (click)="editar($event, rota)">
-                  <ng-icon name="lucidePencil" />
-                </button>
+                <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
               }
-            </span>
-            <span class="preco-item">
-              <strong>{{ item.preco * item.quantidade | moeda }}</strong>
-              <button type="button" class="remover-item" [attr.aria-label]="'Tirar ' + item.nome + ' do carrinho'" (click)="servico.removerItem(item.chave)">
-                <ng-icon name="lucideTrash2" />
-              </button>
+              <app-contador-quantidade
+                class="contador-item"
+                [quantidade]="item.quantidade"
+                [lixeiraNoMinimo]="true"
+                (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
+                (remover)="servico.removerItem(item.chave)"
+              />
             </span>
           </li>
         } @empty {
@@ -41,11 +46,15 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
         }
       </ul>
       <div class="totais">
+        <span>Subtotal</span><span>{{ servico.subtotal() | moeda }}</span>
         @if (!servico.retirada()) {
           <span>Taxa de entrega</span><span>{{ servico.taxaAtual() | moeda }}</span>
         }
-        <strong>Total</strong><strong>{{ servico.total() | moeda }}</strong>
+        <strong class="total">Total</strong><strong class="total">{{ servico.total() | moeda }}</strong>
       </div>
+      @if (servico.itens().length > 0 && !servico.temComida()) {
+        <p class="erro" role="alert">Adicione pelo menos uma pizza ou um calzone. Não enviamos pedido só de bebidas.</p>
+      }
     </section>
 
     <section class="bloco">
@@ -83,7 +92,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
         </label>
         <label class="larga">
           <span>Complemento</span>
-          <input type="text" placeholder="Apartamento, bloco, referência" [value]="complemento()" (input)="complemento.set(valor($event))" />
+          <input type="text" [value]="complemento()" (input)="complemento.set(valor($event))" />
         </label>
       </div>
     </section>
@@ -101,21 +110,27 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     </section>
 
     <section class="bloco">
-      <label class="larga">
-        <span>Observação</span>
-        <input type="text" placeholder="Ex.: sem cebola, troco para R$ 50" [value]="observacao()" (input)="observacao.set(valor($event))" />
-      </label>
+      <app-campo-observacao [(valor)]="observacao" />
     </section>
 
     @if (erro()) {
       <p class="erro" role="alert">{{ erro() }}</p>
     }
 
-    <app-barra-acao [desabilitado]="enviando()" (acionar)="confirmar()">
-      {{ enviando() ? 'Enviando pedido...' : 'Confirmar pedido · ' + (servico.total() | moeda) }}
+    <app-barra-acao [clara]="true" [desabilitado]="enviando() || !servico.temComida()" (acionar)="confirmar()">
+      <span class="acao">
+        <span>{{ enviando() ? 'Enviando...' : 'Confirmar' }}</span>
+        <span>{{ servico.total() | moeda }}</span>
+      </span>
     </app-barra-acao>
   `,
   styles: `
+    .acao {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
     .formas.duas {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -128,70 +143,59 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     .formas.duas ng-icon {
       font-size: 18px;
     }
-    .totais {
-      padding-right: 34px;
-    }
     .aviso-retirada {
       margin: 0;
       font-size: 14px;
       color: #6b6b6b;
     }
-    .preco-item {
-      display: inline-flex;
+    .item {
+      display: grid;
+      grid-template-columns: 1fr auto;
       align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
+      column-gap: 12px;
+      row-gap: 2px;
+      padding: 10px 0;
     }
-    .remover-item {
-      display: inline-flex;
+    .titulo-item {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2a2a2a;
+    }
+    .preco-item {
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    .rodape-item {
+      grid-column: 1 / -1;
+      display: flex;
       align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .alterar-item {
       padding: 0;
       border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: #6b6b6b;
-      font-size: 16px;
+      background: none;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cor-marca, #a13337);
       cursor: pointer;
     }
-    .remover-item:hover {
-      background: #f5f0e8;
-      color: var(--cor-marca, #a13337);
+    .contador-item {
+      height: 32px;
+      margin-left: auto;
+      margin-right: -8px;
+    }
+    .descricao-item {
+      grid-column: 1;
+      min-width: 0;
+      font-size: 13px;
+      color: #8a8a8a;
+      overflow-wrap: anywhere;
     }
     .vazio {
       color: #6b6b6b;
-    }
-    .nome-item {
-      display: flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      min-width: 0;
-    }
-    .texto-item {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    .editar-item {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      margin-left: 6px;
-      padding: 0;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: #6b6b6b;
-      font-size: 16px;
-      vertical-align: middle;
-      cursor: pointer;
-    }
-    .editar-item:hover {
-      background: #f5f0e8;
-      color: var(--cor-marca, #a13337);
     }
     .bloco {
       display: grid;
@@ -221,12 +225,6 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       padding: 0;
       list-style: none;
     }
-    .itens li {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 0;
-    }
     .itens li + li {
       border-top: 1px solid #ece6da;
     }
@@ -234,11 +232,18 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 6px 12px;
-      padding-top: 10px;
+      padding-top: 12px;
       border-top: 1px solid #ece6da;
-      color: #6b6b6b;
+      font-size: 14px;
+      color: #8a8a8a;
     }
-    .totais strong {
+    .totais span:nth-child(even),
+    .totais strong:last-child {
+      text-align: right;
+    }
+    .totais .total {
+      margin-top: 4px;
+      font-size: 17px;
       color: #2a2a2a;
     }
     .ajustar {
@@ -330,11 +335,18 @@ export class FinalizarEntregaComponent {
     }
   }
 
-  protected prefixo(item: ItemCarrinho): string {
+  protected tituloItem(item: ItemCarrinho): string {
     if (item.tamanho) {
-      return (item.tamanho === 'GRANDE' ? 'G' : 'M') + ' · ';
+      return item.tamanho === 'GRANDE' ? 'Pizza G' : 'Pizza M';
     }
-    return item.chave.startsWith('calzone:') ? 'Calz · ' : '';
+    return item.chave.startsWith('calzone:') ? 'Calzone' : item.nome;
+  }
+
+  protected descricaoItem(item: ItemCarrinho): string {
+    const ehMontado = !!item.tamanho || item.chave.startsWith('calzone:');
+    return [ehMontado ? item.nome : '', item.rotulo, item.observacao ? `Obs: ${item.observacao}` : '']
+      .filter((parte) => !!parte)
+      .join(' · ');
   }
 
   protected editar(evento: Event, rota: string): void {
@@ -353,6 +365,9 @@ export class FinalizarEntregaComponent {
   protected confirmar(): void {
     if (this.servico.itens().length === 0) {
       this.router.navigateByUrl(ROTAS.entrega.inicio);
+      return;
+    }
+    if (!this.servico.temComida()) {
       return;
     }
     const retirada = this.servico.retirada();

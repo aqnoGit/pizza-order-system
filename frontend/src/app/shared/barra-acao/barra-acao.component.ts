@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-/** Botão principal do delivery: faixa vermelha fixa no rodapé da tela, igual em todas as páginas. */
 @Component({
   selector: 'app-barra-acao',
   template: `
-    <div class="barra">
+    <div class="barra" [class.clara]="clara()">
+      <ng-content select="[antesDoBotao]" />
       @if (semAcao()) {
         <span class="vazio"></span>
       } @else {
@@ -25,10 +25,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 0;
+      bottom: var(--altura-abas, 0px);
       z-index: 10;
       display: flex;
       justify-content: center;
+      align-items: center;
+      gap: 12px;
       box-sizing: border-box;
       padding: 12px 16px;
       background: var(--cor-marca, #a13337);
@@ -38,6 +40,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       align-items: center;
       justify-content: center;
       gap: 8px;
+      flex: 1;
       width: 100%;
       max-width: 560px;
       min-height: 44px;
@@ -55,6 +58,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       min-height: 44px;
     }
     button.discreto {
+      flex: none;
       width: auto;
       min-height: 36px;
       padding: 0 16px;
@@ -62,6 +66,16 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       border-radius: 10px;
       font-size: 14px;
       font-weight: 500;
+    }
+    .barra.clara {
+      background: #fff;
+      border-top: 1px solid #ece6da;
+    }
+    .barra.clara button:not(.discreto) {
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: var(--cor-marca, #a13337);
     }
     button:disabled {
       opacity: 0.6;
@@ -78,5 +92,6 @@ export class BarraAcaoComponent {
   readonly rotulo = input<string | null>(null);
   readonly discreto = input(false);
   readonly semAcao = input(false);
+  readonly clara = input(false);
   readonly acionar = output<void>();
 }

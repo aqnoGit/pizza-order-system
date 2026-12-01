@@ -1,4 +1,5 @@
 import { ROTAS } from '../../core/config/caminhos';
+import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -8,9 +9,9 @@ import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-meus-pedidos-entrega',
-  imports: [MoedaPipe, RouterLink],
+  imports: [TituloPaginaComponent, MoedaPipe, RouterLink],
   template: `
-    <h1 class="titulo">Meus pedidos</h1>
+    <app-titulo-pagina>Meus pedidos</app-titulo-pagina>
 
     @if (carregando()) {
       <p class="aviso">Carregando seus pedidos...</p>
@@ -22,7 +23,7 @@ import { EntregaService } from './entrega.service';
           <li>
             <a class="pedido" [routerLink]="['/entrega/pedido', pedido.id]">
               <span class="texto">
-                <strong>Pedido #{{ pedido.id.slice(-6) }}</strong>
+                <strong>Pedido #{{ pedido.id.slice(-6).toUpperCase() }}</strong>
                 <small>{{ quando(pedido.criadoEm) }}</small>
                 <span class="status" [class.entregue]="pedido.status === 'ENTREGUE'">{{ rotuloStatus(pedido.status) }}</span>
               </span>
@@ -36,30 +37,26 @@ import { EntregaService } from './entrega.service';
     }
   `,
   styles: `
-    .titulo {
-      margin: 8px 0 16px;
-      font-family: var(--fonte-titulo, serif);
-      font-size: 30px;
-      font-weight: 400;
-    }
     .aviso {
       color: #6b6b6b;
     }
     .lista {
-      display: grid;
-      gap: 10px;
+      display: flex;
+      flex-direction: column;
       margin: 0 0 20px;
       padding: 0;
       list-style: none;
+    }
+    .lista li + li {
+      border-top: 1px solid #f2ede5;
     }
     .pedido {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px;
-      border: 1px solid #ece6da;
-      border-radius: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
       background: #fff;
       color: inherit;
       text-decoration: none;
@@ -68,21 +65,22 @@ import { EntregaService } from './entrega.service';
       display: grid;
       gap: 4px;
     }
+    .texto strong {
+      font-weight: 600;
+      color: #2a2a2a;
+    }
     .texto small {
+      font-size: 13px;
       color: #8a8a8a;
     }
     .status {
       justify-self: start;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cor-marca, #a13337);
     }
     .status.entregue {
-      background: #ece6da;
-      color: #6b6b6b;
+      color: #8a8a8a;
     }
     .total {
       font-weight: 700;

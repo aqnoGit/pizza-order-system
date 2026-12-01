@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { formatarTelefone } from '../../shared/util/texto';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EntregaService } from './entrega.service';
@@ -27,7 +28,7 @@ import { EntregaService } from './entrega.service';
           }
           <label>
             <span>Telefone</span>
-            <input type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" [value]="telefone()" (input)="telefone.set(mascaraTelefone(valor($event)))" />
+            <input type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" [value]="telefone()" (input)="telefone.set(formatarTelefone(valor($event)))" />
           </label>
 
           @if (erro()) {
@@ -130,6 +131,7 @@ import { EntregaService } from './entrega.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EntrarEntregaComponent {
+  protected readonly formatarTelefone = formatarTelefone;
   private readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
@@ -139,21 +141,6 @@ export class EntrarEntregaComponent {
   protected readonly telefone = signal('');
   protected readonly erro = signal<string | null>(null);
   protected readonly enviando = signal(false);
-
-  /** Formata o telefone enquanto digita: (11) 99999-9999 ou (11) 9999-9999. */
-  protected mascaraTelefone(valor: string): string {
-    const digitos = valor.replace(/\D/g, '').slice(0, 11);
-    if (digitos.length <= 2) {
-      return digitos;
-    }
-    if (digitos.length <= 6) {
-      return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-    }
-    if (digitos.length <= 10) {
-      return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-    }
-    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
-  }
 
   protected valor(evento: Event): string {
     return (evento.target as HTMLInputElement).value;

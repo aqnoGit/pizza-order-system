@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight, lucideCircleHelp, lucideEye, lucideEyeOff, lucideLock, lucideShieldCheck, lucideUser } from '@ng-icons/lucide';
-import { saudacaoPorHora } from './saudacao';
+import { saudacaoPorHora } from '../util/saudacao';
 
 export interface CredenciaisLogin {
   usuario: string;

@@ -1,120 +1,98 @@
-import { BarraAcaoComponent } from './barra-acao.component';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ROTAS } from '../../core/config/caminhos';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MoedaPipe } from '../../shared/moeda.pipe';
-import { ToggleComponent } from '../../shared/admin-ui/toggle.component';
+import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
+import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
+import { DiscoFatiasComponent } from '../../shared/disco-fatias/disco-fatias.component';
+import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
+import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opcoes.component';
+import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
+import { semAcento } from '../../shared/util/texto';
 import { TamanhoEntrega, TipoPizzaEntrega } from './dados';
 import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-montar-pizza-entrega',
-  imports: [BarraAcaoComponent, MoedaPipe, ToggleComponent],
+  imports: [
+    BarraAdicionarComponent,
+    CampoObservacaoComponent,
+    DiscoFatiasComponent,
+    FaixaEscolhaComponent,
+    ListaOpcoesComponent,
+    TituloPaginaComponent,
+  ],
   template: `
-    <h1 class="titulo">{{ titulo() }}</h1>
+    <app-titulo-pagina [comLinha]="true" [fixo]="true" [comFechar]="true" (fechar)="fechar()">{{ titulo }}</app-titulo-pagina>
 
     <div class="montador">
-      <span class="rotulo-campo">Tamanho</span>
-      <div class="tamanhos">
-        <div class="opcao-tamanho">
-          <button type="button" class="tamanho" [class.ativo]="tamanho() === 'MEDIA'" (click)="escolherTamanho('MEDIA')">Média</button>
-          <small>(6 fatias)</small>
-        </div>
-        <div class="opcao-tamanho">
-          <button type="button" class="tamanho" [class.ativo]="tamanho() === 'GRANDE'" (click)="escolherTamanho('GRANDE')">Grande</button>
-          <small>(8 fatias)</small>
-        </div>
+      <span class="rotulo-campo">Qual será o tamanho?</span>
+      <div class="tamanhos" role="radiogroup" aria-label="Tamanho da pizza">
+        @for (opcao of tamanhos; track opcao.valor) {
+          @let ativo = tamanho() === opcao.valor;
+          <button type="button" role="radio" class="tamanho" [class.ativo]="ativo" [attr.aria-checked]="ativo" (click)="escolherTamanho(opcao.valor)">
+            <span class="disco">
+              <app-disco-fatias [fatias]="opcao.fatias" [tamanho]="opcao.disco" />
+            </span>
+            <span class="nome-tamanho">{{ opcao.nome }}</span>
+            <small>{{ opcao.fatias }} fatias</small>
+          </button>
+        }
       </div>
 
+      <section class="secao-escolha">
+        <app-faixa-escolha
+          titulo="Escolha até 2 sabores"
+          subtitulo="Escolha 1 ou 2 opções"
+          placeholderBusca="Buscar sabor pelo nome"
+          [escolhidos]="saboresIds().length"
+          [maximo]="2"
+          [(busca)]="buscaSabor"
+        />
+        <app-lista-opcoes
+          [opcoes]="sabores()"
+          [selecionados]="saboresIds()"
+          [limite]="2"
+          textoVazio="Nenhum sabor encontrado."
+          (escolher)="alternarSabor($event)"
+        />
+      </section>
 
-      <span class="rotulo-campo">Até 2 sabores</span>
-      <input
-        type="search"
-        class="busca-sabor"
-        placeholder="Buscar sabor pelo nome"
-        [value]="buscaSabor()"
-        (input)="buscaSabor.set(valor($event))"
-      />
-      <ul class="sabores">
-        @for (sabor of saboresFiltrados(); track sabor.produtoId) {
-          <li>
-            <button
-              type="button"
-              class="sabor"
-              [class.ativo]="saboresIds().includes(sabor.produtoId)"
-              [disabled]="bloqueado(sabor.produtoId)"
-              (click)="alternarSabor(sabor.produtoId)"
-            >
-              <span class="sabor-nome">{{ sabor.nome }}</span>
-              @if (sabor.descricao) {
-                <span class="sabor-descricao">{{ sabor.descricao }}</span>
-              }
-              <span class="sabor-preco">{{ sabor.preco | moeda }}</span>
-            </button>
-          </li>
-        } @empty {
-          <li class="aviso">Nenhum sabor encontrado.</li>
-        }
-      </ul>
+      <div #depoisDosSabores class="depois-dos-sabores"></div>
 
       @if (servico.bordas().length > 0) {
-        <div class="linha-borda">
-          <span class="rotulo-campo">Borda recheada</span>
-          <app-toggle [ligado]="bordaMarcada()" [comRotulo]="false" (alterado)="alternarBordaMarcada($event)" />
+        <span class="rotulo-campo">Vai querer borda recheada?</span>
+        <div class="sim-nao" role="radiogroup" aria-label="Borda recheada">
+          <button type="button" role="radio" [class.ativo]="querBorda() === true" [attr.aria-checked]="querBorda() === true" (click)="responderBorda(true)">Sim</button>
+          <button type="button" role="radio" [class.ativo]="querBorda() === false" [attr.aria-checked]="querBorda() === false" (click)="responderBorda(false)">Não</button>
         </div>
-        @if (bordaMarcada()) {
-          <ul class="opcoes-borda">
-            @for (borda of servico.bordas(); track borda.id) {
-              <li>
-                <label>
-                  <input type="radio" name="borda" [checked]="bordaId() === borda.id" (change)="definirBorda(borda.id)" />
-                  <span>{{ borda.nome }}</span>
-                  <em>+ {{ borda.preco | moeda }}</em>
-                </label>
-              </li>
-            }
-          </ul>
+        @if (querBorda()) {
+          <app-lista-opcoes
+            class="bordas"
+            [compacta]="true"
+            [opcoes]="bordas()"
+            [selecionados]="bordaId() ? [bordaId()!] : []"
+            (escolher)="bordaId.set($event)"
+          />
         }
       }
-      <span class="rotulo-campo">Observação</span>
-      <input
-        type="text"
-        class="busca-sabor"
-        placeholder="Ex.: sem cebola"
-        [value]="observacao()"
-        (input)="observacao.set(valor($event))"
-      />
 
-      <app-barra-acao [desabilitado]="saboresIds().length === 0 || (bordaMarcada() && !bordaId())" (acionar)="adicionar()">
-        {{ editando ? 'Salvar' : 'Adicionar' }} ({{ precoMontagem() | moeda }})
-      </app-barra-acao>
+      <app-campo-observacao [(valor)]="observacao" />
+
+      <app-barra-adicionar
+        [rotulo]="editando ? 'Salvar' : 'Adicionar'"
+        [precoUnitario]="precoMontagem()"
+        [desabilitado]="saboresIds().length === 0 || !bordaResolvida()"
+        [(quantidade)]="quantidade"
+        (acionar)="adicionar()"
+      />
     </div>
   `,
   styles: `
-    .titulo {
-      margin: 0 0 12px;
-      font-family: var(--fonte-titulo, serif);
-      font-size: 26px;
-      font-weight: 400;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #ece6da;
-    }
-    .voltar {
-      display: inline-block;
-      margin-bottom: 8px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: #fff;
-      font-size: 14px;
-      color: var(--cor-marca, #a13337);
-      text-decoration: none;
-    }
     .montador {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-top: 8px;
-      padding-bottom: 40px;
+      margin-top: 20px;
     }
     .rotulo-campo {
       font-size: 11px;
@@ -124,157 +102,80 @@ import { EntregaService } from './entrega.service';
       color: #6b6b6b;
     }
     .tamanhos {
-      display: flex;
-      gap: 8px;
-    }
-    .opcao-tamanho {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      align-items: center;
-    }
-    .opcao-tamanho small {
-      font-size: 12px;
-      color: #6b6b6b;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
     }
     .tamanho {
-      width: 100%;
-      height: 44px;
-      box-sizing: border-box;
-      border: 1px solid #d9d0c2;
-      border-radius: 10px;
-      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 14px 8px 12px;
+      border: 1.5px solid transparent;
+      border-radius: 16px;
+      background: none;
       font: inherit;
-      font-size: 15px;
-      color: #2a2a2a;
+      color: #b9b2a8;
       cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .tamanho.ativo {
       border-color: var(--cor-marca, #a13337);
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-    }
-    .opcoes-borda {
-      display: grid;
-      gap: 8px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .opcoes-borda label {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 14px;
-      border: 1px solid #e0d8cb;
-      border-radius: 10px;
-      background: #fff;
-      cursor: pointer;
-    }
-    .opcoes-borda input {
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      accent-color: var(--cor-marca, #a13337);
-    }
-    .opcoes-borda em {
-      font-style: normal;
-      font-weight: 700;
+      background: #fbf1ee;
       color: var(--cor-marca, #a13337);
     }
-    .linha-borda {
+    .disco {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: 8px;
     }
-    .marca-borda {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 15px;
+    .nome-tamanho {
+      font-size: 16px;
+      font-weight: 600;
+      color: #6b6b6b;
+    }
+    .tamanho.ativo .nome-tamanho {
       color: #2a2a2a;
-      cursor: pointer;
     }
-    .marca-borda input {
-      width: 18px;
-      height: 18px;
-      margin: 0;
-      accent-color: var(--cor-marca, #a13337);
+    .tamanho small {
+      font-size: 12px;
+      color: #8a8a8a;
     }
-    .busca-sabor {
+    .secao-escolha {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .depois-dos-sabores {
+      scroll-margin-top: 70px;
+    }
+    .sim-nao {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .sim-nao button {
       height: 44px;
-      padding: 0 12px;
-      box-sizing: border-box;
       border: 1px solid #d9d0c2;
       border-radius: 10px;
       background: #fff;
       font: inherit;
       font-size: 15px;
-    }
-    .busca-sabor:focus {
-      outline: none;
-      border-color: var(--cor-marca, #a13337);
-    }
-    .sabores {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      max-height: 240px;
-      overflow-y: auto;
-    }
-    .sabor {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      column-gap: 12px;
-      row-gap: 2px;
-      align-items: center;
-      width: 100%;
-      padding: 12px 14px;
-      box-sizing: border-box;
-      border: 1px solid #e0d8cb;
-      border-radius: 10px;
-      background: #fff;
-      font: inherit;
-      text-align: left;
+      color: #2a2a2a;
       cursor: pointer;
     }
-    .sabor:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .sabor.ativo {
+    .sim-nao button.ativo {
       border-color: var(--cor-marca, #a13337);
       background: var(--cor-marca, #a13337);
-    }
-    .sabor.ativo .sabor-nome,
-    .sabor.ativo .sabor-descricao,
-    .sabor.ativo .sabor-preco {
       color: #fff;
-    }
-    .sabor-nome {
-      grid-column: 1;
       font-weight: 600;
-      color: #2a2a2a;
     }
-    .sabor-descricao {
-      grid-column: 1;
-      font-size: 12px;
-      color: #6b6b6b;
-    }
-    .sabor-preco {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--cor-marca, #a13337);
-    }
-    .aviso {
-      color: #6b6b6b;
+    .bordas {
+      margin-bottom: 16px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -285,21 +186,36 @@ export class MontarPizzaEntregaComponent {
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoPizzaEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgada';
+  protected readonly titulo = this.tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada';
+  protected readonly tamanhos: { valor: TamanhoEntrega; nome: string; fatias: number; disco: number }[] = [
+    { valor: 'MEDIA', nome: 'Média', fatias: 6, disco: 56 },
+    { valor: 'GRANDE', nome: 'Grande', fatias: 8, disco: 56 },
+  ];
 
-  protected readonly titulo = signal(this.tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada');
   protected readonly tamanho = signal<TamanhoEntrega>('MEDIA');
   protected readonly saboresIds = signal<string[]>([]);
-  protected readonly bordaMarcada = signal(false);
   protected readonly bordaId = signal<string | null>(null);
+  protected readonly querBorda = signal<boolean | null>(null);
   protected readonly observacao = signal('');
   protected readonly buscaSabor = signal('');
+  protected readonly quantidade = signal(1);
+  private readonly depoisDosSabores = viewChild<ElementRef<HTMLElement>>('depoisDosSabores');
 
-  protected readonly saboresFiltrados = computed(() => {
+  protected readonly bordaResolvida = computed(
+    () => this.servico.bordas().length === 0 || this.querBorda() === false || (this.querBorda() === true && this.bordaId() !== null),
+  );
+
+  protected readonly sabores = computed<OpcaoLista[]>(() => {
     const termo = semAcento(this.buscaSabor().trim());
     return this.servico
       .saboresDoTipo(this.tipo, this.tamanho())
-      .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo));
+      .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo))
+      .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, preco: sabor.preco }));
   });
+
+  protected readonly bordas = computed<OpcaoLista[]>(() =>
+    this.servico.bordas().map((borda) => ({ id: borda.id, nome: borda.nome, preco: borda.preco })),
+  );
 
   protected readonly precoMontagem = computed(() =>
     this.saboresIds().length ? this.servico.precoPizza(this.tamanho(), this.saboresIds(), this.bordaId()) : 0,
@@ -314,18 +230,11 @@ export class MontarPizzaEntregaComponent {
     if (this.editando) {
       this.tamanho.set(this.editando.tamanho);
       this.saboresIds.set([...this.editando.saboresIds]);
-      this.bordaMarcada.set(this.editando.bordaId !== null);
       this.bordaId.set(this.editando.bordaId);
+      this.querBorda.set(this.editando.bordaId !== null);
       this.observacao.set(this.editando.observacao ?? '');
+      this.quantidade.set(this.editando.quantidade);
     }
-  }
-
-  protected valor(evento: Event): string {
-    return (evento.target as HTMLInputElement).value;
-  }
-
-  protected bloqueado(produtoId: string): boolean {
-    return !this.saboresIds().includes(produtoId) && this.saboresIds().length >= 2;
   }
 
   protected escolherTamanho(tamanho: TamanhoEntrega): void {
@@ -335,24 +244,28 @@ export class MontarPizzaEntregaComponent {
     }
   }
 
-  protected alternarBordaMarcada(marcada: boolean): void {
-    this.bordaMarcada.set(marcada);
-    if (!marcada) {
+  protected responderBorda(quer: boolean): void {
+    this.querBorda.set(quer);
+    if (!quer) {
       this.bordaId.set(null);
     }
   }
 
-  protected definirBorda(id: string): void {
-    this.bordaId.set(id);
-  }
-
   protected alternarSabor(produtoId: string): void {
+    const antes = this.saboresIds().length;
     this.saboresIds.update((ids) => {
       if (ids.includes(produtoId)) {
         return ids.filter((id) => id !== produtoId);
       }
       return ids.length >= 2 ? ids : [...ids, produtoId];
     });
+    if (antes === 1 && this.saboresIds().length === 2) {
+      setTimeout(() => this.depoisDosSabores()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    }
+  }
+
+  protected fechar(): void {
+    this.router.navigateByUrl(this.editando ? ROTAS.entrega.finalizar : ROTAS.entrega.inicio);
   }
 
   protected adicionar(): void {
@@ -362,19 +275,18 @@ export class MontarPizzaEntregaComponent {
     const montagem = {
       tamanho: this.tamanho(),
       saboresIds: this.saboresIds(),
-      bordaId: this.bordaMarcada() ? this.bordaId() : null,
+      bordaId: this.bordaId(),
       observacao: this.observacao().trim() || null,
     };
     if (this.editando) {
       this.servico.atualizarPizza(this.editando.id, montagem);
+      if (this.quantidade() !== this.editando.quantidade) {
+        this.servico.alterarQuantidadePizza(this.editando.id, this.quantidade() - this.editando.quantidade);
+      }
       this.router.navigateByUrl(ROTAS.entrega.finalizar);
       return;
     }
-    this.servico.adicionarPizza(montagem);
+    this.servico.adicionarPizza(montagem, this.quantidade());
     this.router.navigateByUrl(ROTAS.entrega.inicio);
   }
-}
-
-function semAcento(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }

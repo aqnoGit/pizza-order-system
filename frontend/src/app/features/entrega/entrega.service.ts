@@ -166,6 +166,9 @@ export class EntregaService {
     }
     return itens;
   });
+  readonly temComida = computed(() =>
+    this.itens().some((item) => item.tamanho !== null || item.chave.startsWith('calzone:')),
+  );
   readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
   readonly subtotal = computed(() => this.itens().reduce((soma, item) => soma + item.preco * item.quantidade, 0));
   readonly tempoEntregaMin = 45;
@@ -179,12 +182,12 @@ export class EntregaService {
     return this.linhas().filter((linha) => linha.grupo === 'Calzone' && tipoDoCalzone(linha.nome) === tipo);
   }
 
-  adicionarCalzone(produtoId: string, observacao: string | null): void {
+  adicionarCalzone(produtoId: string, observacao: string | null, quantidade = 1): void {
     const calzone: CalzoneMontado = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       produtoId,
       observacao,
-      quantidade: 1,
+      quantidade,
     };
     this.calzonesSinal.update((lista) => {
       const proxima = [...lista, calzone];
@@ -223,7 +226,7 @@ export class EntregaService {
     this.alterarCarrinho(chave, -1);
   }
 
-  adicionarPizza(montagem: Omit<PizzaMontada, 'id' | 'nomesSabores' | 'quantidade'>): void {
+  adicionarPizza(montagem: Omit<PizzaMontada, 'id' | 'nomesSabores' | 'quantidade'>, quantidade = 1): void {
     const nomes = montagem.saboresIds.map(
       (id) => this.linhas().find((linha) => linha.produtoId === id && linha.tamanho === montagem.tamanho)?.nome ?? '',
     );
@@ -231,7 +234,7 @@ export class EntregaService {
       ...montagem,
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       nomesSabores: nomes,
-      quantidade: 1,
+      quantidade,
     };
     this.pizzasSinal.update((lista) => {
       const proxima = [...lista, pizza];
@@ -259,9 +262,9 @@ export class EntregaService {
     });
   }
 
-  atualizarCalzone(id: string, produtoId: string, observacao: string | null): void {
+  atualizarCalzone(id: string, produtoId: string, observacao: string | null, quantidade?: number): void {
     this.calzonesSinal.update((lista) => {
-      const proxima = lista.map((calzone) => (calzone.id === id ? { ...calzone, produtoId, observacao } : calzone));
+      const proxima = lista.map((calzone) => (calzone.id === id ? { ...calzone, produtoId, observacao, quantidade: quantidade ?? calzone.quantidade } : calzone));
       gravar(CHAVE_CALZONES, proxima);
       return proxima;
     });
@@ -315,6 +318,25 @@ export class EntregaService {
         }
       }
     }
+  }
+
+  alterarQuantidadeItem(chave: string, delta: number): void {
+    const [tipo, id] = chave.split(':');
+    if (tipo === 'pizza' && id) {
+      this.alterarQuantidadePizza(id, delta);
+      return;
+    }
+    if (tipo === 'calzone' && id) {
+      this.calzonesSinal.update((lista) => {
+        const proxima = lista
+          .map((calzone) => (calzone.id === id ? { ...calzone, quantidade: calzone.quantidade + delta } : calzone))
+          .filter((calzone) => calzone.quantidade > 0);
+        gravar(CHAVE_CALZONES, proxima);
+        return proxima;
+      });
+      return;
+    }
+    this.alterarCarrinho(chave, delta);
   }
 
   removerItem(chave: string): void {

@@ -1,0 +1,117 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { MoedaPipe } from '../moeda.pipe';
+
+export interface OpcaoLista {
+  id: string;
+  nome: string;
+  descricao?: string | null;
+  preco: number;
+}
+
+@Component({
+  selector: 'app-lista-opcoes',
+  imports: [MoedaPipe],
+  host: { '[class.compacta]': 'compacta()' },
+  template: `
+    <ul>
+      @for (opcao of opcoes(); track opcao.id) {
+        @let ativa = selecionados().includes(opcao.id);
+        <li>
+          <button type="button" class="opcao" [class.ativa]="ativa" [attr.aria-pressed]="ativa" [disabled]="bloqueada(opcao.id)" (click)="escolher.emit(opcao.id)">
+            <span class="nome">{{ opcao.nome }}</span>
+            @if (opcao.descricao) {
+              <span class="descricao">{{ opcao.descricao }}</span>
+            }
+            <span class="preco">{{ opcao.preco | moeda }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="vazio">{{ textoVazio() }}</li>
+      }
+    </ul>
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+    ul {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li + li {
+      border-top: 1px solid #f2ede5;
+    }
+    .opcao {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: 12px;
+      row-gap: 2px;
+      align-items: center;
+      width: 100%;
+      padding: 12px 14px;
+      box-sizing: border-box;
+      border: none;
+      border-radius: 10px;
+      background: #fff;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    :host(.compacta) .opcao {
+      padding: 10px 14px;
+    }
+    .opcao:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .opcao.ativa {
+      background: var(--cor-marca, #a13337);
+    }
+    .opcao.ativa .nome,
+    .opcao.ativa .descricao,
+    .opcao.ativa .preco {
+      color: #fff;
+    }
+    .nome {
+      grid-column: 1;
+      font-weight: 600;
+      color: #2a2a2a;
+    }
+    .descricao {
+      grid-column: 1;
+      font-size: 12px;
+      color: #6b6b6b;
+    }
+    .preco {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cor-marca, #a13337);
+    }
+    :host(.compacta) .nome,
+    :host(.compacta) .preco {
+      font-size: 14px;
+    }
+    .vazio {
+      padding: 12px 0;
+      color: #6b6b6b;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ListaOpcoesComponent {
+  readonly opcoes = input.required<OpcaoLista[]>();
+  readonly selecionados = input<string[]>([]);
+  readonly limite = input(1);
+  readonly compacta = input(false);
+  readonly textoVazio = input('Nada encontrado.');
+  readonly escolher = output<string>();
+
+  protected bloqueada(id: string): boolean {
+    return this.limite() > 1 && !this.selecionados().includes(id) && this.selecionados().length >= this.limite();
+  }
+}

@@ -1,144 +1,60 @@
-import { BarraAcaoComponent } from './barra-acao.component';
-import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MoedaPipe } from '../../shared/moeda.pipe';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ROTAS } from '../../core/config/caminhos';
+import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
+import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
+import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
+import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opcoes.component';
+import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
+import { semAcento } from '../../shared/util/texto';
 import { TipoCalzoneEntrega } from './dados';
 import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-montar-calzone-entrega',
-  imports: [BarraAcaoComponent, MoedaPipe],
+  imports: [BarraAdicionarComponent, CampoObservacaoComponent, FaixaEscolhaComponent, ListaOpcoesComponent, TituloPaginaComponent],
   template: `
-    <h1 class="titulo">{{ titulo() }}</h1>
+    <app-titulo-pagina [comLinha]="true" [fixo]="true" [comFechar]="true" (fechar)="fechar()">{{ titulo }}</app-titulo-pagina>
 
-    <span class="rotulo-campo">Escolha o calzone</span>
-    <ul class="sabores">
-      @for (calzone of calzonesFiltrados(); track calzone.produtoId) {
-        <li>
-          <button type="button" class="sabor" [class.ativo]="produtoId() === calzone.produtoId" (click)="escolher(calzone.produtoId)">
-            <span class="sabor-nome">{{ calzone.nome }}</span>
-            @if (calzone.descricao) {
-              <span class="sabor-descricao">{{ calzone.descricao }}</span>
-            }
-            <span class="sabor-preco">{{ calzone.preco | moeda }}</span>
-          </button>
-        </li>
-      } @empty {
-        <li class="aviso">Nenhum calzone encontrado.</li>
-      }
-    </ul>
+    <div class="montador">
+      <section class="secao-escolha">
+        <app-faixa-escolha
+          subtitulo="Escolha 1 opção"
+          placeholderBusca="Buscar calzone pelo nome"
+          [escolhidos]="produtoId() ? 1 : 0"
+          [maximo]="1"
+          [(busca)]="busca"
+        />
+        <app-lista-opcoes
+          [opcoes]="calzones()"
+          [selecionados]="produtoId() ? [produtoId()!] : []"
+          textoVazio="Nenhum calzone encontrado."
+          (escolher)="escolher($event)"
+        />
+      </section>
 
-    <span class="rotulo-campo">Observação</span>
-    <input
-      type="text"
-      class="busca-sabor"
-      placeholder="Ex.: sem cebola"
-      [value]="observacao()"
-      (input)="observacao.set(valor($event))"
-    />
+      <app-campo-observacao [(valor)]="observacao" />
 
-    <app-barra-acao [desabilitado]="!produtoId()" (acionar)="adicionar()">
-      {{ editando ? 'Salvar' : 'Adicionar' }} ({{ precoSelecionado() | moeda }})
-    </app-barra-acao>
+      <app-barra-adicionar
+        [rotulo]="editando ? 'Salvar' : 'Adicionar'"
+        [precoUnitario]="precoSelecionado()"
+        [desabilitado]="!produtoId()"
+        [(quantidade)]="quantidade"
+        (acionar)="adicionar()"
+      />
+    </div>
   `,
   styles: `
-    .voltar {
-      display: inline-block;
-      margin-bottom: 8px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      background: #fff;
-      font-size: 14px;
-      color: var(--cor-marca, #a13337);
-      text-decoration: none;
-    }
-    .titulo {
-      margin: 0 0 12px;
-      font-family: var(--fonte-titulo, serif);
-      font-size: 26px;
-      font-weight: 400;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #ece6da;
-    }
-    .rotulo-campo {
-      display: block;
-      margin: 12px 0 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #6b6b6b;
-    }
-    .busca-sabor {
-      width: 100%;
-      height: 44px;
-      box-sizing: border-box;
-      padding: 0 12px;
-      border: 1px solid #d9d0c2;
-      border-radius: 10px;
-      background: #fff;
-      font: inherit;
-      font-size: 15px;
-    }
-    .busca-sabor:focus {
-      outline: none;
-      border-color: var(--cor-marca, #a13337);
-    }
-    .sabores {
+    .montador {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin: 0 0 8px;
-      padding: 0;
-      list-style: none;
-      max-height: 240px;
-      overflow-y: auto;
+      gap: 12px;
+      margin-top: 20px;
     }
-    .sabor {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      column-gap: 12px;
-      row-gap: 2px;
-      align-items: center;
-      width: 100%;
-      padding: 12px 14px;
-      box-sizing: border-box;
-      border: 1px solid #e0d8cb;
-      border-radius: 10px;
-      background: #fff;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-    .sabor.ativo {
-      border-color: var(--cor-marca, #a13337);
-      background: var(--cor-marca, #a13337);
-    }
-    .sabor.ativo .sabor-nome,
-    .sabor.ativo .sabor-descricao,
-    .sabor.ativo .sabor-preco {
-      color: #fff;
-    }
-    .sabor-nome {
-      grid-column: 1;
-      font-weight: 600;
-      color: #2a2a2a;
-    }
-    .sabor-descricao {
-      grid-column: 1;
-      font-size: 12px;
-      color: #6b6b6b;
-    }
-    .sabor-preco {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--cor-marca, #a13337);
-    }
-    .aviso {
-      color: #6b6b6b;
+    .secao-escolha {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -149,12 +65,20 @@ export class MontarCalzoneEntregaComponent {
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoCalzoneEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgado';
+  protected readonly titulo = this.tipo === 'doce' ? 'Calzones Doces' : 'Calzones Salgados';
 
-  protected readonly titulo = signal(this.tipo === 'doce' ? 'Calzones Doces' : 'Calzones Salgados');
   protected readonly produtoId = signal<string | null>(null);
   protected readonly observacao = signal('');
+  protected readonly busca = signal('');
+  protected readonly quantidade = signal(1);
 
-  protected readonly calzonesFiltrados = computed(() => this.servico.calzonesDoTipo(this.tipo));
+  protected readonly calzones = computed<OpcaoLista[]>(() => {
+    const termo = semAcento(this.busca().trim());
+    return this.servico
+      .calzonesDoTipo(this.tipo)
+      .filter((calzone) => !termo || semAcento(calzone.nome).includes(termo) || semAcento(calzone.descricao ?? '').includes(termo))
+      .map((calzone) => ({ id: calzone.produtoId, nome: calzone.nome, descricao: calzone.descricao, preco: calzone.preco }));
+  });
 
   protected readonly precoSelecionado = computed(() => {
     const id = this.produtoId();
@@ -170,15 +94,16 @@ export class MontarCalzoneEntregaComponent {
     if (this.editando) {
       this.produtoId.set(this.editando.produtoId);
       this.observacao.set(this.editando.observacao ?? '');
+      this.quantidade.set(this.editando.quantidade);
     }
-  }
-
-  protected valor(evento: Event): string {
-    return (evento.target as HTMLInputElement).value;
   }
 
   protected escolher(id: string): void {
     this.produtoId.set(this.produtoId() === id ? null : id);
+  }
+
+  protected fechar(): void {
+    this.router.navigateByUrl(this.editando ? ROTAS.entrega.finalizar : ROTAS.entrega.inicio);
   }
 
   protected adicionar(): void {
@@ -186,12 +111,13 @@ export class MontarCalzoneEntregaComponent {
     if (!id) {
       return;
     }
+    const observacao = this.observacao().trim() || null;
     if (this.editando) {
-      this.servico.atualizarCalzone(this.editando.id, id, this.observacao().trim() || null);
+      this.servico.atualizarCalzone(this.editando.id, id, observacao, this.quantidade());
       this.router.navigateByUrl(ROTAS.entrega.finalizar);
       return;
     }
-    this.servico.adicionarCalzone(id, this.observacao().trim() || null);
+    this.servico.adicionarCalzone(id, observacao, this.quantidade());
     this.router.navigateByUrl(ROTAS.entrega.inicio);
   }
 }

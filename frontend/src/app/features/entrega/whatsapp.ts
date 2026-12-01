@@ -1,6 +1,7 @@
+import { PIZZARIA } from '../../core/config/pizzaria';
 import { ItemPedidoEntrega, PedidoEntrega, ROTULO_PAGAMENTO } from './dados';
 
-export const WHATSAPP_PIZZARIA = '5574999271239';
+export const WHATSAPP_PIZZARIA = PIZZARIA.whatsapp;
 
 export type NomeDoProduto = (id: string) => string | null;
 

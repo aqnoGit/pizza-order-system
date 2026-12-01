@@ -10,6 +10,7 @@ import com.pizzaria.entity.OrigemPedido;
 import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
 import com.pizzaria.entity.StatusPedido;
+import com.pizzaria.exception.ProdutoInvalidoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.PedidoRepository;
@@ -34,6 +35,8 @@ public class EntregaService {
 
     public static final String MENSAGEM_PEDIDO_NAO_ENCONTRADO = "Pedido nao encontrado";
 
+    public static final String MENSAGEM_SO_BEBIDAS = "O pedido precisa ter pelo menos uma pizza ou um calzone";
+
     private final ComandaRepository comandaRepository;
     private final PedidoRepository pedidoRepository;
     private final ProdutoRepository produtoRepository;
@@ -44,6 +47,7 @@ public class EntregaService {
     @Transactional
     public EntregaPedidoResponse criar(UUID clienteId, CriarPedidoEntregaRequest requisicao) {
         List<ItemPedido> itens = pedidoService.montarItens(requisicao.itens());
+        exigirPizzaOuCalzone(itens);
         boolean retirada = requisicao.ehRetirada();
         Comanda comanda = comandaRepository.save(Comanda.entrega(clienteId,
                 retirada ? null : requisicao.endereco().paraTexto(), retirada ? BigDecimal.ZERO : TAXA_ENTREGA,
@@ -83,7 +87,18 @@ public class EntregaService {
         return paraResponse(comanda, pedido);
     }
 
-    /** Mantém a observação do cliente e acrescenta a do admin, se houver. */
+    private void exigirPizzaOuCalzone(List<ItemPedido> itens) {
+        Set<UUID> produtoIds = itens.stream().map(ItemPedido::getProdutoId).collect(Collectors.toSet());
+        Map<UUID, String> categorias = produtoRepository.findAllById(produtoIds).stream()
+                .collect(Collectors.toMap(Produto::getId, produto -> String.valueOf(produto.getCategoria()),
+                        (primeira, segunda) -> primeira));
+        boolean temComida = itens.stream().anyMatch(item -> item.getTamanho() != null
+                || categorias.getOrDefault(item.getProdutoId(), "").toLowerCase().matches(".*(pizza|calzone).*"));
+        if (!temComida) {
+            throw new ProdutoInvalidoException(MENSAGEM_SO_BEBIDAS);
+        }
+    }
+
     private static String juntarObservacoes(String doCliente, String daEntrega) {
         if (daEntrega == null || daEntrega.isBlank()) {
             return doCliente;

@@ -14,7 +14,7 @@ export const ETAPAS_STATUS: { status: StatusEntrega; rotulo: string }[] = [
   { status: 'RECEBIDO', rotulo: 'Pedido recebido' },
   { status: 'EM_PREPARO', rotulo: 'Em preparo' },
   { status: 'SAIU_PARA_ENTREGA', rotulo: 'Saiu para entrega' },
-  { status: 'ENTREGUE', rotulo: 'Entregue' },
+  { status: 'ENTREGUE', rotulo: 'Finalizado' },
 ];
 
 export const ETAPAS_RETIRADA: { status: StatusEntrega; rotulo: string }[] = [
