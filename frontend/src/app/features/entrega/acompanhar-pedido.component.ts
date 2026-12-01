@@ -108,7 +108,11 @@ interface MensagemStatus {
         </div>
       </section>
 
-      <app-barra-acao (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
+      @if (pedido.status === 'ENTREGUE') {
+        <app-barra-acao [discreto]="true" (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
+      } @else {
+        <app-barra-acao [semAcao]="true" />
+      }
     } @else {
       <section class="bloco">
         <h1>Pedido não encontrado</h1>

@@ -1,5 +1,6 @@
 package com.pizzaria.controller;
 
+import com.pizzaria.dto.request.ConfirmarEntregaRequest;
 import com.pizzaria.dto.request.CriarPedidoEntregaRequest;
 import com.pizzaria.dto.response.EntregaPedidoResponse;
 import com.pizzaria.service.EntregaService;
@@ -43,7 +44,8 @@ public class EntregaController {
     }
 
     @PatchMapping("/{id}/entregue")
-    public EntregaPedidoResponse marcarEntregue(@PathVariable UUID id) {
-        return entregaService.marcarEntregue(id);
+    public EntregaPedidoResponse marcarEntregue(@PathVariable UUID id,
+            @Valid @RequestBody(required = false) ConfirmarEntregaRequest requisicao) {
+        return entregaService.marcarEntregue(id, requisicao == null ? null : requisicao.observacao());
     }
 }

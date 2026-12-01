@@ -5,6 +5,14 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Pedido pronto para sair, como o admin vê na tela Entregas. {@code retirada}: o cliente busca na pizzaria.
+ * Cada item traz a observação separada, para aparecer na linha de baixo.
+ */
 public record EntregasPedidoResponse(UUID id, String cliente, String telefone, String endereco,
-        FormaPagamento pagamento, String observacao, List<String> pizzas, List<String> outros, BigDecimal total) {
+        FormaPagamento pagamento, String observacao, List<ItemEntrega> pizzas, List<ItemEntrega> outros,
+        BigDecimal total, boolean retirada) {
+
+    public record ItemEntrega(String descricao, String observacao) {
+    }
 }

@@ -71,7 +71,6 @@ export class AdminLayoutComponent {
   }
 
   protected readonly itensMenu: ItemMenu[] = [
-    { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
     {
       rota: 'caixa',
       rotulo: 'Caixa',
@@ -81,15 +80,16 @@ export class AdminLayoutComponent {
         { rota: 'caixa/historico', rotulo: 'Histórico' },
       ],
     },
-    { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
-    { rota: 'entregas', rotulo: 'Entregas', icone: 'lucideBike' },
     { rota: 'cardapio', rotulo: 'Cardápio', icone: 'lucideBookOpen' },
+    { rota: 'entregas', rotulo: 'Entregas', icone: 'lucideBike' },
     { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
+    { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
+    { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
   ];
 
   protected readonly perfis: ItemMenu[] = [
-    { rota: ROTAS.admin + '/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
     { rota: ROTAS.admin + '/cozinha', rotulo: 'Cozinha', icone: 'lucideClipboardList' },
+    { rota: ROTAS.admin + '/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
   ];
 
   protected readonly caixaAberto = signal(false);

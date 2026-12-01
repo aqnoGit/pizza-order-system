@@ -5,7 +5,12 @@ import { API } from '../../../core/config/caminhos';
 
 export type FormaPagamento = 'PIX' | 'CARTAO' | 'DINHEIRO';
 
-/** Pedido de entrega pronto para sair, como o servidor devolve em GET /entregas. */
+export interface ItemEntrega {
+  descricao: string;
+  observacao: string | null;
+}
+
+/** Pedido pronto para sair, como o servidor devolve em GET /entregas. */
 export interface EntregaParaSair {
   id: string;
   cliente: string | null;
@@ -13,9 +18,10 @@ export interface EntregaParaSair {
   endereco: string | null;
   pagamento: FormaPagamento;
   observacao: string | null;
-  pizzas: string[];
-  outros: string[];
+  pizzas: ItemEntrega[];
+  outros: ItemEntrega[];
   total: number;
+  retirada: boolean;
 }
 
 /** Chamadas à API das entregas. A tela não fala com o HTTP diretamente. */
@@ -27,7 +33,7 @@ export class EntregasService {
     return this.http.get<EntregaParaSair[]>(API.entrega.paraSair);
   }
 
-  marcarEntregue(id: string): Observable<unknown> {
-    return this.http.patch(API.entrega.pedidoEntregue(id), {});
+  marcarEntregue(id: string, observacao: string): Observable<unknown> {
+    return this.http.patch(API.entrega.pedidoEntregue(id), { observacao: observacao.trim() || null });
   }
 }

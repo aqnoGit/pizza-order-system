@@ -138,6 +138,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         [totalPaginas]="totalPaginas()"
         (mudarPagina)="irPara($event)"
       />
+      <div class="espaco-final"></div>
     </section>
 
     @if (modalAberto()) {
@@ -178,7 +179,12 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       min-height: 0;
       display: flex;
       flex-direction: column;
-      padding: 0 32px 40px;
+      padding: 0 32px;
+    }
+    /* Espaço no fim da página: o padding de baixo é ignorado quando a área transborda a altura da tela. */
+    .espaco-final {
+      flex: none;
+      height: 32px;
     }
     .busca {
       display: flex;
@@ -341,7 +347,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         white-space: nowrap;
       }
       .area {
-        padding: 0 16px 40px;
+        padding: 0 16px;
       }
       .busca {
         height: 56px;

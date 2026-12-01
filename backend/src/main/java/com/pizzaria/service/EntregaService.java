@@ -73,14 +73,23 @@ public class EntregaService {
     }
 
     @Transactional
-    public EntregaPedidoResponse marcarEntregue(UUID pedidoId) {
+    public EntregaPedidoResponse marcarEntregue(UUID pedidoId, String observacaoDaEntrega) {
         Pedido pedido = pedidoDeEntrega(pedidoId);
         Comanda comanda = comandaDo(pedido);
         pedido.avancarPara(StatusPedido.ENTREGUE);
-        comanda.fechar(comanda.getValorTotal(), null);
+        comanda.fechar(comanda.getValorTotal(), juntarObservacoes(comanda.getObservacao(), observacaoDaEntrega));
         mensageria.convertAndSend(PedidoService.TOPICO_ENTREGA_PEDIDO + pedido.getId(),
                 new StatusEntregaResponse(pedido.getId(), pedido.getStatus()));
         return paraResponse(comanda, pedido);
+    }
+
+    /** Mantém a observação do cliente e acrescenta a do admin, se houver. */
+    private static String juntarObservacoes(String doCliente, String daEntrega) {
+        if (daEntrega == null || daEntrega.isBlank()) {
+            return doCliente;
+        }
+        String entrega = "Entrega: " + daEntrega.trim();
+        return doCliente == null || doCliente.isBlank() ? entrega : doCliente + " | " + entrega;
     }
 
     private Pedido pedidoDeEntrega(UUID pedidoId) {

@@ -1,6 +1,7 @@
 package com.pizzaria.service;
 
 import com.pizzaria.dto.response.EntregasPedidoResponse;
+import com.pizzaria.dto.response.EntregasPedidoResponse.ItemEntrega;
 import com.pizzaria.entity.Comanda;
 import com.pizzaria.entity.ItemPedido;
 import com.pizzaria.entity.OrigemPedido;
@@ -59,8 +60,8 @@ public class EntregasService {
     private EntregasPedidoResponse paraResponse(Pedido pedido, Comanda comanda, Map<UUID, Usuario> clientes,
             Map<UUID, String> nomes) {
         Usuario cliente = comanda == null || comanda.getClienteId() == null ? null : clientes.get(comanda.getClienteId());
-        List<String> pizzas = new ArrayList<>();
-        List<String> outros = new ArrayList<>();
+        List<ItemEntrega> pizzas = new ArrayList<>();
+        List<ItemEntrega> outros = new ArrayList<>();
         for (ItemPedido item : pedido.getItens()) {
             if (item.getTamanho() != null) {
                 pizzas.add(descreverPizza(item, nomes));
@@ -75,29 +76,27 @@ public class EntregasService {
                 comanda == null ? null : comanda.getEndereco(),
                 comanda == null ? null : comanda.getFormaPagamento(),
                 comanda == null ? null : comanda.getObservacao(),
-                pizzas, outros, pedido.getValorTotal().add(taxa));
+                pizzas, outros, pedido.getValorTotal().add(taxa), comanda != null && comanda.getEndereco() == null);
     }
 
-    private String descreverPizza(ItemPedido item, Map<UUID, String> nomes) {
+    private ItemEntrega descreverPizza(ItemPedido item, Map<UUID, String> nomes) {
         String sabores = item.getSaboresIds().stream().map(id -> nomes.getOrDefault(id, "Sabor"))
                 .collect(Collectors.joining(" + "));
         String tamanho = item.getTamanho().name().equals("GRANDE") ? "G" : "M";
-        StringBuilder texto = new StringBuilder(item.getQuantidade() + "x " + tamanho + " · " + sabores);
+        String descricao = item.getQuantidade() + "x " + tamanho + " · " + sabores;
         if (item.getBordaId() != null) {
-            texto.append(" · Borda ").append(nomes.getOrDefault(item.getBordaId(), ""));
+            descricao += " · Borda " + nomes.getOrDefault(item.getBordaId(), "");
         }
-        if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
-            texto.append(" · obs: ").append(item.getObservacao());
-        }
-        return texto.toString();
+        return new ItemEntrega(descricao, observacaoDo(item));
     }
 
-    private String descreverOutro(ItemPedido item, Map<UUID, String> nomes) {
-        String texto = item.getQuantidade() + "x " + nomes.getOrDefault(item.getProdutoId(), "Item");
-        if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
-            texto += " · obs: " + item.getObservacao();
-        }
-        return texto;
+    private ItemEntrega descreverOutro(ItemPedido item, Map<UUID, String> nomes) {
+        return new ItemEntrega(item.getQuantidade() + "x " + nomes.getOrDefault(item.getProdutoId(), "Item"),
+                observacaoDo(item));
+    }
+
+    private static String observacaoDo(ItemPedido item) {
+        return item.getObservacao() == null || item.getObservacao().isBlank() ? null : item.getObservacao();
     }
 
     private Map<UUID, String> nomesDosProdutos(List<Pedido> pedidos) {

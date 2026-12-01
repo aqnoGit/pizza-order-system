@@ -177,6 +177,16 @@ import { EntregaService } from './entrega.service';
     .item:hover {
       background: rgba(255, 255, 255, 0.15);
     }
+    /* Espaço no fim da rolagem para nada ficar atrás da barra fixa. No Safari o padding de baixo de uma
+       área de rolagem em coluna flex é ignorado, por isso é um bloco vazio. */
+    .conteudo::after {
+      content: '';
+      flex: none;
+      height: 150px;
+    }
+    .conteudo:has(app-cardapio-entrega)::after {
+      display: none;
+    }
     .conteudo:has(app-cardapio-entrega) {
       padding-bottom: 0;
     }
@@ -188,11 +198,17 @@ import { EntregaService } from './entrega.service';
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 16px 16px 120px;
+      padding: 16px 16px 0;
       display: flex;
       flex-direction: column;
     }
-    :host ::ng-deep app-cardapio-entrega, :host ::ng-deep app-montar-pizza-entrega {
+    /* No iPhone, campo com letra menor que 16px faz o Safari dar zoom ao digitar. */
+    :host ::ng-deep input,
+    :host ::ng-deep textarea,
+    :host ::ng-deep select {
+      font-size: 16px !important;
+    }
+    :host ::ng-deep app-cardapio-entrega {
       display: flex;
       flex-direction: column;
       flex: 1;

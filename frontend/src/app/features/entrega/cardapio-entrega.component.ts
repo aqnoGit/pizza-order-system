@@ -61,7 +61,7 @@ function semAcento(texto: string): string {
                   <small>{{ tipo.subtitulo }}</small>
                 }
                     </span>
-                    <span class="preco">a partir de {{ tipo.minimo | moeda }}</span>
+                    <span class="preco"><span class="a-partir">a partir de</span> {{ tipo.minimo | moeda }}</span>
                   </button>
                 </li>
               }
@@ -211,6 +211,9 @@ function semAcento(texto: string): string {
       margin-top: 4px;
       font-weight: 600;
       color: var(--cor-marca, #a13337);
+    }
+    .a-partir {
+      color: #6b6b6b;
     }
     .quantidade {
       display: flex;
