@@ -1,5 +1,6 @@
 import { ROTAS } from '../../core/config/caminhos';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -61,6 +62,7 @@ import { EntregaService } from './entrega.service';
       display: flex;
       flex-direction: column;
       height: 100vh;
+      height: 100dvh;
       background: #fff;
       color: #2a2a2a;
     }
@@ -204,6 +206,13 @@ export class EntregaLayoutComponent {
   private readonly router = inject(Router);
 
   protected readonly menuAberto = signal(false);
+
+  constructor() {
+    // A área da barra de status do celular usa o fundo da página; no delivery ela fica no vermelho do header.
+    const raiz = inject(DOCUMENT).documentElement;
+    raiz.style.backgroundColor = 'var(--cor-marca, #a13337)';
+    inject(DestroyRef).onDestroy(() => raiz.style.removeProperty('background-color'));
+  }
   protected readonly ROTAS = ROTAS;
 
   private readonly url = toSignal(

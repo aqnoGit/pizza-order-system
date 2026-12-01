@@ -1,3 +1,4 @@
+import { BarraAcaoComponent } from './barra-acao.component';
 import { TOPICOS, ROTAS } from '../../core/config/caminhos';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -26,7 +27,7 @@ interface MensagemStatus {
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [MoedaPipe, NgIcon, NgTemplateOutlet, RouterLink],
+  imports: [BarraAcaoComponent, MoedaPipe, NgIcon, NgTemplateOutlet, RouterLink],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (carregando()) {
@@ -107,7 +108,7 @@ interface MensagemStatus {
         </div>
       </section>
 
-      <button type="button" class="pedir-de-novo" (click)="pedirDeNovo(pedido.itens)">Pedir de novo</button>
+      <app-barra-acao (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
     } @else {
       <section class="bloco">
         <h1>Pedido não encontrado</h1>
@@ -284,17 +285,6 @@ interface MensagemStatus {
       font-size: 13px;
       font-weight: 600;
       color: #6b6b6b;
-    }
-    .pedir-de-novo {
-      width: 100%;
-      height: 44px;
-      border: 1px solid var(--cor-marca, #a13337);
-      border-radius: 10px;
-      background: #fff;
-      color: var(--cor-marca, #a13337);
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
     }
     .aviso-comprovante {
       margin: 0;

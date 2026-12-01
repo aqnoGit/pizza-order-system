@@ -1,3 +1,4 @@
+import { BarraAcaoComponent } from './barra-acao.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -27,7 +28,7 @@ function semAcento(texto: string): string {
 
 @Component({
   selector: 'app-cardapio-entrega',
-  imports: [MoedaPipe, NgIcon],
+  imports: [BarraAcaoComponent, MoedaPipe, NgIcon],
   viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingCart })],
   template: `
     <div class="rolagem">
@@ -102,14 +103,12 @@ function semAcento(texto: string): string {
       }
     </div>
 
-    <div class="barra">
-      <button type="button" class="carrinho" aria-label="Abrir carrinho" (click)="continuar()">
+    <app-barra-acao rotulo="Abrir carrinho" (acionar)="continuar()">
         <ng-icon name="lucideShoppingCart" />
         @if (servico.quantidadeTotal() > 0) {
           {{ servico.quantidadeTotal() }} {{ servico.quantidadeTotal() === 1 ? 'item' : 'itens' }} · {{ servico.total() | moeda }}
         }
-      </button>
-    </div>
+    </app-barra-acao>
   `,
   styles: `
     :host {
@@ -236,35 +235,6 @@ function semAcento(texto: string): string {
       min-width: 18px;
       text-align: center;
       font-weight: 600;
-    }
-    .barra {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      box-sizing: border-box;
-      padding: 14px 16px;
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-    }
-    .carrinho {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 44px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: #fff;
-      font: inherit;
-      cursor: pointer;
-    }
-    .carrinho ng-icon {
-      font-size: 20px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

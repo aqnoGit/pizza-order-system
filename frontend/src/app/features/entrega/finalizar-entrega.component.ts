@@ -1,3 +1,4 @@
+import { BarraAcaoComponent } from './barra-acao.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 
 @Component({
   selector: 'app-finalizar-entrega',
-  imports: [MoedaPipe, NgIcon],
+  imports: [BarraAcaoComponent, MoedaPipe, NgIcon],
   viewProviders: [provideIcons({ lucideBike, lucidePencil, lucideStore, lucideTrash2 })],
   template: `
     <section class="bloco">
@@ -110,9 +111,9 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       <p class="erro" role="alert">{{ erro() }}</p>
     }
 
-    <button type="button" class="confirmar" [disabled]="enviando()" (click)="confirmar()">
+    <app-barra-acao [desabilitado]="enviando()" (acionar)="confirmar()">
       {{ enviando() ? 'Enviando pedido...' : 'Confirmar pedido · ' + (servico.total() | moeda) }}
-    </button>
+    </app-barra-acao>
   `,
   styles: `
     .formas.duas {
@@ -301,22 +302,6 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       margin: 0 0 12px;
       color: var(--cor-marca, #a13337);
       font-weight: 600;
-    }
-    .confirmar {
-      width: 100%;
-      height: 44px;
-      margin-top: 8px;
-      border: none;
-      border-radius: 10px;
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .confirmar:disabled {
-      opacity: 0.6;
-      cursor: default;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

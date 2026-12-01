@@ -1,3 +1,4 @@
+import { BarraAcaoComponent } from './barra-acao.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-montar-calzone-entrega',
-  imports: [MoedaPipe],
+  imports: [BarraAcaoComponent, MoedaPipe],
   template: `
     <h1 class="titulo">{{ titulo() }}</h1>
 
@@ -37,9 +38,9 @@ import { EntregaService } from './entrega.service';
       (input)="observacao.set(valor($event))"
     />
 
-    <button type="button" class="botao-contorno" [disabled]="!produtoId()" (click)="adicionar()">
+    <app-barra-acao [desabilitado]="!produtoId()" (acionar)="adicionar()">
       {{ editando ? 'Salvar' : 'Adicionar' }} ({{ precoSelecionado() | moeda }})
-    </button>
+    </app-barra-acao>
   `,
   styles: `
     .voltar {
@@ -57,6 +58,8 @@ import { EntregaService } from './entrega.service';
       font-family: var(--fonte-titulo, serif);
       font-size: 26px;
       font-weight: 400;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #ece6da;
     }
     .rotulo-campo {
       display: block;
@@ -136,27 +139,6 @@ import { EntregaService } from './entrega.service';
     }
     .aviso {
       color: #6b6b6b;
-    }
-    .botao-contorno {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 54px;
-      margin-top: 16px;
-      box-sizing: border-box;
-      border: 1px solid #e0d8cb;
-      border-radius: 12px;
-      background: #fff;
-      color: #2a2a2a;
-      font: inherit;
-      font-size: 17px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .botao-contorno:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
