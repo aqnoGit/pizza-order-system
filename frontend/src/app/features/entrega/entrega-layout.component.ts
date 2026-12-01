@@ -70,7 +70,7 @@ import { EntregaService } from './entrega.service';
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       gap: 12px;
-      padding: 48px 16px 12px;
+      padding: 12px 16px;
       background: var(--cor-marca, #a13337);
     }
     .logo {
