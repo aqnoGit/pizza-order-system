@@ -76,7 +76,8 @@ public class EntregasService {
                 comanda == null ? null : comanda.getEndereco(),
                 comanda == null ? null : comanda.getFormaPagamento(),
                 comanda == null ? null : comanda.getObservacao(),
-                pizzas, outros, pedido.getValorTotal().add(taxa), comanda != null && comanda.getEndereco() == null);
+                pizzas, outros, pedido.getValorTotal().add(taxa), comanda != null && comanda.getEndereco() == null,
+                pedido.getItens().stream().filter(item -> item.getTamanho() != null).mapToInt(ItemPedido::getQuantidade).sum());
     }
 
     private ItemEntrega descreverPizza(ItemPedido item, Map<UUID, String> nomes) {

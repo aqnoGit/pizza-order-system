@@ -19,7 +19,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
   selector: 'app-entregas',
   imports: [CabecalhoPaginaComponent, ModalComponent, MoedaPipe, NgTemplateOutlet],
   template: `
-    <app-cabecalho-pagina titulo="Pedidos online" />
+    <app-cabecalho-pagina titulo="Pedidos online" subtitulo="Gerenciador de entregas no delivery" />
 
     <section class="area">
       @if (carregando()) {
@@ -35,7 +35,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
             @for (pedido of entregas(); track pedido.id) {
               <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pedido }" />
             } @empty {
-              <p class="vazio">Nenhuma entrega pronta.</p>
+              <p class="vazio">Nenhuma entrega no momento.</p>
             }
           </div>
         </section>
@@ -46,7 +46,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
             @for (pedido of retiradas(); track pedido.id) {
               <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pedido }" />
             } @empty {
-              <p class="vazio">Nenhuma retirada pronta.</p>
+              <p class="vazio">Nenhuma retirada no momento.</p>
             }
           </div>
         </section>
@@ -60,37 +60,19 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
           <span class="total">{{ pedido.total | moeda }}</span>
         </header>
 
-        @if (pedido.telefone) {
-          <a class="telefone" [href]="'tel:' + pedido.telefone">{{ pedido.telefone }}</a>
-        }
         @if (!pedido.retirada) {
           <p class="endereco">{{ pedido.endereco }}</p>
         }
 
-        @if (pedido.pizzas.length > 0) {
-          <h3>Pizzas</h3>
-          <ul class="itens">
-            @for (item of pedido.pizzas; track $index) {
-              <li>
-                <span>{{ item.descricao }}</span>
-                @if (item.observacao) {
-                  <small class="obs-item">Obs: {{ item.observacao }}</small>
-                }
-              </li>
-            }
-          </ul>
+        @if (pedido.quantidadePizzas > 0) {
+          <p class="pizzas">{{ pedido.quantidadePizzas }} {{ pedido.quantidadePizzas === 1 ? 'pizza' : 'pizzas' }}</p>
         }
 
         @if (pedido.outros.length > 0) {
-          <h3>Bebidas e outros</h3>
+          <h3>Bebidas</h3>
           <ul class="itens">
             @for (item of pedido.outros; track $index) {
-              <li>
-                <span>{{ item.descricao }}</span>
-                @if (item.observacao) {
-                  <small class="obs-item">Obs: {{ item.observacao }}</small>
-                }
-              </li>
+              <li>{{ item.descricao }}</li>
             }
           </ul>
         }
@@ -177,10 +159,13 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     .titulo-coluna {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin: 0 0 10px;
-      font-size: 16px;
-      font-weight: 600;
+      gap: 6px;
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #6b6b6b;
     }
     .contagem {
       font-weight: 400;
@@ -248,6 +233,10 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     .obs-item {
       font-size: 13px;
       color: #6b6b6b;
+    }
+    .pizzas {
+      margin: 0;
+      font-weight: 600;
     }
     .pagamento {
       margin: 6px 0 0;

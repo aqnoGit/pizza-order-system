@@ -11,7 +11,7 @@ import java.util.UUID;
  */
 public record EntregasPedidoResponse(UUID id, String cliente, String telefone, String endereco,
         FormaPagamento pagamento, String observacao, List<ItemEntrega> pizzas, List<ItemEntrega> outros,
-        BigDecimal total, boolean retirada) {
+        BigDecimal total, boolean retirada, int quantidadePizzas) {
 
     public record ItemEntrega(String descricao, String observacao) {
     }

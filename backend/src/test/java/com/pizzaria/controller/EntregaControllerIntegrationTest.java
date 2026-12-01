@@ -40,12 +40,18 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
     private final UUID produtoId = UUID.randomUUID();
     private final UUID clienteId = UUID.randomUUID();
     private final UUID outroClienteId = UUID.randomUUID();
+    private final UUID pizzaId = UUID.randomUUID();
+    private final UUID bordaId = UUID.randomUUID();
 
     @BeforeEach
     void prepararCenario() {
         jdbcTemplate.update(
                 "insert into produtos (id, nome, preco, categoria, disponivel) values (?, 'Calabresa', 42.50, 'PIZZA', true)",
                 produtoId);
+        jdbcTemplate.update("insert into produtos (id, nome, categoria, disponivel, preco_media, preco_grande) "
+                + "values (?, 'Mussarela', 'Pizza salgada', true, 40.00, 50.00)", pizzaId);
+        jdbcTemplate.update("insert into produtos (id, nome, preco, categoria, disponivel) "
+                + "values (?, 'Catupiry', 5.00, 'Bordas Recheadas', true)", bordaId);
     }
 
     @AfterEach
@@ -55,7 +61,7 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
         jdbcTemplate.update("delete from pedidos where comanda_id in (select id from comandas where cliente_id in (?, ?))",
                 clienteId, outroClienteId);
         jdbcTemplate.update("delete from comandas where cliente_id in (?, ?)", clienteId, outroClienteId);
-        jdbcTemplate.update("delete from produtos where id = ?", produtoId);
+        jdbcTemplate.update("delete from produtos where id in (?, ?, ?)", produtoId, pizzaId, bordaId);
         jdbcTemplate.update("delete from usuarios where id in (?, ?)", clienteId, outroClienteId);
     }
 
@@ -139,6 +145,64 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
     private String bearer(UUID usuarioId) {
         Usuario usuario = new Usuario(usuarioId, "cliente", null, Perfil.CLIENTE, null);
         return "Bearer " + jwtService.gerarToken(usuario);
+    }
+
+    @Test
+    void adminVeEntregasERetiradasEConfirmaGuardandoAsObservacoes() throws Exception {
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'Cliente', ?, 'CLIENTE', 'Ana Souza')",
+                clienteId, TELEFONE_CLIENTE);
+        String entrega = "{\"itens\":[{\"produtoId\":\"" + pizzaId + "\",\"quantidade\":1,\"tamanho\":\"MEDIA\","
+                + "\"sabores\":[\"" + pizzaId + "\"],\"bordaId\":\"" + bordaId + "\",\"observacao\":\"sem cebola\"},"
+                + "{\"produtoId\":\"" + produtoId + "\",\"quantidade\":1}],"
+                + "\"endereco\":{\"rua\":\"Rua A\",\"numero\":\"1\",\"bairro\":\"Centro\"},"
+                + "\"pagamento\":\"DINHEIRO\",\"observacao\":\"tocar campainha\"}";
+        String pedidoEntrega = idDoPedido(mockMvc.perform(post("/entrega/pedidos")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(clienteId))
+                        .contentType(MediaType.APPLICATION_JSON).content(entrega))
+                .andExpect(status().isCreated()).andReturn());
+        String pedidoRetirada = idDoPedido(mockMvc.perform(post("/entrega/pedidos")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(clienteId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"itens\":[{\"produtoId\":\"" + produtoId + "\",\"quantidade\":2,\"observacao\":\"gelada\"}],"
+                                + "\"pagamento\":\"PIX\",\"retirada\":true}"))
+                .andExpect(status().isCreated()).andReturn());
+        jdbcTemplate.update("update pedidos set status = 'PRONTO' where id in (?::uuid, ?::uuid)", pedidoEntrega, pedidoRetirada);
+
+        mockMvc.perform(get("/entregas").header(HttpHeaders.AUTHORIZATION, bearerAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoEntrega + "')].retirada").value(false))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoEntrega + "')].quantidadePizzas").value(1))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoEntrega + "')].cliente").value("Ana Souza"))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoEntrega + "')].pizzas[0].descricao")
+                        .value("1x M · Mussarela · Borda Catupiry"))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoEntrega + "')].pizzas[0].observacao").value("sem cebola"))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].retirada").value(true))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].outros[0].observacao").value("gelada"));
+
+        mockMvc.perform(patch("/entrega/pedidos/" + pedidoEntrega + "/entregue")
+                        .header(HttpHeaders.AUTHORIZATION, bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"observacao\":\"deixado na portaria\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/entrega/pedidos/" + pedidoRetirada + "/entregue")
+                        .header(HttpHeaders.AUTHORIZATION, bearerAdmin()))
+                .andExpect(status().isOk());
+
+        org.assertj.core.api.Assertions.assertThat(observacaoDaComanda(pedidoEntrega))
+                .isEqualTo("tocar campainha | Entrega: deixado na portaria");
+        org.assertj.core.api.Assertions.assertThat(observacaoDaComanda(pedidoRetirada)).isNull();
+    }
+
+    private String idDoPedido(MvcResult resultado) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(resultado.getResponse().getContentAsString(), "$.id");
+    }
+
+    private String observacaoDaComanda(String pedidoId) {
+        return jdbcTemplate.queryForObject("select c.observacao from comandas c join pedidos p on p.comanda_id = c.id "
+                + "where p.id = ?::uuid", String.class, pedidoId);
+    }
+
+    private String bearerAdmin() {
+        return "Bearer " + jwtService.gerarToken(new Usuario(UUID.randomUUID(), "admin", null, Perfil.ADMIN, null));
     }
 
     private String bearerCozinha() {

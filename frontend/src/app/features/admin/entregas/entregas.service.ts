@@ -22,6 +22,7 @@ export interface EntregaParaSair {
   outros: ItemEntrega[];
   total: number;
   retirada: boolean;
+  quantidadePizzas: number;
 }
 
 /** Chamadas à API das entregas. A tela não fala com o HTTP diretamente. */
