@@ -81,9 +81,9 @@ export class AdminLayoutComponent {
       ],
     },
     { rota: 'cardapio', rotulo: 'Cardápio', icone: 'lucideBookOpen' },
-    { rota: 'entregas', rotulo: 'Entregas', icone: 'lucideBike' },
     { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
     { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
+    { rota: 'entregas', rotulo: 'Pedidos online', icone: 'lucideBike' },
     { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
   ];
 

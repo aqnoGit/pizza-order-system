@@ -19,7 +19,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
   selector: 'app-entregas',
   imports: [CabecalhoPaginaComponent, ModalComponent, MoedaPipe, NgTemplateOutlet],
   template: `
-    <app-cabecalho-pagina titulo="Entregas" />
+    <app-cabecalho-pagina titulo="Pedidos online" />
 
     <section class="area">
       @if (carregando()) {
@@ -30,7 +30,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
 
       <div class="colunas">
         <section class="coluna">
-          <h2 class="titulo-coluna">Entregas <span class="contagem">{{ entregas().length }}</span></h2>
+          <h2 class="titulo-coluna">Entregas <span class="contagem">({{ entregas().length }})</span></h2>
           <div class="lista">
             @for (pedido of entregas(); track pedido.id) {
               <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pedido }" />
@@ -41,7 +41,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
         </section>
 
         <section class="coluna">
-          <h2 class="titulo-coluna">Retiradas <span class="contagem">{{ retiradas().length }}</span></h2>
+          <h2 class="titulo-coluna">Retiradas <span class="contagem">({{ retiradas().length }})</span></h2>
           <div class="lista">
             @for (pedido of retiradas(); track pedido.id) {
               <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pedido }" />
@@ -51,7 +51,6 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
           </div>
         </section>
       </div>
-      <div class="espaco-final"></div>
     </section>
 
     <ng-template #cartao let-pedido>
@@ -150,20 +149,30 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     :host {
       display: flex;
       flex-direction: column;
+      flex: 1;
+      min-height: 0;
     }
     .area {
       display: flex;
+      flex: 1;
       flex-direction: column;
-      padding: 0 32px;
+      min-height: 0;
+      padding: 0 32px 32px;
     }
     .aviso {
       color: #6b6b6b;
     }
     .colunas {
       display: grid;
+      flex: 1;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 24px;
-      align-items: start;
+      min-height: 0;
+    }
+    .coluna {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
     .titulo-coluna {
       display: flex;
@@ -174,19 +183,13 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       font-weight: 600;
     }
     .contagem {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 11px;
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-      font-size: 12px;
+      font-weight: 400;
+      color: #6b6b6b;
     }
     .lista {
-      overflow: hidden;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
       border-radius: 12px;
       background: #fff;
     }
@@ -264,10 +267,6 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       font: inherit;
       font-weight: 600;
       cursor: pointer;
-    }
-    .espaco-final {
-      flex: none;
-      height: 32px;
     }
     .form-modal {
       display: flex;
@@ -352,7 +351,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     }
     @media (max-width: 767px) {
       .area {
-        padding: 0 16px;
+        padding: 0 16px 24px;
       }
     }
   `,
