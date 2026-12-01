@@ -1,3 +1,4 @@
+import { TOPICOS } from '../config/caminhos';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Client, IMessage } from '@stomp/stompjs';
 import { Observable } from 'rxjs';
@@ -9,7 +10,7 @@ export interface PedidoPronto {
   descricao: string;
 }
 
-export const TOPICO_PEDIDOS_PRONTOS = '/topic/garcom/pedidos-prontos';
+
 export const ATRASO_RECONEXAO_MS = 5000;
 
 export const CRIAR_CLIENTE_STOMP = new InjectionToken<() => Client>('CRIAR_CLIENTE_STOMP', {
@@ -26,7 +27,7 @@ export class PedidosProntosService {
     return new Observable<PedidoPronto>((assinante) => {
       const cliente = this.criarCliente();
       cliente.onConnect = () => {
-        cliente.subscribe(TOPICO_PEDIDOS_PRONTOS, (mensagem: IMessage) =>
+        cliente.subscribe(TOPICOS.garcomPedidosProntos, (mensagem: IMessage) =>
           assinante.next(JSON.parse(mensagem.body) as PedidoPronto),
         );
       };

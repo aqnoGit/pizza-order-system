@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 
-/** Mockup temporário: mostra a tela do garçom dentro de um iPhone 17 Pro (402 × 874). Pode ser apagado. */
 @Component({
   selector: 'app-mockup-iphone',
   template: `
@@ -8,7 +9,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       <div class="aparelho">
         <div class="tela">
           <div class="ilha"></div>
-          <iframe src="/garcom" title="Tela do garçom" (load)="esconderBarra($event)"></iframe>
+          <iframe [src]="urlTela" [attr.title]="titulo" (load)="esconderBarra($event)"></iframe>
         </div>
       </div>
     </div>
@@ -23,7 +24,19 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MockupIphoneComponent {
-  /** Como num celular: a rolagem continua por toque, mas a barra de rolagem não aparece. */
+
+  private readonly sanitizador = inject(DomSanitizer);
+  private readonly rota = inject(ActivatedRoute);
+
+  /** Telas que podem aparecer no mockup: ?tela=garcom (padrão) ou ?tela=entrega. */
+  private static readonly TELAS: Record<string, { caminho: string; titulo: string }> = {
+    garcom: { caminho: '/garcom', titulo: 'Tela do garçom' },
+    entrega: { caminho: '/entrega', titulo: 'Delivery do cliente' },
+  };
+
+  protected readonly titulo = this.escolherTela().titulo;
+  protected readonly urlTela: SafeResourceUrl = this.sanitizador.bypassSecurityTrustResourceUrl(this.escolherTela().caminho);
+
   protected esconderBarra(evento: Event): void {
     const documento = (evento.target as HTMLIFrameElement).contentDocument;
     if (!documento) {
@@ -32,5 +45,10 @@ export class MockupIphoneComponent {
     const estilo = documento.createElement('style');
     estilo.textContent = 'html, body { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
     documento.head.appendChild(estilo);
+  }
+
+  private escolherTela(): { caminho: string; titulo: string } {
+    const escolhida = this.rota.snapshot.queryParamMap.get('tela') ?? 'garcom';
+    return MockupIphoneComponent.TELAS[escolhida] ?? MockupIphoneComponent.TELAS['garcom'];
   }
 }

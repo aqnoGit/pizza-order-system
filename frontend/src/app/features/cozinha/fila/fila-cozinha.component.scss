@@ -413,7 +413,12 @@
 }
 
 .cartao-fila .itens {
-  gap: 22px;
+  gap: 11px;
+}
+
+.cartao-fila .item + .item {
+  padding-top: 11px;
+  border-top: 1px solid #e6dcdc;
 }
 
 .observacao-linhas {

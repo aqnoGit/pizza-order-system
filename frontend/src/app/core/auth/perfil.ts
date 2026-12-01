@@ -1,11 +1,12 @@
+import { ROTAS } from '../config/caminhos';
 export type Perfil = 'CLIENTE' | 'GARCOM' | 'COZINHA' | 'ADMIN';
 
-export const ROTA_LOGIN = '/login';
+export const ROTA_LOGIN = ROTAS.login;
 
 const ROTA_INICIAL_POR_PERFIL: Record<Perfil, string> = {
-  GARCOM: '/garcom',
-  COZINHA: '/cozinha',
-  ADMIN: '/admin',
+  GARCOM: ROTAS.garcom,
+  COZINHA: ROTAS.cozinha,
+  ADMIN: ROTAS.admin,
   CLIENTE: ROTA_LOGIN,
 };
 

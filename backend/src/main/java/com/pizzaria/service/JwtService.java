@@ -17,6 +17,7 @@ public class JwtService {
 
     private static final String CLAIM_USER_ID = "userId";
     private static final String CLAIM_PERFIL = "perfil";
+    private static final String CLAIM_NOME = "nome";
 
     private final SecretKey chave;
     private final Duration validade;
@@ -32,6 +33,7 @@ public class JwtService {
                 .subject(usuario.getId().toString())
                 .claim(CLAIM_USER_ID, usuario.getId().toString())
                 .claim(CLAIM_PERFIL, usuario.getPerfil().name())
+                .claim(CLAIM_NOME, usuario.getNomeCompleto())
                 .issuedAt(Date.from(agora))
                 .expiration(Date.from(agora.plus(validade)))
                 .signWith(chave)

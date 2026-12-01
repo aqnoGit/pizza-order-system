@@ -24,5 +24,6 @@ export interface PedidoCozinha {
   observacao: string | null;
   /** Pedido extra de uma comanda que já está aberta na cozinha: vai para o topo da fila. */
   prioritario: boolean;
+  retirada: boolean;
   itens: ItemPedidoCozinha[];
 }

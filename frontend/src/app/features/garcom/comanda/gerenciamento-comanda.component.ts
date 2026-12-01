@@ -1,3 +1,4 @@
+import { ROTAS } from '../../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -159,12 +160,12 @@ export class GerenciamentoComandaComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   /** Rota da área de mesas: dentro do admin fica em /admin/garcom para manter o menu lateral. */
-  protected readonly baseMesas = this.router.url.startsWith('/admin') ? '/admin/garcom' : '/garcom';
+  protected readonly baseMesas = this.router.url.startsWith(ROTAS.admin) ? ROTAS.admin + '/garcom' : '/garcom';
   /** Dentro do admin o menu lateral já cuida do topo, então o cabeçalho do garçom não aparece. */
   private readonly auth = inject(AuthService);
   private readonly snackbar = inject(SnackbarService);
   protected readonly ehAdmin =
-    this.auth.perfilAtual() === 'ADMIN' && this.router.url.startsWith('/admin');
+    this.auth.perfilAtual() === 'ADMIN' && this.router.url.startsWith(ROTAS.admin);
   protected readonly mesa = signal<Mesa | null>(null);
   protected readonly tituloMesa = computed(() => {
     const numero = this.mesa()?.numero;
@@ -479,7 +480,7 @@ export class GerenciamentoComandaComponent {
 
   protected sair(): void {
     this.auth.sair();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl(ROTAS.login);
   }
 
   protected abrirResumo(): void {

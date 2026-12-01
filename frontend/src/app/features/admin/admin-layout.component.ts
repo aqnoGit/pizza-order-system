@@ -1,3 +1,4 @@
+import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, HostListener } from '@angular/core';
 import { inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -9,6 +10,7 @@ import {
   lucideMenu,
   lucideBarChart3,
   lucideBookOpen,
+  lucideBike,
   lucideClipboardList,
   lucideLogOut,
   lucideLayoutDashboard,
@@ -35,6 +37,7 @@ interface ItemMenu {
       lucideMenu,
       lucideBarChart3,
       lucideBookOpen,
+      lucideBike,
       lucideClipboardList,
       lucideLogOut,
       lucideLayoutDashboard,
@@ -56,7 +59,7 @@ export class AdminLayoutComponent {
     { initialValue: this.router.url },
   );
   /** A barra de cima fica vermelha na tela da cozinha. */
-  protected readonly ehCozinha = computed(() => this.url().startsWith('/admin/cozinha'));
+  protected readonly ehCozinha = computed(() => this.url().startsWith(ROTAS.admin + '/cozinha'));
 
   /** Em tela cheia (API do navegador ou F11) a barra de cima da cozinha some para ganhar espaço. */
   protected readonly telaCheia = signal(false);
@@ -79,13 +82,14 @@ export class AdminLayoutComponent {
       ],
     },
     { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
+    { rota: 'entregas', rotulo: 'Entregas', icone: 'lucideBike' },
     { rota: 'cardapio', rotulo: 'Cardápio', icone: 'lucideBookOpen' },
     { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
   ];
 
   protected readonly perfis: ItemMenu[] = [
-    { rota: '/admin/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
-    { rota: '/admin/cozinha', rotulo: 'Cozinha', icone: 'lucideClipboardList' },
+    { rota: ROTAS.admin + '/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
+    { rota: ROTAS.admin + '/cozinha', rotulo: 'Cozinha', icone: 'lucideClipboardList' },
   ];
 
   protected readonly caixaAberto = signal(false);
@@ -106,6 +110,6 @@ export class AdminLayoutComponent {
 
   protected sair(): void {
     this.auth.sair();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl(ROTAS.login);
   }
 }

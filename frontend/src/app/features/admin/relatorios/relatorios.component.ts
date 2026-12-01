@@ -1,9 +1,9 @@
+import { API } from '../../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { OpcaoSelect } from '../../../shared/admin-ui/select.component';
 import { CaixaService, ResumoCaixa } from '../caixa/caixa.service';
@@ -739,7 +739,7 @@ export class RelatoriosComponent {
 
   constructor() {
     this.http
-      .get<PedidoHistoricoApi[]>(`${environment.apiUrl}/pedidos/historico`)
+      .get<PedidoHistoricoApi[]>(API.pedidos.historico)
       .pipe(
         catchError(() => of([] as PedidoHistoricoApi[])),
         takeUntilDestroyed(this.destroyRef),

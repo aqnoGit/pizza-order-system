@@ -1,5 +1,6 @@
 package com.pizzaria.controller;
 
+import com.pizzaria.dto.request.CadastroClienteRequest;
 import com.pizzaria.dto.request.LoginClienteRequest;
 import com.pizzaria.dto.request.LoginFuncionarioRequest;
 import com.pizzaria.dto.response.TokenResponse;
@@ -26,5 +27,10 @@ public class AuthController {
     @PostMapping("/cliente")
     public TokenResponse loginCliente(@Valid @RequestBody LoginClienteRequest request) {
         return authService.loginCliente(request);
+    }
+
+    @PostMapping("/cliente/cadastro")
+    public TokenResponse cadastrarCliente(@Valid @RequestBody CadastroClienteRequest request) {
+        return authService.cadastrarCliente(request);
     }
 }

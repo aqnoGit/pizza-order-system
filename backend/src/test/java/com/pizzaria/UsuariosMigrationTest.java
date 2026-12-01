@@ -26,7 +26,7 @@ class UsuariosMigrationTest extends PostgresIntegrationTest {
                         + "where table_name = 'usuarios'");
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
-                .containsExactlyInAnyOrder("id", "nome", "telefone", "perfil", "credenciais", "criado_em", "ativo", "nome_completo");
+                .containsExactlyInAnyOrder("id", "nome", "telefone", "perfil", "credenciais", "criado_em", "ativo", "nome_completo", "tentativas_falhas", "bloqueado");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "nome")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "telefone")).isEqualTo("character varying");

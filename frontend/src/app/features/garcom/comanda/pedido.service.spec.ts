@@ -1,7 +1,7 @@
+import { API } from '../../../core/config/caminhos';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../../../environments/environment';
 import { PedidoService } from './pedido.service';
 
 describe('PedidoService', () => {
@@ -12,7 +12,7 @@ describe('PedidoService', () => {
       .criar('c1', [{ produtoId: 'p1', quantidade: 2, tamanho: null, sabores: null, observacao: null, bordaId: null }])
       .subscribe();
 
-    const req = http.expectOne(`${environment.apiUrl}/comandas/c1/pedidos`);
+    const req = http.expectOne(API.comandas.pedidos('c1'));
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ itens: [{ produtoId: 'p1', quantidade: 2, tamanho: null, sabores: null, observacao: null, bordaId: null }] });
     req.flush({});

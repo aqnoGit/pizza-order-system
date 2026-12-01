@@ -1,8 +1,8 @@
+import { API } from '../../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { CurrencyPipe } from '@angular/common';
-import { environment } from '../../../../environments/environment';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { TabelaAdminComponent } from '../../../shared/admin-ui/tabela-admin.component';
 import { PaginacaoComponent } from '../../../shared/admin-ui/paginacao.component';
@@ -196,7 +196,7 @@ export class PedidosComponent {
 
   constructor() {
     this.http
-      .get<PedidoHistoricoApi[]>(`${environment.apiUrl}/pedidos/historico`)
+      .get<PedidoHistoricoApi[]>(API.pedidos.historico)
       .pipe(takeUntilDestroyed())
       .subscribe((lista) => this.pedidos.set(lista.map(paraPedido)));
   }

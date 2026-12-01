@@ -1,8 +1,11 @@
 package com.pizzaria.service;
+import com.pizzaria.exception.ContaBloqueadaException;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -107,26 +110,30 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginDeClienteBuscaPorTelefoneOsPerfisClienteEAdmin() {
-        Usuario cliente = funcionario(Perfil.CLIENTE, HASH);
-        when(usuarioRepository.findByTelefoneAndPerfilIn(any(), any())).thenReturn(Optional.of(cliente));
-        when(passwordEncoder.matches("segredo", HASH)).thenReturn(true);
+    void loginDeClienteDevolveTokenPeloTelefone() {
+        Usuario cliente = new Usuario(UUID.randomUUID(), "Ana", "11999999999", Perfil.CLIENTE, null);
+        when(usuarioRepository.findByTelefoneAndPerfilIn("11999999999", List.of(Perfil.CLIENTE)))
+                .thenReturn(Optional.of(cliente));
         when(jwtService.gerarToken(cliente)).thenReturn("token-cliente");
 
-        TokenResponse resposta = authService.loginCliente(new LoginClienteRequest("11999999999", "segredo"));
+        TokenResponse resposta = authService.loginCliente(new LoginClienteRequest("11999999999", null));
 
         assertThat(resposta.token()).isEqualTo("token-cliente");
-        verify(usuarioRepository).findByTelefoneAndPerfilIn(
-                "11999999999", java.util.List.of(Perfil.CLIENTE, Perfil.ADMIN));
     }
 
     @Test
-    void loginDeClienteRejeitaQuandoNaoEncontrado() {
-        when(usuarioRepository.findByTelefoneAndPerfilIn(any(), any())).thenReturn(Optional.empty());
+    void bloqueiaAposTresSenhasErradasNoLoginDaEquipe() {
+        Usuario admin = new Usuario(UUID.randomUUID(), "admin", null, Perfil.ADMIN, HASH);
+        when(usuarioRepository.findByNomeAndPerfilIn(eq("admin"), any())).thenReturn(Optional.of(admin));
+        when(passwordEncoder.matches("errada", HASH)).thenReturn(false);
+        LoginFuncionarioRequest errado = new LoginFuncionarioRequest("admin", "errada");
 
-        assertThatThrownBy(() -> authService.loginCliente(new LoginClienteRequest("11000000000", "x")))
-                .isInstanceOf(CredenciaisInvalidasException.class);
-        verifyNoInteractions(jwtService);
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> authService.loginFuncionario(errado))
+                    .isInstanceOf(CredenciaisInvalidasException.class);
+        }
+        assertThatThrownBy(() -> authService.loginFuncionario(errado))
+                .isInstanceOf(ContaBloqueadaException.class);
     }
 
     private Usuario funcionario(Perfil perfil, String credenciais) {

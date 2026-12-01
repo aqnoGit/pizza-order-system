@@ -50,6 +50,9 @@ public class Pedido {
     @Column(name = "finalizado_em")
     private LocalDateTime finalizadoEm;
 
+    @Column(name = "entregue_em")
+    private LocalDateTime entregueEm;
+
     @Column(name = "valor_total", nullable = false)
     private BigDecimal valorTotal;
 
@@ -71,6 +74,10 @@ public class Pedido {
         return new Pedido(UUID.randomUUID(), comandaId, OrigemPedido.PRESENCIAL, itens);
     }
 
+    public static Pedido entrega(UUID comandaId, List<ItemPedido> itens) {
+        return new Pedido(UUID.randomUUID(), comandaId, OrigemPedido.ENTREGA, itens);
+    }
+
     public void avancarPara(StatusPedido novoStatus) {
         if (!status.permiteAvancarPara(novoStatus)) {
             throw new ConflitoException(MENSAGEM_TRANSICAO_INVALIDA + status + " para " + novoStatus);
@@ -81,6 +88,9 @@ public class Pedido {
         }
         if (novoStatus == StatusPedido.PRONTO) {
             this.finalizadoEm = LocalDateTime.now();
+        }
+        if (novoStatus == StatusPedido.ENTREGUE) {
+            this.entregueEm = LocalDateTime.now();
         }
     }
 }

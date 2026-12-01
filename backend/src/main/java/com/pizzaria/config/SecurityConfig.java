@@ -62,6 +62,7 @@ public class SecurityConfig {
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requisicoes -> requisicoes
                         .requestMatchers(HttpMethod.POST, "/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/produtos").permitAll()
                         .requestMatchers("/ws/**", "/ws-stomp", "/ws-stomp/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/mesas").hasRole(Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.POST, "/mesas").hasRole(Perfil.ADMIN.name())
@@ -81,6 +82,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/pedidos/*/status")
                         .hasAnyRole(Perfil.COZINHA.name(), Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.PATCH, "/pedidos/*/entregue").hasRole(Perfil.GARCOM.name())
+                        .requestMatchers(HttpMethod.PATCH, "/entrega/pedidos/*/entregue")
+                        .hasRole(Perfil.COZINHA.name())
+                        .requestMatchers("/entregas/**").hasRole(Perfil.ADMIN.name())
+                        .requestMatchers("/entrega/**").hasRole(Perfil.CLIENTE.name())
                         .requestMatchers(HttpMethod.PATCH, "/comandas/*/fechar").hasRole(Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.POST, "/comprovantes/*/imprimir")
                         .hasAnyRole(Perfil.GARCOM.name(), Perfil.ADMIN.name())

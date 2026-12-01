@@ -20,6 +20,8 @@ public interface ComandaRepository extends JpaRepository<Comanda, UUID> {
 
     List<Comanda> findByCaixaIdAndStatus(UUID caixaId, StatusComanda status);
 
+    List<Comanda> findByClienteIdOrderByAbertaEmDesc(UUID clienteId);
+
     @Query(value = """
             SELECT COALESCE(SUM(i.preco_unitario * i.quantidade), 0)
             FROM itens_pedido i

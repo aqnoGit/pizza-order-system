@@ -74,6 +74,13 @@ public class EquipeService {
         return equipeMapper.paraResponse(usuario);
     }
 
+    @Transactional
+    public IntegranteResponse desbloquear(UUID id) {
+        Usuario usuario = buscar(id);
+        usuario.desbloquear();
+        return equipeMapper.paraResponse(usuario);
+    }
+
     private Usuario buscar(UUID id) {
         return usuarioRepository.findById(id)
                 .filter(usuario -> PERFIS_DA_EQUIPE.contains(usuario.getPerfil()))

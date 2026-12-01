@@ -37,6 +37,14 @@ public class Usuario {
     @Column(nullable = false)
     private boolean ativo;
 
+    @Column(name = "tentativas_falhas", nullable = false)
+    private int tentativasFalhas;
+
+    @Column(nullable = false)
+    private boolean bloqueado;
+
+    public static final int LIMITE_TENTATIVAS = 3;
+
     public Usuario(UUID id, String nome, String telefone, Perfil perfil, String credenciais) {
         this(id, nome, nome, telefone, perfil, credenciais);
     }
@@ -67,5 +75,26 @@ public class Usuario {
 
     public void alterarAtivo(boolean ativo) {
         this.ativo = ativo;
+    }
+
+    public boolean estaBloqueado() {
+        return bloqueado;
+    }
+
+    public void registrarFalha() {
+        tentativasFalhas++;
+        if (tentativasFalhas >= LIMITE_TENTATIVAS) {
+            bloqueado = true;
+            tentativasFalhas = 0;
+        }
+    }
+
+    public void limparFalhas() {
+        tentativasFalhas = 0;
+    }
+
+    public void desbloquear() {
+        bloqueado = false;
+        tentativasFalhas = 0;
     }
 }

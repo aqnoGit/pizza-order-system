@@ -47,4 +47,9 @@ public class EquipeController {
             @Valid @RequestBody AlterarAtivoIntegranteRequest requisicao) {
         return equipeService.alterarAtivo(id, requisicao.ativo());
     }
+
+    @PatchMapping("/{id}/desbloqueio")
+    public IntegranteResponse desbloquear(@PathVariable UUID id) {
+        return equipeService.desbloquear(id);
+    }
 }

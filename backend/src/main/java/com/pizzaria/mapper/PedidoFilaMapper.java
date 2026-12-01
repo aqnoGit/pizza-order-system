@@ -23,11 +23,16 @@ public class PedidoFilaMapper {
 
     public PedidoFilaResponse paraResponse(Pedido pedido, Integer numeroMesa, Map<UUID, String> nomesDosProdutos,
             Map<UUID, String> categoriasDosProdutos, boolean prioritario) {
+        return paraResponse(pedido, numeroMesa, nomesDosProdutos, categoriasDosProdutos, prioritario, false);
+    }
+
+    public PedidoFilaResponse paraResponse(Pedido pedido, Integer numeroMesa, Map<UUID, String> nomesDosProdutos,
+            Map<UUID, String> categoriasDosProdutos, boolean prioritario, boolean retirada) {
         return new PedidoFilaResponse(pedido.getId(), pedido.getOrigem(), numeroMesa, pedido.getRegistradoEm(),
                 pedido.getStatus(), pedido.getInicioPreparo(),
                 pedido.getItens().stream()
                         .map(item -> paraItemResponse(item, nomesDosProdutos, categoriasDosProdutos)).toList(),
-                prioritario);
+                prioritario, retirada);
     }
 
     private ItemFilaResponse paraItemResponse(ItemPedido item, Map<UUID, String> nomesDosProdutos,

@@ -1,7 +1,7 @@
+import { API } from '../../../core/config/caminhos';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../../../environments/environment';
 import { ProdutoService } from './produto.service';
 
 describe('ProdutoService', () => {
@@ -13,7 +13,7 @@ describe('ProdutoService', () => {
       .listarDisponiveis()
       .subscribe((produtos) => (recebidos = produtos));
 
-    const req = http.expectOne(`${environment.apiUrl}/produtos`);
+    const req = http.expectOne(API.produtos.base);
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 'p1' }]);
 

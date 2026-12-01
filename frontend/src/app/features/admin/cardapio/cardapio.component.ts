@@ -178,7 +178,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       min-height: 0;
       display: flex;
       flex-direction: column;
-      padding: 0 32px 24px;
+      padding: 0 32px 40px;
     }
     .busca {
       display: flex;
@@ -341,7 +341,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         white-space: nowrap;
       }
       .area {
-        padding: 0 16px 24px;
+        padding: 0 16px 40px;
       }
       .busca {
         height: 56px;

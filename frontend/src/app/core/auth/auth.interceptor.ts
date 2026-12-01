@@ -1,15 +1,15 @@
+import { API } from '../config/caminhos';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { CHAVE_TOKEN } from './auth.service';
 import { ROTA_LOGIN } from './perfil';
 
 export const authInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
   const router = inject(Router);
   const token = localStorage.getItem(CHAVE_TOKEN);
-  const deveAutenticar = !!token && requisicao.url.startsWith(environment.apiUrl);
+  const deveAutenticar = !!token && requisicao.url.startsWith(API.base) && !requisicao.headers.has('Authorization');
   const comToken = deveAutenticar
     ? requisicao.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : requisicao;

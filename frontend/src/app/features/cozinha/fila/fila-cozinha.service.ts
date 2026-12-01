@@ -1,12 +1,11 @@
+import { API, TOPICOS } from '../../../core/config/caminhos';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { IMessage } from '@stomp/stompjs';
-import { environment } from '../../../../environments/environment';
 import { CRIAR_CLIENTE_STOMP } from '../../../core/notificacoes/pedidos-prontos.service';
 import { ItemPedidoCozinha, PedidoCozinha, StatusPedidoCozinha } from './pedido-cozinha';
 
 
-export const TOPICO_FILA_PEDIDOS = '/topic/pedidos/fila';
 
 const MENSAGEM_ERRO_STATUS = 'Não foi possível atualizar o pedido. Tente novamente.';
 /** Confere a fila com o servidor de tempos em tempos, caso algum pedido tenha mudado em outra tela. */
@@ -33,6 +32,7 @@ interface PedidoFilaApi {
   inicioPreparo: string | null;
   itens: ItemFilaApi[];
   prioritario: boolean;
+  retirada: boolean;
 }
 
 /** O servidor envia datas em UTC, sem indicar o fuso; aqui elas são lidas como UTC. */
@@ -41,14 +41,14 @@ function paraMilissegundos(texto: string): number {
 }
 
 function paraItem(api: ItemFilaApi): ItemPedidoCozinha {
-  const ehPizza = api.sabores.length > 0;
+  const ehPizza = api.sabores.length > 0 || api.tamanho != null;
   const observacoes = [api.borda ? `Borda: ${api.borda}` : null, api.observacao].filter(
     (texto): texto is string => texto !== null,
   );
   return {
     tipo: ehPizza ? 'PIZZA' : 'OUTRO',
     tamanho: api.tamanho === 'GRANDE' ? 'G' : api.tamanho === 'MEDIA' ? 'M' : null,
-    sabores: ehPizza ? api.sabores : [api.nomeProduto],
+    sabores: api.sabores.length > 0 ? api.sabores : [api.nomeProduto],
     quantidade: api.quantidade,
     observacao: observacoes.length ? observacoes.join(' · ') : null,
     calzone: /calzone/i.test(api.categoria ?? ''),
@@ -65,6 +65,7 @@ function paraPedido(api: PedidoFilaApi): PedidoCozinha {
     iniciadoEm: api.inicioPreparo ? paraMilissegundos(api.inicioPreparo) : null,
     observacao: null,
     prioritario: api.prioritario,
+    retirada: api.retirada,
     itens: api.itens.map(paraItem).sort((a, b) => Number(b.tipo === 'PIZZA') - Number(a.tipo === 'PIZZA')),
   };
 }
@@ -73,7 +74,6 @@ function paraPedido(api: PedidoFilaApi): PedidoCozinha {
 export class FilaCozinhaService {
   private readonly http = inject(HttpClient);
   private readonly criarCliente = inject(CRIAR_CLIENTE_STOMP);
-  private readonly url = `${environment.apiUrl}/pedidos`;
 
   private readonly pedidos = signal<PedidoCozinha[]>([]);
   /** Pedidos aguardando a cozinha, na ordem de chegada. */
@@ -118,7 +118,7 @@ export class FilaCozinhaService {
   }
 
   private mudarStatus(pedido: PedidoCozinha, status: StatusPedidoCozinha, depois?: () => void): void {
-    this.http.patch(`${this.url}/${pedido.id}/status`, { status }).subscribe({
+    this.http.patch(API.pedidos.status(pedido.id), { status }).subscribe({
       next: () => {
         depois?.();
         this.carregar();
@@ -131,7 +131,7 @@ export class FilaCozinhaService {
   }
 
   carregar(): void {
-    this.http.get<PedidoFilaApi[]>(`${this.url}/fila`).subscribe({
+    this.http.get<PedidoFilaApi[]>(API.pedidos.fila).subscribe({
       next: (lista) => {
         this.pedidos.set(lista.map(paraPedido));
         this.carregando.set(false);
@@ -155,7 +155,7 @@ export class FilaCozinhaService {
   private conectar(): void {
     const cliente = this.criarCliente();
     cliente.onConnect = () => {
-      cliente.subscribe(TOPICO_FILA_PEDIDOS, (_mensagem: IMessage) => {
+      cliente.subscribe(TOPICOS.filaPedidos, (_mensagem: IMessage) => {
         this.novosPedidos.update((total) => total + 1);
         this.carregar();
       });

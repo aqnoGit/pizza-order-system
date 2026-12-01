@@ -1,0 +1,1 @@
+ALTER TABLE pedidos ADD COLUMN entregue_em TIMESTAMP;

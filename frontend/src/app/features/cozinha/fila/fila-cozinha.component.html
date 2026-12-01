@@ -20,7 +20,7 @@
       @for (pedido of forno(); track pedido.id; let primeiro = $first) {
         <article class="cartao-forno" [class.primeiro]="primeiro">
           <header class="cartao-topo">
-            <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
+            <span class="mesa">{{ rotuloLocal(pedido) }}</span>
           </header>
           <ul class="itens">
             @for (item of pedido.itens; track $index) {
@@ -45,7 +45,7 @@
       @if (atual(); as pedido) {
         <article class="em-preparo" [class.atrasado]="atrasado(pedido)">
           <header class="cartao-topo">
-            <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
+            <span class="mesa">{{ rotuloLocal(pedido) }}</span>
             <span class="cronometro" [class.atrasado]="atrasado(pedido)">{{ cronometro(pedido) }}</span>
           </header>
 
@@ -115,14 +115,12 @@
               <span class="ordem">{{ i + 1 }}</span>
             </div>
             <div class="etiquetas">
-              @for (item of pedido.itens; track $index) {
-                @if (item.tipo === 'PIZZA' || item.calzone) {
-                  <span class="tipo">{{ rotuloItem(item) }}</span>
-                }
+              @for (etiqueta of etiquetasFila(pedido); track etiqueta) {
+                <span class="tipo">{{ etiqueta }}</span>
               }
             </div>
             <header class="cartao-topo">
-              <span class="mesa">Mesa {{ pedido.numeroMesa }}</span>
+              <span class="mesa">{{ rotuloLocal(pedido) }}</span>
               <span class="tempo">{{ tempoDesde(pedido.registradoEm) }}</span>
             </header>
             @if (pedido.prioritario) {
@@ -173,7 +171,7 @@
                   (click)="alternarPronto(pedido.id)"
                   [attr.aria-expanded]="prontoAberto() === pedido.id"
                 >
-                  <span class="menu-mesa">Mesa {{ pedido.numeroMesa }}</span>
+                  <span class="menu-mesa">{{ rotuloLocal(pedido) }}</span>
                   <span class="menu-resumo">{{ tempoDesde(pedido.registradoEm) }}</span>
                 </button>
                 @if (prontoAberto() === pedido.id) {

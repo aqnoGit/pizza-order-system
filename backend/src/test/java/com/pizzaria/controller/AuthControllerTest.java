@@ -68,15 +68,15 @@ class AuthControllerTest {
         when(authService.loginCliente(any())).thenReturn(new TokenResponse("token-cliente"));
 
         mockMvc.perform(post("/auth/cliente").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"telefone\":\"11999999999\",\"senha\":\"segredo\"}"))
+                        .content("{\"telefone\":\"11999999999\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("token-cliente"));
     }
 
     @Test
-    void retorna400NoLoginDeClienteSemSenha() throws Exception {
+    void retorna400NoLoginDeClienteSemTelefone() throws Exception {
         mockMvc.perform(post("/auth/cliente").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"telefone\":\"11999999999\",\"senha\":\"\"}"))
+                        .content("{\"telefone\":\"\"}"))
                 .andExpect(status().isBadRequest());
     }
 }

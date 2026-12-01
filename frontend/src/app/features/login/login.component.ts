@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -5,6 +6,7 @@ import { ROTA_LOGIN, rotaInicialDoPerfil } from '../../core/auth/perfil';
 import { CredenciaisLogin, LoginFormComponent } from '../../shared/login-form/login-form.component';
 
 export const MENSAGEM_LOGIN_INVALIDO = 'Usuário ou senha inválidos.';
+const MENSAGEM_CONTA_BLOQUEADA = 'Conta bloqueada por 15 minutos após 3 tentativas erradas. Tente mais tarde.';
 export const SUBTITULO_LOGIN = 'Entre com usuário e senha para acessar o sistema';
 
 @Component({
@@ -34,10 +36,10 @@ export class LoginComponent {
         this.pararAviso();
         this.redirecionarPeloPerfil();
       },
-      error: () => {
+      error: (erro: HttpErrorResponse) => {
         this.pararAviso();
         this.enviando.set(false);
-        this.erro.set(MENSAGEM_LOGIN_INVALIDO);
+        this.erro.set(erro.status === 423 ? MENSAGEM_CONTA_BLOQUEADA : MENSAGEM_LOGIN_INVALIDO);
       },
     });
   }

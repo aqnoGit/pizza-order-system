@@ -1,7 +1,7 @@
+import { API } from '../../../core/config/caminhos';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 
 export type PerfilIntegrante = 'Administrador' | 'Garçom' | 'Cozinha';
 
@@ -58,7 +58,6 @@ function paraIntegrante(api: IntegranteApi): Integrante {
 @Injectable({ providedIn: 'root' })
 export class EquipeService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiUrl}/equipe`;
 
   readonly integrantes = signal<Integrante[]>([]);
   readonly carregando = signal(true);
@@ -69,7 +68,7 @@ export class EquipeService {
 
   carregar(): void {
     this.carregando.set(true);
-    this.http.get<IntegranteApi[]>(this.url).subscribe({
+    this.http.get<IntegranteApi[]>(API.equipe.base).subscribe({
       next: (lista) => {
         this.integrantes.set(lista.map(paraIntegrante));
         this.carregando.set(false);
@@ -81,7 +80,7 @@ export class EquipeService {
   alternarAtivo(id: string): Observable<void> {
     const atual = this.integrantes().find((i) => i.id === id);
     return this.http
-      .patch<IntegranteApi>(`${this.url}/${id}/ativo`, { ativo: !atual?.ativo })
+      .patch<IntegranteApi>(API.equipe.ativo(id), { ativo: !atual?.ativo })
       .pipe(
         tap((api) => this.substituir(paraIntegrante(api))),
         map(() => undefined),
@@ -96,8 +95,8 @@ export class EquipeService {
       perfil: PERFIL_PARA_API[dados.perfil],
     };
     const requisicao = id
-      ? this.http.put<IntegranteApi>(`${this.url}/${id}`, corpo)
-      : this.http.post<IntegranteApi>(this.url, corpo);
+      ? this.http.put<IntegranteApi>(API.equipe.integrante(id), corpo)
+      : this.http.post<IntegranteApi>(API.equipe.base, corpo);
     return requisicao.pipe(
       tap((api) => {
         const integrante = paraIntegrante(api);

@@ -9,6 +9,10 @@ export const routes: Routes = [
   { path: 'garcom/login', redirectTo: 'login' },
   { path: 'cozinha/login', redirectTo: 'login' },
   {
+    path: 'entrega',
+    loadChildren: () => import('./features/entrega/entrega.routes').then((m) => m.entregaRoutes),
+  },
+  {
     path: 'mockup-iphone',
     loadComponent: () => import('./features/mockup/mockup-iphone.component').then((m) => m.MockupIphoneComponent),
   },

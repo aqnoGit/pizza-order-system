@@ -1,7 +1,7 @@
+import { API } from '../../../core/config/caminhos';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 
 export type CategoriaProduto =
   | 'Pizza salgada'
@@ -96,7 +96,6 @@ function paraRequisicao(dados: DadosProduto): ProdutoRequisicao {
 @Injectable({ providedIn: 'root' })
 export class CardapioService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiUrl}/produtos`;
 
   readonly produtos = signal<Produto[]>([]);
   readonly carregando = signal(true);
@@ -107,7 +106,7 @@ export class CardapioService {
 
   carregar(): void {
     this.carregando.set(true);
-    this.http.get<ProdutoApi[]>(this.url).subscribe({
+    this.http.get<ProdutoApi[]>(API.produtos.base).subscribe({
       next: (lista) => {
         this.produtos.set(lista.map(paraProduto));
         this.carregando.set(false);
@@ -119,7 +118,7 @@ export class CardapioService {
   alternarDisponivel(id: string): Observable<void> {
     const atual = this.produtos().find((p) => p.id === id);
     const disponivel = !atual?.disponivel;
-    return this.http.patch<ProdutoApi>(`${this.url}/${id}/disponibilidade`, { disponivel }).pipe(
+    return this.http.patch<ProdutoApi>(API.produtos.disponibilidade(id), { disponivel }).pipe(
       tap((api) => this.substituir(paraProduto(api))),
       map(() => undefined),
     );
@@ -128,8 +127,8 @@ export class CardapioService {
   salvar(id: string | null, dados: DadosProduto): Observable<void> {
     const corpo = paraRequisicao(dados);
     const requisicao = id
-      ? this.http.put<ProdutoApi>(`${this.url}/${id}`, corpo)
-      : this.http.post<ProdutoApi>(this.url, corpo);
+      ? this.http.put<ProdutoApi>(API.produtos.produto(id), corpo)
+      : this.http.post<ProdutoApi>(API.produtos.base, corpo);
     return requisicao.pipe(
       tap((api) => {
         const produto = paraProduto(api);

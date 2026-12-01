@@ -30,10 +30,10 @@ public class Comanda {
     @Id
     private UUID id;
 
-    @Column(name = "mesa_id", nullable = false)
+    @Column(name = "mesa_id")
     private UUID mesaId;
 
-    @Column(name = "garcom_id", nullable = false)
+    @Column(name = "garcom_id")
     private UUID garcomId;
 
     @Enumerated(EnumType.STRING)
@@ -59,6 +59,15 @@ public class Comanda {
     @Column(name = "caixa_id")
     private UUID caixaId;
 
+    @Column(name = "cliente_id")
+    private UUID clienteId;
+
+    @Column(length = 500)
+    private String endereco;
+
+    @Column(name = "taxa_entrega", nullable = false)
+    private BigDecimal taxaEntrega = BigDecimal.ZERO;
+
     public Comanda(UUID id, UUID mesaId, UUID garcomId, StatusComanda status, LocalDateTime abertaEm,
             LocalDateTime fechadaEm, BigDecimal valorTotal, String observacao) {
         this.id = id;
@@ -74,6 +83,21 @@ public class Comanda {
     public static Comanda abrir(UUID mesaId, UUID garcomId) {
         return new Comanda(UUID.randomUUID(), mesaId, garcomId, StatusComanda.ABERTA, LocalDateTime.now(), null,
                 BigDecimal.ZERO, null);
+    }
+
+    public static Comanda entrega(UUID clienteId, String endereco, BigDecimal taxaEntrega,
+            FormaPagamento formaPagamento, String observacao) {
+        Comanda comanda = new Comanda(UUID.randomUUID(), null, null, StatusComanda.ABERTA, LocalDateTime.now(), null,
+                BigDecimal.ZERO, observacao);
+        comanda.clienteId = clienteId;
+        comanda.endereco = endereco;
+        comanda.taxaEntrega = taxaEntrega;
+        comanda.formaPagamento = formaPagamento;
+        return comanda;
+    }
+
+    public boolean ehEntrega() {
+        return clienteId != null;
     }
 
     public boolean estaFechada() {

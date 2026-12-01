@@ -1,9 +1,9 @@
+import { API } from '../../core/config/caminhos';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { environment } from '../../../environments/environment';
 import { CHAVE_TOKEN } from '../../core/auth/auth.service';
 import { LoginComponent, MENSAGEM_LOGIN_INVALIDO } from './login.component';
 
@@ -50,7 +50,7 @@ describe('LoginComponent', () => {
 
     enviar();
 
-    http.expectNone(`${environment.apiUrl}/auth/funcionario`);
+    http.expectNone(API.auth.funcionario);
   });
 
   function tokenDoPerfil(perfil: string): string {
@@ -60,14 +60,14 @@ describe('LoginComponent', () => {
   function logarComo(perfil: string): void {
     preencher('joao', '123');
     enviar();
-    http.expectOne(`${environment.apiUrl}/auth/funcionario`).flush({ token: tokenDoPerfil(perfil) });
+    http.expectOne(API.auth.funcionario).flush({ token: tokenDoPerfil(perfil) });
   }
 
   it('salva o token e envia a API as credenciais', () => {
     preencher('joao', '123');
     enviar();
 
-    const req = http.expectOne(`${environment.apiUrl}/auth/funcionario`);
+    const req = http.expectOne(API.auth.funcionario);
     expect(req.request.body).toEqual({ usuario: 'joao', senha: '123' });
     req.flush({ token: tokenDoPerfil('GARCOM') });
 
@@ -99,7 +99,7 @@ describe('LoginComponent', () => {
     enviar();
 
     http
-      .expectOne(`${environment.apiUrl}/auth/funcionario`)
+      .expectOne(API.auth.funcionario)
       .flush({}, { status: 401, statusText: 'Unauthorized' });
     fixture.detectChanges();
 

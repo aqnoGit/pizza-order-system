@@ -46,12 +46,14 @@ public class FilaPedidosService {
         Map<UUID, String> nomesDosProdutos = nomesDosProdutos(pedidos);
         Set<UUID> comandasPrioritarias = comandasComPreparoAberto(
                 pedidos.stream().map(Pedido::getComandaId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Set<UUID> comandasDeRetirada = comandasDeRetirada(pedidos);
         // Pedidos de comanda com preparo em andamento vêm primeiro; dentro de cada grupo, a ordem de chegada.
         return pedidos.stream()
                 .sorted(Comparator.comparing(pedido -> !ehPrioritario(pedido, comandasPrioritarias)))
                 .map(pedido -> pedidoFilaMapper.paraResponse(pedido,
                         numerosDasMesasPorComanda.get(pedido.getComandaId()), nomesDosProdutos,
-                        categoriasDosProdutos(pedidos), ehPrioritario(pedido, comandasPrioritarias)))
+                        categoriasDosProdutos(pedidos), ehPrioritario(pedido, comandasPrioritarias),
+                        ehRetirada(pedido, comandasDeRetirada)))
                 .toList();
     }
 
@@ -63,7 +65,23 @@ public class FilaPedidosService {
                 ? Set.of() : comandasComPreparoAberto(Set.of(pedido.getComandaId()));
         boolean prioritario = ehPrioritario(pedido, comandasPrioritarias);
         return pedidoFilaMapper.paraResponse(pedido, numeroDaMesa, nomesDosProdutos(pedidos),
-                categoriasDosProdutos(pedidos), prioritario);
+                categoriasDosProdutos(pedidos), prioritario, ehRetirada(pedido, comandasDeRetirada(pedidos)));
+    }
+
+    private static boolean ehRetirada(Pedido pedido, Set<UUID> comandasDeRetirada) {
+        return pedido.getComandaId() != null && comandasDeRetirada.contains(pedido.getComandaId());
+    }
+
+    private Set<UUID> comandasDeRetirada(List<Pedido> pedidos) {
+        Set<UUID> comandaIds = pedidos.stream().map(Pedido::getComandaId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (comandaIds.isEmpty()) {
+            return Set.of();
+        }
+        return comandaRepository.findAllById(comandaIds).stream()
+                .filter(comanda -> comanda.ehEntrega() && comanda.getEndereco() == null)
+                .map(Comanda::getId)
+                .collect(Collectors.toSet());
     }
 
     private Map<UUID, String> categoriasDosProdutos(List<Pedido> pedidos) {
@@ -116,7 +134,8 @@ public class FilaPedidosService {
                 .collect(Collectors.toSet());
         List<Comanda> comandas = comandaRepository.findAllById(comandaIds);
         Map<UUID, Integer> numerosPorMesa = mesaRepository
-                .findAllById(comandas.stream().map(Comanda::getMesaId).collect(Collectors.toSet())).stream()
+                .findAllById(comandas.stream().map(Comanda::getMesaId).filter(Objects::nonNull)
+                        .collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Mesa::getId, Mesa::getNumero));
         return comandas.stream().filter(comanda -> numerosPorMesa.containsKey(comanda.getMesaId()))
                 .collect(Collectors.toMap(Comanda::getId, comanda -> numerosPorMesa.get(comanda.getMesaId())));

@@ -1,0 +1,547 @@
+import { ROTAS } from '../../core/config/caminhos';
+import { API } from '../../core/config/caminhos';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, catchError, map, tap, throwError } from 'rxjs';
+import {
+  BordaEntrega,
+  ClienteEntrega,
+  EnderecoEntrega,
+  FormaPagamentoEntrega,
+  ItemPedidoEntrega,
+  LinhaCardapio,
+  PedidoEntrega,
+  ProdutoApi,
+  TAXA_ENTREGA,
+  TamanhoEntrega,
+  TipoCalzoneEntrega,
+  TipoPizzaEntrega,
+  bordasDoCardapio,
+  tipoDoCalzone,
+  linhasDoCardapio,
+} from './dados';
+
+const CHAVE_CLIENTE = 'entrega.cliente';
+const CHAVE_TOKEN = 'entrega.token';
+const CHAVE_CARRINHO = 'entrega.carrinho';
+const CHAVE_PIZZAS = 'entrega.pizzas';
+const CHAVE_CALZONES = 'entrega.calzones';
+
+interface TokenResposta {
+  token: string;
+}
+
+export interface PizzaMontada {
+  id: string;
+  tamanho: TamanhoEntrega;
+  saboresIds: string[];
+  nomesSabores: string[];
+  bordaId: string | null;
+  observacao: string | null;
+  quantidade: number;
+}
+
+export interface CalzoneMontado {
+  id: string;
+  produtoId: string;
+  observacao: string | null;
+  quantidade: number;
+}
+
+export interface ItemCarrinho {
+  chave: string;
+  produtoId: string;
+  tamanho: TamanhoEntrega | null;
+  bordaId: string | null;
+  saboresIds: string[] | null;
+  observacao: string | null;
+  nome: string;
+  rotulo: string;
+  preco: number;
+  quantidade: number;
+}
+
+export function chaveItem(produtoId: string, tamanho: TamanhoEntrega | null, bordaId: string | null): string {
+  return `${produtoId}|${tamanho ?? ''}|${bordaId ?? ''}`;
+}
+
+function partirChave(chave: string): { produtoId: string; tamanho: TamanhoEntrega | null; bordaId: string | null } {
+  const [produtoId, tamanho, bordaId] = chave.split('|');
+  return {
+    produtoId,
+    tamanho: tamanho ? (tamanho as TamanhoEntrega) : null,
+    bordaId: bordaId ? bordaId : null,
+  };
+}
+
+function ler<T>(chave: string, padrao: T): T {
+  try {
+    const valor = localStorage.getItem(chave);
+    return valor ? (JSON.parse(valor) as T) : padrao;
+  } catch {
+    return padrao;
+  }
+}
+
+function gravar(chave: string, valor: unknown): void {
+  try {
+    localStorage.setItem(chave, JSON.stringify(valor));
+  } catch {
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class EntregaService {
+  private readonly http = inject(HttpClient);
+
+  readonly taxa = TAXA_ENTREGA;
+  readonly cliente = signal<ClienteEntrega | null>(ler<ClienteEntrega | null>(CHAVE_CLIENTE, null));
+  readonly linhas = signal<LinhaCardapio[]>([]);
+  readonly bordas = signal<BordaEntrega[]>([]);
+  readonly carregandoCardapio = signal(false);
+  readonly erroCardapio = signal(false);
+  private readonly carrinhoSinal = signal<Record<string, number>>(ler<Record<string, number>>(CHAVE_CARRINHO, {}));
+  readonly pizzasSinal = signal<PizzaMontada[]>(ler<PizzaMontada[]>(CHAVE_PIZZAS, []));
+  readonly calzonesSinal = signal<CalzoneMontado[]>(ler<CalzoneMontado[]>(CHAVE_CALZONES, []));
+
+  readonly itens = computed<ItemCarrinho[]>(() => {
+    const carrinho = this.carrinhoSinal();
+    const linhas = this.linhas();
+    const bordas = this.bordas();
+    const itens: ItemCarrinho[] = [];
+    for (const [chave, quantidade] of Object.entries(carrinho)) {
+      if (quantidade <= 0) {
+        continue;
+      }
+      const { produtoId, tamanho, bordaId } = partirChave(chave);
+      const base = linhas.find((linha) => linha.produtoId === produtoId && linha.tamanho === tamanho);
+      const borda = bordaId ? bordas.find((item) => item.id === bordaId) : undefined;
+      if (!base || (bordaId && !borda)) {
+        continue;
+      }
+      itens.push({
+        chave,
+        produtoId,
+        tamanho,
+        bordaId: borda ? borda.id : null,
+        saboresIds: null,
+        observacao: null,
+        nome: base.nome,
+        rotulo: [base.rotulo, borda ? `Borda ${borda.nome}` : ''].filter((texto) => texto !== '').join(' · '),
+        preco: base.preco + (borda?.preco ?? 0),
+        quantidade,
+      });
+    }
+    for (const calzone of this.calzonesSinal()) {
+      const base = linhas.find((linha) => linha.grupo === 'Calzone' && linha.produtoId === calzone.produtoId);
+      if (!base) {
+        continue;
+      }
+      itens.push({
+        chave: `calzone:${calzone.id}`,
+        produtoId: calzone.produtoId,
+        tamanho: null,
+        bordaId: null,
+        saboresIds: null,
+        observacao: calzone.observacao,
+        nome: base.nome,
+        rotulo: '',
+        preco: base.preco,
+        quantidade: calzone.quantidade,
+      });
+    }
+    for (const pizza of this.pizzasSinal()) {
+      itens.push({
+        chave: `pizza:${pizza.id}`,
+        produtoId: pizza.saboresIds[0],
+        tamanho: pizza.tamanho,
+        bordaId: pizza.bordaId,
+        saboresIds: pizza.saboresIds,
+        observacao: pizza.observacao,
+        nome: pizza.nomesSabores.join(' + '),
+        rotulo: this.rotuloPizza(pizza),
+        preco: this.precoPizza(pizza.tamanho, pizza.saboresIds, pizza.bordaId),
+        quantidade: pizza.quantidade,
+      });
+    }
+    return itens;
+  });
+  readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
+  readonly subtotal = computed(() => this.itens().reduce((soma, item) => soma + item.preco * item.quantidade, 0));
+  readonly tempoEntregaMin = 45;
+  readonly tempoRetiradaMin = 30;
+
+  readonly retirada = signal(false);
+  readonly taxaAtual = computed(() => (this.retirada() ? 0 : this.taxa));
+  readonly total = computed(() => this.subtotal() + (this.itens().length > 0 ? this.taxaAtual() : 0));
+
+  calzonesDoTipo(tipo: TipoCalzoneEntrega): LinhaCardapio[] {
+    return this.linhas().filter((linha) => linha.grupo === 'Calzone' && tipoDoCalzone(linha.nome) === tipo);
+  }
+
+  adicionarCalzone(produtoId: string, observacao: string | null): void {
+    const calzone: CalzoneMontado = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      produtoId,
+      observacao,
+      quantidade: 1,
+    };
+    this.calzonesSinal.update((lista) => {
+      const proxima = [...lista, calzone];
+      gravar(CHAVE_CALZONES, proxima);
+      return proxima;
+    });
+  }
+
+  saboresDoTipo(tipo: TipoPizzaEntrega, tamanho: TamanhoEntrega): LinhaCardapio[] {
+    return this.linhas().filter((linha) => linha.tipoPizza === tipo && linha.tamanho === tamanho);
+  }
+
+  precoPizza(tamanho: TamanhoEntrega, saboresIds: string[], bordaId: string | null): number {
+    const precos = saboresIds.map(
+      (id) => this.linhas().find((linha) => linha.produtoId === id && linha.tamanho === tamanho)?.preco ?? 0,
+    );
+    const maiorSabor = precos.length > 0 ? Math.max(...precos) : 0;
+    const borda = bordaId ? this.bordas().find((item) => item.id === bordaId) : undefined;
+    return maiorSabor + (borda?.preco ?? 0);
+  }
+
+  rotuloPizza(pizza: PizzaMontada): string {
+    const borda = pizza.bordaId ? this.bordas().find((item) => item.id === pizza.bordaId) : undefined;
+    return borda ? `Borda ${borda.nome}` : '';
+  }
+
+  quantidade(chave: string): number {
+    return this.carrinhoSinal()[chave] ?? 0;
+  }
+
+  adicionar(chave: string): void {
+    this.alterarCarrinho(chave, 1);
+  }
+
+  remover(chave: string): void {
+    this.alterarCarrinho(chave, -1);
+  }
+
+  adicionarPizza(montagem: Omit<PizzaMontada, 'id' | 'nomesSabores' | 'quantidade'>): void {
+    const nomes = montagem.saboresIds.map(
+      (id) => this.linhas().find((linha) => linha.produtoId === id && linha.tamanho === montagem.tamanho)?.nome ?? '',
+    );
+    const pizza: PizzaMontada = {
+      ...montagem,
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      nomesSabores: nomes,
+      quantidade: 1,
+    };
+    this.pizzasSinal.update((lista) => {
+      const proxima = [...lista, pizza];
+      gravar(CHAVE_PIZZAS, proxima);
+      return proxima;
+    });
+  }
+
+  pizzaPorId(id: string): PizzaMontada | undefined {
+    return this.pizzasSinal().find((pizza) => pizza.id === id);
+  }
+
+  calzonePorId(id: string): CalzoneMontado | undefined {
+    return this.calzonesSinal().find((calzone) => calzone.id === id);
+  }
+
+  atualizarPizza(id: string, montagem: Omit<PizzaMontada, 'id' | 'nomesSabores' | 'quantidade'>): void {
+    const nomes = montagem.saboresIds.map(
+      (sabor) => this.linhas().find((linha) => linha.produtoId === sabor && linha.tamanho === montagem.tamanho)?.nome ?? '',
+    );
+    this.pizzasSinal.update((lista) => {
+      const proxima = lista.map((pizza) => (pizza.id === id ? { ...pizza, ...montagem, nomesSabores: nomes } : pizza));
+      gravar(CHAVE_PIZZAS, proxima);
+      return proxima;
+    });
+  }
+
+  atualizarCalzone(id: string, produtoId: string, observacao: string | null): void {
+    this.calzonesSinal.update((lista) => {
+      const proxima = lista.map((calzone) => (calzone.id === id ? { ...calzone, produtoId, observacao } : calzone));
+      gravar(CHAVE_CALZONES, proxima);
+      return proxima;
+    });
+  }
+
+  rotaDeEdicao(chave: string): string | null {
+    const [tipo, id] = chave.split(':');
+    if (tipo === 'pizza') {
+      const pizza = this.pizzaPorId(id);
+      const sabor = pizza && this.linhas().find((linha) => linha.produtoId === pizza.saboresIds[0]);
+      return pizza ? `${ROTAS.entrega.pizza(sabor?.tipoPizza ?? 'salgada')}?editar=${id}` : null;
+    }
+    if (tipo === 'calzone') {
+      const calzone = this.calzonePorId(id);
+      const base = calzone && this.linhas().find((linha) => linha.produtoId === calzone.produtoId);
+      return calzone ? `${ROTAS.entrega.calzone(base ? tipoDoCalzone(base.nome) : 'salgado')}?editar=${id}` : null;
+    }
+    return null;
+  }
+
+  private preencherNomesDasPizzas(): void {
+    this.pizzasSinal.update((lista) => {
+      const proxima = lista.map((pizza) => ({
+        ...pizza,
+        nomesSabores: pizza.saboresIds.map(
+          (id) => this.linhas().find((linha) => linha.produtoId === id && linha.tamanho === pizza.tamanho)?.nome ?? '',
+        ),
+      }));
+      gravar(CHAVE_PIZZAS, proxima);
+      return proxima;
+    });
+  }
+
+  repetirPedido(itens: ItemPedidoEntrega[]): void {
+    if (this.linhas().length === 0) {
+      this.carregarCardapio();
+    }
+    for (const item of itens) {
+      for (let vez = 0; vez < item.quantidade; vez++) {
+        if (item.tamanho && item.saboresIds?.length) {
+          this.adicionarPizza({
+            tamanho: item.tamanho,
+            saboresIds: item.saboresIds,
+            bordaId: item.bordaId ?? null,
+            observacao: item.observacao ?? null,
+          });
+        } else if (item.produtoId && /calzone/i.test(item.categoria ?? '')) {
+          this.adicionarCalzone(item.produtoId, item.observacao ?? null);
+        } else if (item.produtoId) {
+          this.adicionar(chaveItem(item.produtoId, null, null));
+        }
+      }
+    }
+  }
+
+  removerItem(chave: string): void {
+    const [tipo, id] = chave.split(':');
+    if (tipo === 'pizza' && id) {
+      this.pizzasSinal.update((lista) => {
+        const proxima = lista.filter((pizza) => pizza.id !== id);
+        gravar(CHAVE_PIZZAS, proxima);
+        return proxima;
+      });
+      return;
+    }
+    if (tipo === 'calzone' && id) {
+      this.calzonesSinal.update((lista) => {
+        const proxima = lista.filter((calzone) => calzone.id !== id);
+        gravar(CHAVE_CALZONES, proxima);
+        return proxima;
+      });
+      return;
+    }
+    this.carrinhoSinal.update((atual) => {
+      const proximo = { ...atual };
+      delete proximo[chave];
+      gravar(CHAVE_CARRINHO, proximo);
+      return proximo;
+    });
+  }
+
+  alterarQuantidadePizza(id: string, delta: number): void {
+    this.pizzasSinal.update((lista) => {
+      const proxima = lista
+        .map((pizza) => (pizza.id === id ? { ...pizza, quantidade: pizza.quantidade + delta } : pizza))
+        .filter((pizza) => pizza.quantidade > 0);
+      gravar(CHAVE_PIZZAS, proxima);
+      return proxima;
+    });
+  }
+
+  escolherBorda(bordaId: string | null): void {
+    this.bordaSelecionada.set(bordaId);
+  }
+
+  readonly bordaSelecionada = signal<string | null>(null);
+
+  carregarCardapio(): void {
+    this.carregandoCardapio.set(true);
+    this.erroCardapio.set(false);
+    this.http.get<ProdutoApi[]>(API.produtos.base).subscribe({
+      next: (produtos) => {
+        this.linhas.set(linhasDoCardapio(produtos));
+        this.bordas.set(bordasDoCardapio(produtos));
+        this.preencherNomesDasPizzas();
+        this.carregandoCardapio.set(false);
+        this.descartarItensIndisponiveis();
+      },
+      error: () => {
+        this.erroCardapio.set(true);
+        this.carregandoCardapio.set(false);
+      },
+    });
+  }
+
+  /** Entra com o telefone da conta do cliente e abre a sessão. */
+  entrar(telefone: string): Observable<void> {
+    return this.http.post<TokenResposta>(API.auth.clienteEntrar, { telefone: digitos(telefone) }).pipe(
+      tap((resposta) => this.guardarSessao(resposta.token, { nome: nomeDoToken(resposta.token) ?? 'Cliente', telefone: digitos(telefone) })),
+      map(() => undefined),
+    );
+  }
+
+  cadastrar(nome: string, telefone: string): Observable<void> {
+    return this.http
+      .post<TokenResposta>(API.auth.clienteCadastrar, { nome: nome.trim(), telefone: digitos(telefone) })
+      .pipe(
+        tap((resposta) => this.guardarSessao(resposta.token, { nome: nome.trim(), telefone: digitos(telefone) })),
+        map(() => undefined),
+      );
+  }
+
+  sair(): void {
+    this.cliente.set(null);
+    try {
+      localStorage.removeItem(CHAVE_CLIENTE);
+      localStorage.removeItem(CHAVE_TOKEN);
+    } catch {
+    }
+  }
+
+  criarPedido(endereco: EnderecoEntrega | null, pagamento: FormaPagamentoEntrega, observacao: string): Observable<PedidoEntrega> {
+    const corpo = {
+      itens: this.itens().map((item) => {
+        if (item.saboresIds) {
+          return {
+            produtoId: item.produtoId,
+            quantidade: item.quantidade,
+            tamanho: item.tamanho,
+            sabores: item.saboresIds,
+            bordaId: item.bordaId,
+            observacao: item.observacao,
+          };
+        }
+        return {
+          produtoId: item.produtoId,
+          quantidade: item.quantidade,
+          tamanho: item.tamanho,
+          sabores: item.tamanho ? [item.produtoId] : null,
+          bordaId: item.bordaId,
+          observacao: item.observacao,
+        };
+      }),
+      endereco: endereco
+        ? {
+            rua: endereco.rua.trim(),
+            numero: endereco.numero.trim(),
+            bairro: endereco.bairro.trim(),
+            complemento: endereco.complemento.trim() || null,
+          }
+        : null,
+      retirada: endereco === null,
+      pagamento,
+      observacao: observacao.trim() || null,
+    };
+    return this.http
+      .post<PedidoEntrega>(API.entrega.pedidos, corpo, { headers: this.cabecalhos() })
+      .pipe(
+        tap(() => this.limparCarrinho()),
+        catchError((erro: HttpErrorResponse) => this.tratarErro(erro)),
+      );
+  }
+
+  listarPedidos(): Observable<PedidoEntrega[]> {
+    return this.http
+      .get<PedidoEntrega[]>(API.entrega.pedidos, { headers: this.cabecalhos() })
+      .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)));
+  }
+
+  buscarPedido(id: string): Observable<PedidoEntrega> {
+    return this.http
+      .get<PedidoEntrega>(API.entrega.pedido(id), { headers: this.cabecalhos() })
+      .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)));
+  }
+
+  private tratarErro(erro: HttpErrorResponse): Observable<never> {
+    if (erro.status === 401) {
+      this.sair();
+    }
+    return throwError(() => erro);
+  }
+
+  private guardarSessao(token: string, cliente: ClienteEntrega): void {
+    try {
+      localStorage.setItem(CHAVE_TOKEN, token);
+    } catch {
+    }
+    this.cliente.set(cliente);
+    gravar(CHAVE_CLIENTE, cliente);
+  }
+
+  private cabecalhos(): HttpHeaders {
+    const token = lerToken();
+    return new HttpHeaders(token ? { Authorization: `Bearer ${token}` } : {});
+  }
+
+  private descartarItensIndisponiveis(): void {
+    const validos = new Set(this.itens().map((item) => item.chave));
+    this.carrinhoSinal.update((atual) => {
+      const limpo = Object.fromEntries(Object.entries(atual).filter(([chave]) => validos.has(chave)));
+      gravar(CHAVE_CARRINHO, limpo);
+      return limpo;
+    });
+    this.pizzasSinal.update((lista) => {
+      const saboresValidos = new Set(this.linhas().map((linha) => `${linha.produtoId}|${linha.tamanho}`));
+      const limpa = lista.filter((pizza) =>
+        pizza.saboresIds.every((id) => saboresValidos.has(`${id}|${pizza.tamanho}`)),
+      );
+      gravar(CHAVE_PIZZAS, limpa);
+      return limpa;
+    });
+  }
+
+  private limparCarrinho(): void {
+    this.carrinhoSinal.set({});
+    this.pizzasSinal.set([]);
+    this.calzonesSinal.set([]);
+    gravar(CHAVE_CALZONES, []);
+    gravar(CHAVE_CARRINHO, {});
+    gravar(CHAVE_PIZZAS, []);
+  }
+
+  private alterarCarrinho(chave: string, delta: number): void {
+    this.carrinhoSinal.update((atual) => {
+      const nova = Math.max((atual[chave] ?? 0) + delta, 0);
+      const proximo: Record<string, number> = { ...atual, [chave]: nova };
+      if (nova === 0) {
+        delete proximo[chave];
+      }
+      gravar(CHAVE_CARRINHO, proximo);
+      return proximo;
+    });
+  }
+}
+
+function lerToken(): string | null {
+  try {
+    const valor = localStorage.getItem(CHAVE_TOKEN);
+    if (!valor) {
+      return null;
+    }
+    return valor.startsWith('"') ? (JSON.parse(valor) as string) : valor;
+  } catch {
+    return null;
+  }
+}
+
+function nomeDoToken(token: string): string | null {
+  try {
+    const parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(
+      [...atob(parte)].map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
+    );
+    const nome = (JSON.parse(json) as { nome?: unknown }).nome;
+    return typeof nome === 'string' && nome.trim() ? nome.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function digitos(valor: string): string {
+  return valor.replace(/\D/g, '');
+}

@@ -1,3 +1,4 @@
+import { ROTAS } from '../../../core/config/caminhos';
 import {
   afterEveryRender,
   ChangeDetectionStrategy,
@@ -94,7 +95,7 @@ export class FilaCozinhaComponent {
   protected readonly cozinhaAberta = this.servico.cozinhaAberta;
   protected readonly modalAberto = signal(false);
   /** Dentro do admin a barra de cima já aparece; fora dele a cozinha mostra o próprio cabeçalho. */
-  protected readonly ehAdmin = this.router.url.startsWith('/admin');
+  protected readonly ehAdmin = this.router.url.startsWith(ROTAS.admin);
 
   constructor() {
     afterEveryRender(() => this.ajustarEscala());
@@ -194,7 +195,7 @@ export class FilaCozinhaComponent {
 
   protected sair(): void {
     this.auth.sair();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl(ROTAS.login);
   }
 
   protected tempoDesde(momento: number): string {
@@ -212,6 +213,13 @@ export class FilaCozinhaComponent {
 
   protected atrasado(pedido: PedidoCozinha): boolean {
     return this.decorridoPreparo(pedido) > LIMITE_PREPARO_MS;
+  }
+
+  protected rotuloLocal(pedido: PedidoCozinha): string {
+    if (pedido.numeroMesa) {
+      return 'Mesa ' + pedido.numeroMesa;
+    }
+    return pedido.retirada ? 'Retirada' : 'Entrega';
   }
 
   /** Sabores do cartão em preparo: "com" vira "c/" e a capitalização original é mantida. */
@@ -237,6 +245,17 @@ export class FilaCozinhaComponent {
       return `${item.quantidade}× ${item.sabores[0]}`;
     }
     return `${item.quantidade}x ${item.tamanho ?? 'Pizza'}`;
+  }
+
+  protected etiquetasFila(pedido: PedidoCozinha): string[] {
+    const contagem = new Map<string, number>();
+    for (const item of pedido.itens) {
+      const rotulo = item.calzone ? 'Calzone' : item.tipo === 'PIZZA' ? (item.tamanho ?? 'Pizza') : null;
+      if (rotulo) {
+        contagem.set(rotulo, (contagem.get(rotulo) ?? 0) + item.quantidade);
+      }
+    }
+    return [...contagem].map(([rotulo, quantidade]) => `${quantidade}x ${rotulo}`);
   }
 
   /** Pedido com mais de uma pizza: soma as unidades de cada tamanho (ex.: "2× Pizza G · 1× Pizza M"). */

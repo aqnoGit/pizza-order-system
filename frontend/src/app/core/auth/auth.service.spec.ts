@@ -1,7 +1,7 @@
+import { API } from '../config/caminhos';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../../environments/environment';
 import { AuthService, CHAVE_TOKEN } from './auth.service';
 
 describe('AuthService', () => {
@@ -22,7 +22,7 @@ describe('AuthService', () => {
   it('envia as credenciais e guarda o token no localStorage', () => {
     service.loginFuncionario({ usuario: 'joao', senha: '123' }).subscribe();
 
-    const req = http.expectOne(`${environment.apiUrl}/auth/funcionario`);
+    const req = http.expectOne(API.auth.funcionario);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ usuario: 'joao', senha: '123' });
     req.flush({ token: 'jwt-abc' });
@@ -48,7 +48,7 @@ describe('AuthService', () => {
     service.loginFuncionario({ usuario: 'joao', senha: 'x' }).subscribe({ error: () => undefined });
 
     http
-      .expectOne(`${environment.apiUrl}/auth/funcionario`)
+      .expectOne(API.auth.funcionario)
       .flush({}, { status: 401, statusText: 'Unauthorized' });
 
     expect(localStorage.getItem(CHAVE_TOKEN)).toBeNull();

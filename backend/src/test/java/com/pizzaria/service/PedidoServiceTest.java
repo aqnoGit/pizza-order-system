@@ -206,7 +206,7 @@ class PedidoServiceTest {
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(chamada -> chamada.getArgument(0));
 
         PedidoFilaResponse filaEsperada = new PedidoFilaResponse(UUID.randomUUID(), OrigemPedido.PRESENCIAL, 5,
-                LocalDateTime.now(), StatusPedido.REGISTRADO, null, List.of(), false);
+                LocalDateTime.now(), StatusPedido.REGISTRADO, null, List.of(), false, false);
         when(filaPedidosService.paraFila(any(Pedido.class))).thenReturn(filaEsperada);
 
         pedidoService.criarPresencial(comanda.getId(), requisicao(produto.getId(), 1));

@@ -19,6 +19,11 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.UNAUTHORIZED, excecao.getMessage(), List.of());
     }
 
+    @ExceptionHandler(ContaBloqueadaException.class)
+    public ResponseEntity<ErroResponse> tratarContaBloqueada(ContaBloqueadaException excecao) {
+        return resposta(HttpStatus.LOCKED, excecao.getMessage(), List.of());
+    }
+
     @ExceptionHandler(RecursoNaoEncontradoException.class)
     public ResponseEntity<ErroResponse> tratarNaoEncontrado(RecursoNaoEncontradoException excecao) {
         return resposta(HttpStatus.NOT_FOUND, excecao.getMessage(), List.of());

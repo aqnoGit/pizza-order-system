@@ -1,3 +1,4 @@
+import { ROTAS } from '../../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -49,7 +50,7 @@ export class MapaMesasComponent {
 
   /** Ferramentas de administração só valem dentro da área do admin (/admin/garcom). */
   protected readonly ehAdmin =
-    inject(AuthService).perfilAtual() === 'ADMIN' && this.router.url.startsWith('/admin');
+    inject(AuthService).perfilAtual() === 'ADMIN' && this.router.url.startsWith(ROTAS.admin);
 
   protected readonly estado = toSignal(
     this.atualizar.pipe(
@@ -87,7 +88,7 @@ export class MapaMesasComponent {
 
   protected sair(): void {
     this.auth.sair();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl(ROTAS.login);
   }
 
   protected adicionarMesa(): void {
@@ -172,7 +173,7 @@ export class MapaMesasComponent {
   }
 
   private irParaComanda(mesa: Mesa): void {
-    const base = this.router.url.startsWith('/admin') ? '/admin/garcom' : '/garcom';
+    const base = this.router.url.startsWith(ROTAS.admin) ? ROTAS.admin + '/garcom' : '/garcom';
     this.router.navigate([base, 'mesas', mesa.id, 'comanda']);
   }
 }

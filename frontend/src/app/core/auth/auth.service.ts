@@ -1,7 +1,7 @@
+import { API } from '../config/caminhos';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { Perfil } from './perfil';
 
 export interface LoginFuncionarioRequest {
@@ -21,7 +21,7 @@ export class AuthService {
 
   loginFuncionario(requisicao: LoginFuncionarioRequest): Observable<TokenResponse> {
     return this.http
-      .post<TokenResponse>(`${environment.apiUrl}/auth/funcionario`, requisicao)
+      .post<TokenResponse>(API.auth.funcionario, requisicao)
       .pipe(tap((resposta) => localStorage.setItem(CHAVE_TOKEN, resposta.token)));
   }
 

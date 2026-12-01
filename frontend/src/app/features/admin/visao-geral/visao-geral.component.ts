@@ -1,9 +1,9 @@
+import { API } from '../../../core/config/caminhos';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
-import { environment } from '../../../../environments/environment';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
 import { PaginacaoComponent } from '../../../shared/admin-ui/paginacao.component';
 import { KpiCardComponent } from '../../../shared/admin-ui/kpi-card.component';
@@ -190,7 +190,7 @@ export class VisaoGeralComponent {
 
   constructor() {
     this.http
-      .get<PedidoHistoricoApi[]>(`${environment.apiUrl}/pedidos/historico`)
+      .get<PedidoHistoricoApi[]>(API.pedidos.historico)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lista) => this.pedidos.set(lista));
     this.caixa

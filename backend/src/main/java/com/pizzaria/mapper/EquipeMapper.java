@@ -13,6 +13,7 @@ public class EquipeMapper {
                 usuario.getNomeCompleto(),
                 usuario.getNome(),
                 usuario.getPerfil().name(),
-                usuario.isAtivo());
+                usuario.isAtivo(),
+                usuario.isBloqueado());
     }
 }

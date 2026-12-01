@@ -5,7 +5,9 @@ import com.pizzaria.dto.request.ItemPedidoRequest;
 import com.pizzaria.dto.response.PedidoProntoResponse;
 import com.pizzaria.dto.response.PedidoResponse;
 import com.pizzaria.entity.Comanda;
+import com.pizzaria.dto.response.StatusEntregaResponse;
 import com.pizzaria.entity.ItemPedido;
+import com.pizzaria.entity.OrigemPedido;
 import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
 import com.pizzaria.entity.StatusPedido;
@@ -43,6 +45,8 @@ public class PedidoService {
 
     public static final String TOPICO_GARCOM_PEDIDOS_PRONTOS = "/topic/garcom/pedidos-prontos";
 
+    public static final String TOPICO_ENTREGA_PEDIDO = "/topic/entrega/pedidos/";
+
     private final ComandaRepository comandaRepository;
     private final MesaRepository mesaRepository;
     private final ProdutoRepository produtoRepository;
@@ -72,6 +76,10 @@ public class PedidoService {
         if (novoStatus == StatusPedido.PRONTO) {
             notificarGarcomPedidoPronto(pedido);
         }
+        if (pedido.getOrigem() == OrigemPedido.ENTREGA) {
+            mensageria.convertAndSend(TOPICO_ENTREGA_PEDIDO + pedido.getId(),
+                    new StatusEntregaResponse(pedido.getId(), pedido.getStatus()));
+        }
         return pedidoMapper.paraResponse(pedido);
     }
 
@@ -93,6 +101,7 @@ public class PedidoService {
             return Optional.empty();
         }
         return comandaRepository.findById(pedido.getComandaId())
+                .filter(comanda -> comanda.getMesaId() != null)
                 .flatMap(comanda -> mesaRepository.findById(comanda.getMesaId()))
                 .map(mesa -> new PedidoProntoResponse(pedido.getId(), mesa.getNumero(), descreverItens(pedido)));
     }
@@ -103,6 +112,10 @@ public class PedidoService {
         Map<UUID, String> nomes = produtoRepository.findAllById(produtoIds).stream()
                 .collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
         return DescricaoPedido.descrever(pedido, nomes);
+    }
+
+    public List<ItemPedido> montarItens(List<ItemPedidoRequest> itens) {
+        return itens.stream().map(this::montarItem).toList();
     }
 
     private ItemPedido montarItem(ItemPedidoRequest item) {

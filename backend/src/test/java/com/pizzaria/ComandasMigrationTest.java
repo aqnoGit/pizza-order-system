@@ -28,15 +28,15 @@ class ComandasMigrationTest extends PostgresIntegrationTest {
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
                 .containsExactlyInAnyOrder(
                         "id", "mesa_id", "garcom_id", "status", "aberta_em", "fechada_em", "valor_total", "observacao",
-                        "caixa_id", "forma_pagamento");
+                        "caixa_id", "forma_pagamento", "cliente_id", "endereco", "taxa_entrega");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "status")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "valor_total")).isEqualTo("numeric");
         assertThat(colunas)
-                .filteredOn(coluna -> !List.of("fechada_em", "observacao", "caixa_id", "forma_pagamento").contains(coluna.get("column_name")))
+                .filteredOn(coluna -> !List.of("fechada_em", "observacao", "caixa_id", "forma_pagamento", "mesa_id", "garcom_id", "cliente_id", "endereco").contains(coluna.get("column_name")))
                 .allMatch(coluna -> coluna.get("is_nullable").equals("NO"));
         assertThat(colunas)
-                .filteredOn(coluna -> List.of("fechada_em", "observacao").contains(coluna.get("column_name")))
+                .filteredOn(coluna -> List.of("fechada_em", "observacao", "mesa_id", "garcom_id", "cliente_id", "endereco").contains(coluna.get("column_name")))
                 .allMatch(coluna -> coluna.get("is_nullable").equals("YES"));
     }
 

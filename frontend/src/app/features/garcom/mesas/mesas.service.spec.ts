@@ -1,7 +1,7 @@
+import { API } from '../../../core/config/caminhos';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { environment } from '../../../../environments/environment';
 import { Mesa } from './mesa';
 import { MesasService } from './mesas.service';
 
@@ -14,7 +14,7 @@ describe('MesasService', () => {
     let resultado: Mesa[] = [];
 
     service.listar().subscribe((lista) => (resultado = lista));
-    const req = http.expectOne(`${environment.apiUrl}/mesas`);
+    const req = http.expectOne(API.mesas.base);
     expect(req.request.method).toBe('GET');
     req.flush(mesas);
 

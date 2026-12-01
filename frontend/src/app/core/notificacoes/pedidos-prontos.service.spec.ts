@@ -1,10 +1,10 @@
+import { TOPICOS } from '../config/caminhos';
 import { TestBed } from '@angular/core/testing';
 import { Client } from '@stomp/stompjs';
 import {
   CRIAR_CLIENTE_STOMP,
   PedidoPronto,
   PedidosProntosService,
-  TOPICO_PEDIDOS_PRONTOS,
 } from './pedidos-prontos.service';
 
 describe('PedidosProntosService', () => {
@@ -31,7 +31,7 @@ describe('PedidosProntosService', () => {
 
     expect(activate).toHaveBeenCalled();
     cliente.onConnect?.();
-    expect(subscribe).toHaveBeenCalledWith(TOPICO_PEDIDOS_PRONTOS, expect.any(Function));
+    expect(subscribe).toHaveBeenCalledWith(TOPICOS.garcomPedidosProntos, expect.any(Function));
 
     const aoReceber = subscribe.mock.calls[0][1] as (mensagem: { body: string }) => void;
     aoReceber({ body: JSON.stringify({ pedidoId: 'p1', numeroMesa: 7 }) });

@@ -1,0 +1,2 @@
+ALTER TABLE usuarios ADD COLUMN bloqueado BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE usuarios DROP COLUMN bloqueado_ate;

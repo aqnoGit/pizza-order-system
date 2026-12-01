@@ -1,0 +1,157 @@
+export type FormaPagamentoEntrega = 'PIX' | 'CARTAO' | 'DINHEIRO';
+
+export const ROTULO_PAGAMENTO: Record<FormaPagamentoEntrega, string> = {
+  PIX: 'Pix',
+  CARTAO: 'Cartão',
+  DINHEIRO: 'Dinheiro',
+};
+
+export type TamanhoEntrega = 'MEDIA' | 'GRANDE';
+
+export type StatusEntrega = 'RECEBIDO' | 'EM_PREPARO' | 'NO_FORNO' | 'SAIU_PARA_ENTREGA' | 'ENTREGUE';
+
+export const ETAPAS_STATUS: { status: StatusEntrega; rotulo: string }[] = [
+  { status: 'RECEBIDO', rotulo: 'Pedido recebido' },
+  { status: 'EM_PREPARO', rotulo: 'Em preparo' },
+  { status: 'SAIU_PARA_ENTREGA', rotulo: 'Saiu para entrega' },
+  { status: 'ENTREGUE', rotulo: 'Entregue' },
+];
+
+export const ETAPAS_RETIRADA: { status: StatusEntrega; rotulo: string }[] = [
+  { status: 'RECEBIDO', rotulo: 'Pedido recebido' },
+  { status: 'EM_PREPARO', rotulo: 'Em preparo' },
+  { status: 'SAIU_PARA_ENTREGA', rotulo: 'Pronto para retirada' },
+  { status: 'ENTREGUE', rotulo: 'Finalizado' },
+];
+
+export interface EnderecoEntrega {
+  rua: string;
+  numero: string;
+  bairro: string;
+  complemento: string;
+}
+
+export interface ClienteEntrega {
+  nome: string;
+  telefone: string;
+}
+
+export interface ItemPedidoEntrega {
+  nome: string;
+  quantidade: number;
+  subtotal: number;
+  tamanho?: TamanhoEntrega | null;
+  categoria?: string | null;
+  produtoId?: string | null;
+  saboresIds?: string[] | null;
+  bordaId?: string | null;
+  observacao?: string | null;
+}
+
+export interface PedidoEntrega {
+  id: string;
+  criadoEm: string;
+  status: StatusEntrega;
+  itens: ItemPedidoEntrega[];
+  endereco: string | null;
+  inicioPreparo?: string | null;
+  finalizadoEm?: string | null;
+  entregueEm?: string | null;
+  pagamento: FormaPagamentoEntrega;
+  observacao: string;
+  subtotal: number;
+  taxa: number;
+  total: number;
+  retirada?: boolean;
+}
+
+export const TAXA_ENTREGA = 5;
+
+export interface ProdutoApi {
+  id: string;
+  nome: string;
+  descricao: string;
+  preco: number | null;
+  precoMedia: number | null;
+  precoGrande: number | null;
+  categoria: string;
+  disponivel: boolean;
+}
+
+export type GrupoCardapio = 'Pizza' | 'Calzone' | 'Bebidas' | 'Outros';
+
+export type TipoPizzaEntrega = 'salgada' | 'doce';
+
+export type TipoCalzoneEntrega = 'salgado' | 'doce';
+
+const CALZONES_DOCES = ['banoffe', 'chococream', 'chocolate'];
+
+export function tipoDoCalzone(nome: string): TipoCalzoneEntrega {
+  const minuscula = nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return CALZONES_DOCES.includes(minuscula) ? 'doce' : 'salgado';
+}
+
+export interface LinhaCardapio {
+  chave: string;
+  tipoPizza: TipoPizzaEntrega | null;
+  produtoId: string;
+  nome: string;
+  descricao: string;
+  grupo: GrupoCardapio;
+  tamanho: TamanhoEntrega | null;
+  rotulo: string;
+  preco: number;
+}
+
+export function grupoDaCategoria(categoria: string): GrupoCardapio | 'Borda' {
+  const minuscula = categoria.toLowerCase();
+  if (minuscula.startsWith('pizza')) {
+    return 'Pizza';
+  }
+  if (minuscula.startsWith('borda')) {
+    return 'Borda';
+  }
+  if (minuscula.startsWith('calzone')) {
+    return 'Calzone';
+  }
+  if (minuscula.startsWith('beb')) {
+    return 'Bebidas';
+  }
+  return 'Outros';
+}
+
+export function bebidaDeEntrega(nome: string): boolean {
+  const minuscula = nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return /refrigerante 1l|lt 350ml|agua/.test(minuscula);
+}
+
+export function linhasDoCardapio(produtos: ProdutoApi[]): LinhaCardapio[] {
+  return produtos
+    .filter((produto) => produto.disponivel && grupoDaCategoria(produto.categoria) !== 'Borda')
+    .filter((produto) => grupoDaCategoria(produto.categoria) !== 'Bebidas' || bebidaDeEntrega(produto.nome))
+    .flatMap((produto): LinhaCardapio[] => {
+      const grupo = grupoDaCategoria(produto.categoria) as GrupoCardapio;
+      const base = { produtoId: produto.id, nome: produto.nome, descricao: produto.descricao, grupo };
+      if (grupo === 'Pizza') {
+        const tipoPizza: TipoPizzaEntrega = produto.categoria.toLowerCase().includes('doce') ? 'doce' : 'salgada';
+        return [
+          { ...base, tipoPizza, chave: `${produto.id}|MEDIA`, tamanho: 'MEDIA', rotulo: 'Média', preco: produto.precoMedia ?? 0 },
+          { ...base, tipoPizza, chave: `${produto.id}|GRANDE`, tamanho: 'GRANDE', rotulo: 'Grande', preco: produto.precoGrande ?? 0 },
+        ];
+      }
+      return [{ ...base, tipoPizza: null, chave: produto.id, tamanho: null, rotulo: '', preco: produto.preco ?? 0 }];
+    });
+}
+
+export interface BordaEntrega {
+  id: string;
+  nome: string;
+  preco: number;
+}
+
+export function bordasDoCardapio(produtos: ProdutoApi[]): BordaEntrega[] {
+  return produtos
+    .filter((produto) => produto.disponivel && grupoDaCategoria(produto.categoria) === 'Borda')
+    .map((produto) => ({ id: produto.id, nome: produto.nome, preco: produto.preco ?? 0 }));
+}
+

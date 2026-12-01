@@ -1,7 +1,7 @@
+import { API } from '../../../core/config/caminhos';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, of, throwError } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 
 export type FormaPagamento = 'PIX' | 'CARTAO' | 'DINHEIRO' | 'EM_ABERTO';
 
@@ -36,27 +36,26 @@ export interface ResumoCaixa {
 @Injectable({ providedIn: 'root' })
 export class CaixaService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiUrl}/caixa`;
 
   atual(): Observable<ResumoCaixa | null> {
-    return this.http.get<ResumoCaixa>(`${this.url}/atual`).pipe(
+    return this.http.get<ResumoCaixa>(API.caixa.atual).pipe(
       catchError((erro: HttpErrorResponse) => (erro.status === 404 ? of(null) : throwError(() => erro))),
     );
   }
 
   abrir(fundoAbertura: number): Observable<ResumoCaixa> {
-    return this.http.post<ResumoCaixa>(`${this.url}/abertura`, { fundoAbertura });
+    return this.http.post<ResumoCaixa>(API.caixa.abertura, { fundoAbertura });
   }
 
   registrarSaida(valor: number, motivo: string): Observable<ResumoCaixa> {
-    return this.http.post<ResumoCaixa>(`${this.url}/saidas`, { valor, motivo });
+    return this.http.post<ResumoCaixa>(API.caixa.saidas, { valor, motivo });
   }
 
   fechar(valorContado: number, observacao: string | null): Observable<ResumoCaixa> {
-    return this.http.post<ResumoCaixa>(`${this.url}/fechamento`, { valorContado, observacao });
+    return this.http.post<ResumoCaixa>(API.caixa.fechamento, { valorContado, observacao });
   }
 
   historico(): Observable<ResumoCaixa[]> {
-    return this.http.get<ResumoCaixa[]>(`${this.url}/historico`);
+    return this.http.get<ResumoCaixa[]>(API.caixa.historico);
   }
 }
