@@ -38,7 +38,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
             <ng-icon name="lucidePlus" /> Adicionar foto
           </button>
         </div>
-        <div class="grade">
+        <div class="galeria">
           @for (foto of servico.carrossel(); track foto.id; let i = $index, ultimo = $last) {
             <figure class="miniatura carrossel">
               <img [src]="servico.url(foto.id)" alt="" loading="lazy" />
@@ -73,7 +73,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
             <ng-icon name="lucidePlus" /> {{ servico.abertura() ? 'Trocar foto' : 'Adicionar foto' }}
           </button>
         </div>
-        <div class="grade">
+        <div class="galeria">
           @if (servico.abertura(); as foto) {
             <figure class="miniatura abertura">
               <app-tela-abertura
@@ -146,7 +146,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
     .titulo-bloco p { margin: 0; color: #6b6b6b; font-size: 14px; }
     .novo { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: none; border-radius: 10px; background: #7a1b22; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     .novo:disabled { opacity: 0.5; cursor: default; }
-    .grade { display: flex; flex-wrap: wrap; gap: 16px; }
+    .galeria { display: flex; flex-wrap: wrap; gap: 16px; }
     .miniatura { position: relative; margin: 0; overflow: hidden; border-radius: 10px; background: #f3ede4; }
     .miniatura > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; }
     .miniatura.carrossel { width: 240px; aspect-ratio: 4 / 3; }
@@ -156,6 +156,13 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
     .ajuste .celular { flex: none; width: 196px; height: 400px; box-sizing: border-box; padding: 9px; border-radius: 30px; background: #1f1f1f; }
     .ajuste .celular app-tela-abertura { width: 100%; height: 100%; border-radius: 22px; }
     .ajuste app-controles-logo { width: 260px; }
+    @media (max-width: 600px) {
+      /* No celular a própria tela já é a prévia: sem a moldura de aparelho. */
+      .ajuste { gap: 16px; }
+      .ajuste .celular { width: min(100%, calc((100dvh - 330px) * 9 / 16)); height: auto; aspect-ratio: 9 / 16; padding: 0; border-radius: 12px; background: none; }
+      .ajuste .celular app-tela-abertura { border-radius: 12px; }
+      .ajuste app-controles-logo { width: 100%; }
+    }
     figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 6px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55)); }
     .posicao { min-width: 24px; height: 24px; border-radius: 12px; background: #fff; color: #2a2a2a; font-size: 13px; font-weight: 600; line-height: 24px; text-align: center; }
     .botoes { display: flex; gap: 4px; }
@@ -169,7 +176,8 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
     @media (max-width: 767px) {
       .area { padding: 0 16px 24px; }
       .bloco { padding: 18px; }
-      .miniatura.carrossel { width: calc(50% - 8px); }
+      .miniatura.carrossel { width: 100%; }
+      .botoes button { width: 38px; height: 38px; }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

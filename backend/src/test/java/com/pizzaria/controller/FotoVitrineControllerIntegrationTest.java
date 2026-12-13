@@ -116,6 +116,12 @@ class FotoVitrineControllerIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void enderecoInexistenteResponde404ENao401() throws Exception {
+        mockMvc.perform(get("/nao-existe").header(HttpHeaders.AUTHORIZATION, token(Perfil.ADMIN)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void soOAdminMudaAsFotos() throws Exception {
         adicionar("CARROSSEL", WEBP, Perfil.DELIVERY).andExpect(status().isForbidden());
         mockMvc.perform(post("/vitrine/fotos").contentType(MediaType.APPLICATION_JSON).content("{}"))

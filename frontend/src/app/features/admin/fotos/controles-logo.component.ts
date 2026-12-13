@@ -16,7 +16,7 @@ import { AjusteLogo } from '../../../core/vitrine/fotos-vitrine.service';
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 14px; }
-    .controle { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #6b6b6b; }
+    .controle { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--cor-controle, #6b6b6b); }
     .controle span { width: 116px; flex: none; }
     .controle input { flex: 1; accent-color: #7a1b22; }
   `,

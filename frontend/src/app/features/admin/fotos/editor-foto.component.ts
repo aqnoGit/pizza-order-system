@@ -31,7 +31,7 @@ const ZOOM_MAXIMO = 3;
   imports: [TelaAberturaComponent, ControlesLogoComponent],
   template: `
     <div class="fundo" (click)="cancelar.emit()">
-      <div class="janela" role="dialog" aria-label="Enquadrar foto" (click)="$event.stopPropagation()">
+      <div class="janela" [class.cheia]="telaCheia()" role="dialog" aria-label="Enquadrar foto" (click)="$event.stopPropagation()">
         <h2>Enquadrar foto · {{ formato().rotulo }}</h2>
         <p class="dica">Arraste a foto para posicionar e use o zoom. Ao lado, a prévia no celular.</p>
 
@@ -58,6 +58,9 @@ const ZOOM_MAXIMO = 3;
                   (error)="erro.set(true)"
                 />
               }
+              @if (telaCheia() && local() === 'ABERTURA') {
+                <app-tela-abertura class="sobreposicao" [logoLargura]="logo().largura" [logoTopo]="logo().topo" />
+              }
               @if (erro()) {
                 <p class="erro">Não foi possível abrir esta foto. Escolha outra.</p>
               }
@@ -78,6 +81,7 @@ const ZOOM_MAXIMO = 3;
             }
           </div>
 
+          @if (!telaCheia()) {
           <div class="celular" aria-label="Prévia no celular">
             @if (local() === 'ABERTURA') {
               <app-tela-abertura class="tela" [imagem]="previa()" [logoLargura]="logo().largura" [logoTopo]="logo().topo" />
@@ -100,6 +104,7 @@ const ZOOM_MAXIMO = 3;
               </div>
             }
           </div>
+          }
         </div>
 
         <div class="acoes">
@@ -149,6 +154,20 @@ const ZOOM_MAXIMO = 3;
     @media (max-width: 520px) {
       .janela { padding: 18px 16px; }
     }
+
+    /* No celular: ajusta direto na tela, como um papel de parede, sem a prévia ao lado. */
+    .sobreposicao { position: absolute; inset: 0; background: transparent; pointer-events: none; }
+    .fundo:has(.cheia) { padding: 0; background: #111; }
+    .janela.cheia { display: flex; flex-direction: column; width: 100vw; height: 100dvh; max-height: none; padding: 0; border-radius: 0; background: #111; color: #fff; }
+    .cheia h2, .cheia .dica { display: none; }
+    .cheia .acoes { order: -1; justify-content: space-between; margin: 0; padding: 10px 12px; }
+    .cheia .acoes .botao { height: 40px; padding: 0 18px; font-size: 15px; }
+    .cheia .acoes .botao.secundario { border-color: transparent; background: transparent; color: #fff; }
+    .cheia .corpo { flex: 1; align-items: center; gap: 0; }
+    .cheia .editor { align-items: center; gap: 16px; width: 100%; padding: 0 16px 16px; box-sizing: border-box; }
+    .cheia .moldura { border-radius: 10px; }
+    .cheia .zoom, .cheia app-controles-logo { width: 100%; color: #ddd; }
+    .cheia app-controles-logo { --cor-controle: #ddd; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -167,8 +186,16 @@ export class EditorFotoComponent {
   protected readonly erro = signal(false);
   protected readonly logo = signal<AjusteLogo>(LOGO_PADRAO);
   protected readonly formato = computed(() => FORMATOS[this.local()]);
+  /** No celular o editor ocupa a tela toda e a moldura já mostra o resultado final. */
+  protected readonly telaCheia = signal(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
   protected readonly moldura = computed(() => {
     const base = MOLDURAS[this.local()];
+    if (this.telaCheia()) {
+      // Espaço livre: tela menos a barra de cima e os controles de baixo.
+      const controles = this.local() === 'ABERTURA' ? 150 : 60;
+      const largura = Math.min(window.innerWidth - 32, ((window.innerHeight - 60 - controles - 24) * base.largura) / base.altura);
+      return { largura: Math.round(largura), altura: Math.round((largura * base.altura) / base.largura) };
+    }
     const espaco = Math.min(base.largura, (typeof window === 'undefined' ? 9999 : window.innerWidth) - 64);
     return { largura: espaco, altura: Math.round((espaco * base.altura) / base.largura) };
   });
