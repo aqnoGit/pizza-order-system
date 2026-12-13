@@ -1,6 +1,7 @@
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { semAcento } from '../../shared/util/texto';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
+import { VitrineFotosComponent } from './vitrine-fotos.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -16,7 +17,6 @@ type Secao = 'Pizzas' | 'Calzones' | 'Bebidas' | 'Outros';
 const SECOES: Secao[] = ['Pizzas', 'Calzones', 'Bebidas', 'Outros'];
 
 const SUBTITULOS: Partial<Record<Secao, string>> = {
-  Pizzas: 'Escolha até 2 sabores',
   Bebidas: 'Não entregamos só bebidas',
 };
 
@@ -33,7 +33,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
 
 @Component({
   selector: 'app-cardapio-entrega',
-  imports: [RodapeEntregaComponent, BarraAcaoComponent, MoedaPipe, NgIcon],
+  imports: [RodapeEntregaComponent, BarraAcaoComponent, MoedaPipe, NgIcon, VitrineFotosComponent],
   viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingBag })],
   template: `
     <section class="apresentacao fixo">
@@ -42,6 +42,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
     </section>
 
     <div class="rolagem" [class.com-sacola]="servico.quantidadeTotal() > 0">
+      <app-vitrine-fotos />
 
       @if (servico.carregandoCardapio()) {
         <p class="aviso">Carregando cardápio...</p>

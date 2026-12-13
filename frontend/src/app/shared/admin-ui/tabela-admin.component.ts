@@ -87,6 +87,20 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       text-align: center;
       color: #8a8a8a;
     }
+    /* Tabela sem linhas: a mensagem fica no meio da área toda. */
+    :host ::ng-deep table:has(td.vazio) {
+      height: 100%;
+    }
+    :host ::ng-deep tr:has(> td.vazio) {
+      height: 100%;
+    }
+    :host ::ng-deep td.vazio {
+      vertical-align: middle;
+      border-bottom: none;
+    }
+    :host ::ng-deep table:has(td.vazio) tr.linha-vazia {
+      display: none;
+    }
     @media (max-width: 767px) {
       table {
         min-width: 640px;

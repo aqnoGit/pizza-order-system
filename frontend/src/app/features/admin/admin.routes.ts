@@ -33,6 +33,10 @@ export const adminRoutes: Routes = [
         path: 'delivery',
         loadComponent: () => import('../delivery/entregas.component').then((m) => m.EntregasComponent),
       },
+      {
+        path: 'delivery/fotos',
+        loadComponent: () => import('./fotos/fotos-delivery.component').then((m) => m.FotosDeliveryComponent),
+      },
       { path: 'entregas', redirectTo: 'delivery' },
       {
         path: 'equipe',

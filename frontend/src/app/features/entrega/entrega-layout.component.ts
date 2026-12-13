@@ -9,13 +9,16 @@ import { filter, map } from 'rxjs';
 import { AbasComponent } from '../../shared/abas/abas.component';
 import { ABAS_ENTREGA, ICONES_ABAS_ENTREGA } from './abas-entrega';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
+import { AberturaEntregaComponent } from './abertura-entrega.component';
+import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 
 @Component({
   selector: 'app-entrega-layout',
-  imports: [AbasComponent, NgIcon, RodapeEntregaComponent, RouterOutlet],
+  imports: [AbasComponent, AberturaEntregaComponent, NgIcon, RodapeEntregaComponent, RouterOutlet],
   viewProviders: [provideIcons({ lucideChevronLeft, ...ICONES_ABAS_ENTREGA })],
   host: { '[class.com-abas]': 'mostrarAbas()' },
   template: `
+    <app-abertura-entrega />
     <header class="cabecalho">
       @if (destinoVoltar(); as destino) {
         <button type="button" class="botao-topo voltar" aria-label="Voltar" (click)="ir(destino)">
@@ -140,6 +143,7 @@ export class EntregaLayoutComponent {
     const raiz = inject(DOCUMENT).documentElement;
     raiz.style.backgroundColor = 'var(--cor-marca, #a13337)';
     inject(DestroyRef).onDestroy(() => raiz.style.removeProperty('background-color'));
+    inject(FotosVitrineService).carregar();
   }
 
   private readonly url = toSignal(

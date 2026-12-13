@@ -54,6 +54,7 @@ public class PedidoService {
     private final PedidoMapper pedidoMapper;
     private final SimpMessagingTemplate mensageria;
     private final FilaPedidosService filaPedidosService;
+    private final PushService pushService;
 
     @Transactional
     public PedidoResponse criarPresencial(UUID comandaId, CriarPedidoRequest requisicao) {
@@ -93,7 +94,15 @@ public class PedidoService {
     }
 
     private void notificarGarcomPedidoPronto(Pedido pedido) {
-        paraAvisoDePronto(pedido).ifPresent(aviso -> mensageria.convertAndSend(TOPICO_GARCOM_PEDIDOS_PRONTOS, aviso));
+        paraAvisoDePronto(pedido).ifPresent(aviso -> {
+            mensageria.convertAndSend(TOPICO_GARCOM_PEDIDOS_PRONTOS, aviso);
+            pushService.avisarTodos("Pedido pronto - " + rotuloMesa(aviso.numeroMesa()), aviso.descricao(), "/garcom",
+                    "pedido-" + aviso.pedidoId());
+        });
+    }
+
+    private static String rotuloMesa(Integer numero) {
+        return numero == null ? "Balcão" : String.format("Mesa %02d", numero);
     }
 
     private Optional<PedidoProntoResponse> paraAvisoDePronto(Pedido pedido) {

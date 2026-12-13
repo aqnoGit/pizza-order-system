@@ -24,6 +24,11 @@ impressora:
 server:
   port: ${PORT:8080}
 
+push:
+  chave-publica: ${PUSH_CHAVE_PUBLICA:}
+  chave-privada: ${PUSH_CHAVE_PRIVADA:}
+  assunto: ${PUSH_ASSUNTO:https://pizza-order-system.pages.dev}
+
 jwt:
   secret: ${JWT_SECRET}
   expiracao-minutos: ${JWT_EXPIRACAO_MINUTOS:240}

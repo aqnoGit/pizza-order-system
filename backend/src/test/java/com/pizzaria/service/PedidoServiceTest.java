@@ -67,6 +67,9 @@ class PedidoServiceTest {
     @Mock
     private FilaPedidosService filaPedidosService;
 
+    @Mock
+    private PushService pushService;
+
     @Spy
     private PedidoMapper pedidoMapper = new PedidoMapper();
 
@@ -102,6 +105,7 @@ class PedidoServiceTest {
 
         verify(mensageria).convertAndSend(PedidoService.TOPICO_GARCOM_PEDIDOS_PRONTOS,
                 new PedidoProntoResponse(pedido.getId(), 7, "1× Calabresa"));
+        verify(pushService).avisarTodos("Pedido pronto - Mesa 07", "1× Calabresa", "/garcom", "pedido-" + pedido.getId());
     }
 
     @Test

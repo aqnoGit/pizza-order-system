@@ -1,4 +1,5 @@
 import { ROTAS } from '../../../core/config/caminhos';
+import { AvisosPushService } from '../../../core/notificacoes/avisos-push.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -163,6 +164,7 @@ export class GerenciamentoComandaComponent {
   protected readonly baseMesas = this.router.url.startsWith(ROTAS.admin) ? ROTAS.admin + '/garcom' : '/garcom';
   /** Dentro do admin o menu lateral já cuida do topo, então o cabeçalho do garçom não aparece. */
   private readonly auth = inject(AuthService);
+  private readonly avisos = inject(AvisosPushService);
   private readonly snackbar = inject(SnackbarService);
   protected readonly ehAdmin =
     this.auth.perfilAtual() === 'ADMIN' && this.router.url.startsWith(ROTAS.admin);
@@ -479,6 +481,7 @@ export class GerenciamentoComandaComponent {
   }
 
   protected sair(): void {
+    void this.avisos.desativar();
     this.auth.sair();
     void this.router.navigateByUrl(ROTAS.login);
   }

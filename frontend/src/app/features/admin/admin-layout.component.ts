@@ -81,6 +81,15 @@ export class AdminLayoutComponent {
       ],
     },
     { rota: 'cardapio', rotulo: 'Cardápio', icone: 'lucideBookOpen' },
+    {
+      rota: 'delivery',
+      rotulo: 'Delivery',
+      icone: 'lucideBike',
+      subitens: [
+        { rota: 'delivery', rotulo: 'Gerenciador' },
+        { rota: 'delivery/fotos', rotulo: 'Fotos' },
+      ],
+    },
     { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
     { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
     { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
@@ -92,12 +101,13 @@ export class AdminLayoutComponent {
     { rota: ROTAS.admin + '/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
   ];
 
-  protected readonly caixaAberto = signal(false);
+  /** Grupo do menu com as opções abertas (Caixa ou Delivery). */
+  protected readonly grupoAberto = signal<string | null>(null);
 
-  /** Abre ou fecha as opções de Caixa sem fechar o menu no celular. */
-  protected alternarCaixa(evento: Event): void {
+  /** Abre ou fecha as opções de um grupo sem fechar o menu no celular. */
+  protected alternarGrupo(evento: Event, rota: string): void {
     evento.stopPropagation();
-    this.caixaAberto.update((aberto) => !aberto);
+    this.grupoAberto.update((aberto) => (aberto === rota ? null : rota));
   }
 
   protected alternarMenu(): void {

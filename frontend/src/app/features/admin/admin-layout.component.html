@@ -13,14 +13,14 @@
           <button
             type="button"
             class="item item-grupo"
-            [class.ativo]="caixaAberto()"
-            [attr.aria-expanded]="caixaAberto()"
-            (click)="alternarCaixa($event)"
+            [class.ativo]="grupoAberto() === item.rota"
+            [attr.aria-expanded]="grupoAberto() === item.rota"
+            (click)="alternarGrupo($event, item.rota)"
           >
             <ng-icon [name]="item.icone" />
             <span>{{ item.rotulo }}</span>
           </button>
-          @if (caixaAberto()) {
+          @if (grupoAberto() === item.rota) {
             @for (sub of item.subitens; track sub.rota) {
               <a class="item subitem" [routerLink]="sub.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">
                 <span>{{ sub.rotulo }}</span>

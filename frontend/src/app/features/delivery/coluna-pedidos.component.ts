@@ -6,9 +6,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     <h3>{{ titulo() }} <span>{{ quantidade() }}</span></h3>
     <div class="lista">
       <ng-content />
-      @if (quantidade() === 0) {
-        <p>{{ textoVazio() }}</p>
-      }
     </div>
   `,
   styles: `
@@ -41,12 +38,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       padding: 0 2px 4px;
       overflow-y: auto;
     }
-    p {
-      margin: 0;
-      padding: 4px 0;
-      font-size: 14px;
-      color: #7a7166;
-    }
     @media (min-width: 1101px) and (max-width: 1500px) {
       h3 {
         min-height: 42px;
@@ -67,5 +58,4 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class ColunaPedidosComponent {
   readonly titulo = input.required<string>();
   readonly quantidade = input(0);
-  readonly textoVazio = input('Nenhum pedido no momento.');
 }

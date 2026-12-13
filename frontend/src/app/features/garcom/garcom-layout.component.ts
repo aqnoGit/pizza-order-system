@@ -2,17 +2,40 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideConciergeBell } from '@ng-icons/lucide';
+import { lucideBell, lucideBellOff, lucideConciergeBell } from '@ng-icons/lucide';
 import { liberarAlertaPronto, tocarAlertaPronto } from '../../core/notificacoes/alerta-pronto';
+import { AvisosPushService } from '../../core/notificacoes/avisos-push.service';
 import { PedidoPronto, PedidosProntosService } from '../../core/notificacoes/pedidos-prontos.service';
 import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 
 /** Avisa o garçom em qualquer tela do app quando um pedido fica pronto. */
 @Component({
   selector: 'app-garcom-layout',
   imports: [RouterOutlet, SnackbarComponent, NgIcon],
-  viewProviders: [provideIcons({ lucideConciergeBell })],
+  viewProviders: [provideIcons({ lucideConciergeBell, lucideBell, lucideBellOff })],
   template: `
+    @switch (avisos.estado()) {
+      @case ('desligado') {
+        <div class="faixa-avisos">
+          <ng-icon name="lucideBell" class="faixa-icone" />
+          <span>Receba o aviso de pedido pronto com o celular bloqueado.</span>
+          <button type="button" class="faixa-botao" [disabled]="avisos.ativando()" (click)="ativarAvisos()">Ativar</button>
+        </div>
+      }
+      @case ('bloqueado') {
+        <div class="faixa-avisos">
+          <ng-icon name="lucideBellOff" class="faixa-icone" />
+          <span>Avisos bloqueados. Libere as notificações deste site nas configurações do navegador.</span>
+        </div>
+      }
+      @case ('instalar') {
+        <div class="faixa-avisos">
+          <ng-icon name="lucideBell" class="faixa-icone" />
+          <span>No iPhone, adicione o app à Tela de Início para receber os avisos.</span>
+        </div>
+      }
+    }
     @if (pedidoPronto(); as pedido) {
       <div class="fundo-popup">
         <div class="popup" role="alertdialog" aria-live="assertive">
@@ -27,6 +50,11 @@ import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
     <app-snackbar />
   `,
   styles: `
+    .faixa-avisos { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #efe9df; font-size: 14px; color: #2a2a2a; }
+    .faixa-avisos span { flex: 1; }
+    .faixa-icone { flex: none; font-size: 20px; color: var(--cor-marca); }
+    .faixa-botao { flex: none; height: 36px; padding: 0 16px; border: none; border-radius: 8px; background: var(--cor-marca); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .faixa-botao:disabled { opacity: 0.6; }
     .fundo-popup { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.4); }
     .popup { width: 100%; max-width: 300px; box-sizing: border-box; padding: 24px; border-radius: 16px; background: #fff; text-align: center; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); }
     .popup-icone { display: inline-block; font-size: 40px; color: var(--cor-marca); }
@@ -39,8 +67,11 @@ import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
 })
 export class GarcomLayoutComponent {
   protected readonly pedidoPronto = signal<PedidoPronto | null>(null);
+  protected readonly avisos = inject(AvisosPushService);
+  private readonly snackbar = inject(SnackbarService);
 
   constructor() {
+    void this.avisos.verificar();
     liberarAlertaPronto();
     inject(PedidosProntosService)
       .escutar()
@@ -49,6 +80,13 @@ export class GarcomLayoutComponent {
         this.pedidoPronto.set(pedido);
         tocarAlertaPronto();
       });
+  }
+
+  protected async ativarAvisos(): Promise<void> {
+    const erro = await this.avisos.ativar();
+    if (erro) {
+      this.snackbar.mostrar(erro);
+    }
   }
 
   protected fecharPedidoPronto(): void {

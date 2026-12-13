@@ -1,4 +1,5 @@
 import { ROTAS } from '../../../core/config/caminhos';
+import { AvisosPushService } from '../../../core/notificacoes/avisos-push.service';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -76,6 +77,8 @@ export class MapaMesasComponent {
   }
 
   private readonly auth = inject(AuthService);
+
+  private readonly avisos = inject(AvisosPushService);
   protected readonly nomeUsuario = this.auth.nomeAtual();
   protected readonly dataHoje = (() => {
     const agora = new Date();
@@ -87,6 +90,7 @@ export class MapaMesasComponent {
   })();
 
   protected sair(): void {
+    void this.avisos.desativar();
     this.auth.sair();
     void this.router.navigateByUrl(ROTAS.login);
   }

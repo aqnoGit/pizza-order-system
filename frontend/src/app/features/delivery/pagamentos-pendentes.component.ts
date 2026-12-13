@@ -39,12 +39,12 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
   viewProviders: [provideIcons({ lucideTriangleAlert })],
   template: `
     <app-quadro-pedidos titulo="Pagamentos">
-      <app-coluna-pedidos titulo="Aguardando confirmação de pagamento" [quantidade]="aguardando().length" textoVazio="Nenhum pagamento para confirmar no momento.">
+      <app-coluna-pedidos titulo="Aguardando confirmação de pagamento" [quantidade]="aguardando().length">
         @for (pagamento of aguardando(); track pagamento.pedido.id) {
           <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pagamento }" />
         }
       </app-coluna-pedidos>
-      <app-coluna-pedidos titulo="Pagos" [quantidade]="confirmados().length" textoVazio="Nenhuma confirmação para enviar no momento.">
+      <app-coluna-pedidos titulo="Pagos" [quantidade]="confirmados().length">
         @for (pagamento of confirmados(); track pagamento.pedido.id) {
           <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pagamento }" />
         }

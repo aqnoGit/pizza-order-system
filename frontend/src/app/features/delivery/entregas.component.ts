@@ -47,12 +47,12 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       <div class="paineis">
         <app-pagamentos-pendentes />
         <app-quadro-pedidos titulo="Entregas e retiradas">
-          <app-coluna-pedidos titulo="Entregas" [quantidade]="entregas().length" textoVazio="Nenhuma entrega no momento.">
+          <app-coluna-pedidos titulo="Entregas" [quantidade]="entregas().length">
             @for (pedido of entregas(); track pedido.id) {
               <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pedido }" />
             }
           </app-coluna-pedidos>
-          <app-coluna-pedidos titulo="Retiradas" [quantidade]="retiradas().length" textoVazio="Nenhuma retirada no momento.">
+          <app-coluna-pedidos titulo="Retiradas" [quantidade]="retiradas().length">
             @for (pedido of retiradas(); track pedido.id) {
               <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pedido }" />
             }

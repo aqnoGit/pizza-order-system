@@ -60,6 +60,16 @@ export const API = {
     cancelar: (id: string) => `${base}/entregas/${id}/cancelamento`,
     confirmacaoEnviada: (id: string) => `${base}/entregas/${id}/confirmacao-enviada`,
   },
+  vitrine: {
+    fotos: `${base}/vitrine/fotos`,
+    foto: (id: string) => `${base}/vitrine/fotos/${id}`,
+    ordem: `${base}/vitrine/fotos/ordem`,
+    logo: (id: string) => `${base}/vitrine/fotos/${id}/logo`,
+  },
+  push: {
+    chavePublica: `${base}/push/chave-publica`,
+    inscricoes: `${base}/push/inscricoes`,
+  },
 };
 
 /** Tópicos do canal em tempo real (STOMP). */
