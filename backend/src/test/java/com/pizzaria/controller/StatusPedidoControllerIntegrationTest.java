@@ -137,7 +137,7 @@ class StatusPedidoControllerIntegrationTest extends PostgresIntegrationTest {
     void statusInvalidoRetorna400() throws Exception {
         UUID pedido = inserirPedido("REGISTRADO");
 
-        enviar(pedido, "CANCELADO", Perfil.COZINHA).andExpect(status().isBadRequest());
+        enviar(pedido, "EXTRAVIADO", Perfil.COZINHA).andExpect(status().isBadRequest());
         assertThat(statusNoBanco(pedido)).isEqualTo("REGISTRADO");
     }
 

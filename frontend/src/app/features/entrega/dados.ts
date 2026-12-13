@@ -1,14 +1,15 @@
-export type FormaPagamentoEntrega = 'PIX' | 'CARTAO' | 'DINHEIRO';
+export type FormaPagamentoEntrega = 'PIX' | 'CARTAO' | 'DINHEIRO' | 'EM_ABERTO';
 
 export const ROTULO_PAGAMENTO: Record<FormaPagamentoEntrega, string> = {
   PIX: 'Pix',
   CARTAO: 'Cartão',
   DINHEIRO: 'Dinheiro',
+  EM_ABERTO: 'Em aberto',
 };
 
 export type TamanhoEntrega = 'MEDIA' | 'GRANDE';
 
-export type StatusEntrega = 'RECEBIDO' | 'EM_PREPARO' | 'NO_FORNO' | 'SAIU_PARA_ENTREGA' | 'ENTREGUE';
+export type StatusEntrega = 'AGUARDANDO_PAGAMENTO' | 'RECEBIDO' | 'EM_PREPARO' | 'NO_FORNO' | 'SAIU_PARA_ENTREGA' | 'ENTREGUE' | 'CANCELADO';
 
 export const ETAPAS_STATUS: { status: StatusEntrega; rotulo: string }[] = [
   { status: 'RECEBIDO', rotulo: 'Pedido recebido' },
@@ -23,6 +24,16 @@ export const ETAPAS_RETIRADA: { status: StatusEntrega; rotulo: string }[] = [
   { status: 'SAIU_PARA_ENTREGA', rotulo: 'Pronto para retirada' },
   { status: 'ENTREGUE', rotulo: 'Finalizado' },
 ];
+
+export function rotuloDoStatus(status: StatusEntrega, retirada = false): string {
+  if (status === 'AGUARDANDO_PAGAMENTO') {
+    return 'Aguardando pagamento';
+  }
+  if (status === 'CANCELADO') {
+    return 'Cancelado';
+  }
+  return (retirada ? ETAPAS_RETIRADA : ETAPAS_STATUS).find((etapa) => etapa.status === status)?.rotulo ?? status;
+}
 
 export interface EnderecoEntrega {
   rua: string;
@@ -57,6 +68,8 @@ export interface PedidoEntrega {
   inicioPreparo?: string | null;
   finalizadoEm?: string | null;
   entregueEm?: string | null;
+  pagamentoConfirmadoEm?: string | null;
+  trocoPara?: number | null;
   pagamento: FormaPagamentoEntrega;
   observacao: string;
   subtotal: number;
@@ -66,6 +79,11 @@ export interface PedidoEntrega {
 }
 
 export const TAXA_ENTREGA = 5;
+
+export interface TemposDelivery {
+  entregaMin: number;
+  retiradaMin: number;
+}
 
 export interface ProdutoApi {
   id: string;

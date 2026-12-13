@@ -536,9 +536,16 @@
   padding: 32px;
   border-radius: 12px;
   background: #fff;
+  text-align: center;
+}
+
+.modal-icone {
+  font-size: 40px;
+  color: var(--cor-marca, #a13337);
 }
 
 .modal-titulo {
+  margin: 12px 0 8px;
   font-size: 24px;
 }
 
@@ -548,11 +555,11 @@
 
 .modal-acoes {
   display: flex;
-  justify-content: flex-end;
   gap: 12px;
 }
 
 .modal-acoes button {
+  flex: 1;
   height: 44px;
   padding: 0 20px;
   border: none;

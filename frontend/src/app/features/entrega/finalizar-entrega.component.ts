@@ -3,10 +3,13 @@ import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/co
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBike, lucideStore } from '@ng-icons/lucide';
+import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
+import { descreverDuracao } from '../../shared/util/data';
+import { formatarValorDigitado, lerValorEmReais } from '../../shared/util/texto';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { FormaPagamentoEntrega, ROTULO_PAGAMENTO } from './dados';
 import { EntregaService, ItemCarrinho } from './entrega.service';
@@ -15,7 +18,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 
 @Component({
   selector: 'app-finalizar-entrega',
-  imports: [BarraAcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon],
+  imports: [BarraAcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon, SimNaoComponent],
   viewProviders: [provideIcons({ lucideBike, lucideStore })],
   template: `
     <section class="bloco">
@@ -69,8 +72,13 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
           Retirada
         </button>
       </div>
-      <p class="aviso-retirada">
-        {{ servico.retirada() ? 'Tempo médio de retirada: ' + servico.tempoRetiradaMin + ' min' : 'Tempo médio de entrega: ' + servico.tempoEntregaMin + ' min' }}
+      @if (servico.tempos(); as tempos) {
+        <p class="aviso-retirada">
+          {{ servico.retirada() ? 'Tempo médio de retirada: ' + duracao(tempos.retiradaMin) : 'Tempo médio de entrega: ' + duracao(tempos.entregaMin) }}
+        </p>
+      }
+      <p class="somente-delivery">
+        Os pedidos feitos nesta plataforma são só para entrega ou retirada. Para consumo na pizzaria, faça o pedido no salão, direto com o atendente.
       </p>
     </section>
 
@@ -83,7 +91,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
           <input type="text" autocomplete="address-line1" [value]="rua()" (input)="rua.set(valor($event))" />
         </label>
         <label>
-          <span>Número *</span>
+          <span>Número</span>
           <input type="text" inputmode="numeric" autocomplete="address-line2" [value]="numero()" (input)="numero.set(valor($event))" />
         </label>
         <label>
@@ -107,6 +115,19 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
           </button>
         }
       </div>
+      @if (pagamento() === 'DINHEIRO') {
+        <p class="pergunta">Precisa de troco?</p>
+        <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
+        @if (querTroco()) {
+          <label class="larga">
+            <span>Troco para quanto? (R$) *</span>
+            <input type="text" inputmode="numeric" placeholder="0,00" [value]="trocoTexto()" (input)="digitarTroco($event)" />
+          </label>
+          @if (troco(); as valorTroco) {
+            <p class="aviso-retirada">Levaremos {{ valorTroco | moeda }} de troco.</p>
+          }
+        }
+      }
     </section>
 
     <section class="bloco">
@@ -125,6 +146,12 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     </app-barra-acao>
   `,
   styles: `
+    .pergunta {
+      margin: 4px 0 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: #2a2a2a;
+    }
     .acao {
       display: flex;
       justify-content: space-between;
@@ -143,10 +170,16 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     .formas.duas ng-icon {
       font-size: 18px;
     }
+    .somente-delivery {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #8a8a8a;
+    }
     .aviso-retirada {
       margin: 0;
       font-size: 14px;
-      color: #6b6b6b;
+      color: #2a2a2a;
     }
     .item {
       display: grid;
@@ -322,6 +355,21 @@ export class FinalizarEntregaComponent {
   protected readonly complemento = signal('');
   protected readonly pagamento = signal<FormaPagamentoEntrega>('PIX');
   protected readonly observacao = signal('');
+  protected readonly querTroco = signal<boolean | null>(null);
+  protected readonly trocoTexto = signal('');
+  private readonly trocoPara = computed(() =>
+    this.pagamento() === 'DINHEIRO' && this.querTroco() ? lerValorEmReais(this.trocoTexto()) : null,
+  );
+  protected readonly duracao = descreverDuracao;
+
+  protected digitarTroco(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    campo.value = formatarValorDigitado(campo.value);
+    this.trocoTexto.set(campo.value);
+    this.erro.set(null);
+  }
+
+  protected readonly troco = computed(() => Math.max((this.trocoPara() ?? 0) - this.servico.total(), 0));
   protected readonly erro = signal<string | null>(null);
   protected readonly enviando = signal(false);
 
@@ -330,6 +378,7 @@ export class FinalizarEntregaComponent {
       this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.finalizar } });
       return;
     }
+    this.servico.carregarTempos();
     if (this.servico.linhas().length === 0) {
       this.servico.carregarCardapio();
     }
@@ -371,8 +420,16 @@ export class FinalizarEntregaComponent {
       return;
     }
     const retirada = this.servico.retirada();
-    if (!retirada && (this.rua().trim().length < 3 || this.numero().trim() === '' || this.bairro().trim().length < 2)) {
-      this.erro.set('Preencha rua, número e bairro para a entrega.');
+    if (!retirada && (this.rua().trim().length < 3 || this.bairro().trim().length < 2)) {
+      this.erro.set('Preencha rua e bairro para a entrega.');
+      return;
+    }
+    if (this.pagamento() === 'DINHEIRO' && this.querTroco() === null) {
+      this.erro.set('Diga se você precisa de troco.');
+      return;
+    }
+    if (this.pagamento() === 'DINHEIRO' && this.querTroco() && this.troco() === 0) {
+      this.erro.set('O valor para troco precisa ser maior que o total do pedido.');
       return;
     }
     this.erro.set(null);
@@ -382,6 +439,7 @@ export class FinalizarEntregaComponent {
         retirada ? null : { rua: this.rua(), numero: this.numero(), bairro: this.bairro(), complemento: this.complemento() },
         this.pagamento(),
         this.observacao(),
+        this.trocoPara(),
       )
       .subscribe({
         next: (pedido) => this.router.navigateByUrl(`/entrega/pedido/${pedido.id}`),

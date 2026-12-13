@@ -83,12 +83,12 @@ export class AdminLayoutComponent {
     { rota: 'cardapio', rotulo: 'Cardápio', icone: 'lucideBookOpen' },
     { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
     { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
-    { rota: 'entregas', rotulo: 'Pedidos online', icone: 'lucideBike' },
     { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
   ];
 
   protected readonly perfis: ItemMenu[] = [
     { rota: ROTAS.admin + '/cozinha', rotulo: 'Cozinha', icone: 'lucideClipboardList' },
+    { rota: ROTAS.admin + '/delivery', rotulo: 'Delivery', icone: 'lucideBike' },
     { rota: ROTAS.admin + '/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
   ];
 

@@ -4,5 +4,6 @@ public enum Perfil {
     CLIENTE,
     GARCOM,
     COZINHA,
+    DELIVERY,
     ADMIN
 }

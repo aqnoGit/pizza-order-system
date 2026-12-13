@@ -13,6 +13,7 @@ import {
   PedidoEntrega,
   ProdutoApi,
   TAXA_ENTREGA,
+  TemposDelivery,
   TamanhoEntrega,
   TipoCalzoneEntrega,
   TipoPizzaEntrega,
@@ -171,12 +172,18 @@ export class EntregaService {
   );
   readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
   readonly subtotal = computed(() => this.itens().reduce((soma, item) => soma + item.preco * item.quantidade, 0));
-  readonly tempoEntregaMin = 45;
-  readonly tempoRetiradaMin = 30;
+  readonly tempos = signal<TemposDelivery | null>(null);
 
   readonly retirada = signal(false);
   readonly taxaAtual = computed(() => (this.retirada() ? 0 : this.taxa));
   readonly total = computed(() => this.subtotal() + (this.itens().length > 0 ? this.taxaAtual() : 0));
+
+  carregarTempos(): void {
+    this.http.get<TemposDelivery>(API.entrega.tempos).subscribe({
+      next: (tempos) => this.tempos.set(tempos),
+      error: () => undefined,
+    });
+  }
 
   calzonesDoTipo(tipo: TipoCalzoneEntrega): LinhaCardapio[] {
     return this.linhas().filter((linha) => linha.grupo === 'Calzone' && tipoDoCalzone(linha.nome) === tipo);
@@ -425,8 +432,9 @@ export class EntregaService {
     }
   }
 
-  criarPedido(endereco: EnderecoEntrega | null, pagamento: FormaPagamentoEntrega, observacao: string): Observable<PedidoEntrega> {
+  criarPedido(endereco: EnderecoEntrega | null, pagamento: FormaPagamentoEntrega, observacao: string, trocoPara: number | null = null): Observable<PedidoEntrega> {
     const corpo = {
+      trocoPara,
       itens: this.itens().map((item) => {
         if (item.saboresIds) {
           return {
@@ -476,6 +484,12 @@ export class EntregaService {
   buscarPedido(id: string): Observable<PedidoEntrega> {
     return this.http
       .get<PedidoEntrega>(API.entrega.pedido(id), { headers: this.cabecalhos() })
+      .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)));
+  }
+
+  cancelarPedido(id: string): Observable<unknown> {
+    return this.http
+      .patch(API.entrega.cancelarPedido(id), {}, { headers: this.cabecalhos() })
       .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)));
   }
 

@@ -3,6 +3,15 @@ import { ItemPedidoEntrega, PedidoEntrega, ROTULO_PAGAMENTO } from './dados';
 
 export const WHATSAPP_PIZZARIA = PIZZARIA.whatsapp;
 
+const ENCERRAMENTO_PEDIDO = 'Aguardo a confirmação. Obrigado! 😊';
+const ENCERRAMENTO_LINK =
+  '💳 Para pagar com cartão, use o link abaixo. Depois de pagar, envie aqui o print do comprovante para confirmarmos e o seu pedido ir para a cozinha.\n\n';
+
+function encerramentoConfirmacao(pedido: PedidoEntrega): string {
+  const recebido = pedido.pagamento === 'PIX' ? 'Pix' : 'pagamento';
+  return `✅ Recebemos o seu ${recebido} e o pedido já foi para a cozinha.\nObrigado por pedir na ${PIZZARIA.nome}! 😊`;
+}
+
 export type NomeDoProduto = (id: string) => string | null;
 
 const formatadorReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -41,10 +50,12 @@ function secao(titulo: string, linhas: string[]): string[] {
   return linhas.length ? [`*${titulo}*`, ...linhas, ''] : [];
 }
 
-export function textoPedidoWhatsApp(
+function montarTexto(
+  titulo: string,
+  encerramento: string,
   pedido: PedidoEntrega,
-  nomeCliente?: string | null,
-  nomeDoProduto: NomeDoProduto = () => null,
+  nomeCliente: string | null | undefined,
+  nomeDoProduto: NomeDoProduto,
 ): string {
   const retirada = pedido.retirada === true;
   const ehCalzone = (item: ItemPedidoEntrega) => !item.tamanho && /calzone/i.test(item.categoria ?? '');
@@ -53,7 +64,7 @@ export function textoPedidoWhatsApp(
   const outros = pedido.itens.filter((item) => !item.tamanho && !ehCalzone(item));
 
   const linhas: string[] = [
-    `🍕 *NOVO PEDIDO #${numeroDoPedido(pedido)}*`,
+    `🍕 *${titulo} #${numeroDoPedido(pedido)}*`,
     retirada ? '🏪 Retirada na pizzaria' : '🛵 Delivery',
     SEPARADOR,
     '',
@@ -79,11 +90,72 @@ export function textoPedidoWhatsApp(
   linhas.push(
     `💰 *Total: ${reais(pedido.total)}*`,
     `💳 *Pagamento:* ${ROTULO_PAGAMENTO[pedido.pagamento]}`,
+    ...(pedido.trocoPara ? [`💵 *Troco para ${reais(pedido.trocoPara)}* (levar ${reais(pedido.trocoPara - pedido.total)})`] : []),
     SEPARADOR,
     '',
-    'Aguardo a confirmação. Obrigado! 😊',
+    encerramento,
   );
   return linhas.join('\n');
+}
+
+export function textoPedidoWhatsApp(
+  pedido: PedidoEntrega,
+  nomeCliente?: string | null,
+  nomeDoProduto: NomeDoProduto = () => null,
+): string {
+  return montarTexto('NOVO PEDIDO', ENCERRAMENTO_PEDIDO, pedido, nomeCliente, nomeDoProduto);
+}
+
+export function textoConfirmacaoWhatsApp(
+  pedido: PedidoEntrega,
+  nomeCliente?: string | null,
+  nomeDoProduto: NomeDoProduto = () => null,
+): string {
+  return montarTexto('PEDIDO CONFIRMADO', encerramentoConfirmacao(pedido), pedido, nomeCliente, nomeDoProduto);
+}
+
+export function textoLinkPagamentoWhatsApp(
+  pedido: PedidoEntrega,
+  nomeCliente?: string | null,
+  nomeDoProduto: NomeDoProduto = () => null,
+): string {
+  return montarTexto('PEDIDO RECEBIDO', ENCERRAMENTO_LINK, pedido, nomeCliente, nomeDoProduto);
+}
+
+export function textoCobrancaWhatsApp(pedido: PedidoEntrega, nomeCliente?: string | null): string {
+  const primeiroNome = nomeCliente?.trim().split(/\s+/)[0];
+  const pendencia =
+    pedido.pagamento === 'PIX'
+      ? 'o envio do comprovante do seu pagamento'
+      : 'o print do comprovante do pagamento feito pelo link que enviamos';
+  return [
+    `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Tudo bem? 😊`,
+    '',
+    `Estamos aguardando ${pendencia} para confirmar o seu pedido *#${numeroDoPedido(pedido)}*.`,
+    '',
+    `💰 *Total: ${reais(pedido.total)}*`,
+    `💳 *Pagamento:* ${ROTULO_PAGAMENTO[pedido.pagamento]}`,
+    '',
+    'Se você já enviou, desconsidere esta mensagem. Obrigado!',
+  ].join('\n');
+}
+
+export function numeroWhatsApp(telefone: string | null): string | null {
+  const digitos = (telefone ?? '').replace(/\D/g, '');
+  if (digitos.length === 10 || digitos.length === 11) {
+    return `55${digitos}`;
+  }
+  return /^55\d{10,11}$/.test(digitos) ? digitos : null;
+}
+
+// O wa.me corrompe os emojis ao redirecionar; o api.whatsapp.com preserva.
+function linkComTexto(numero: string, texto: string): string {
+  return `https://api.whatsapp.com/send?phone=${numero}&text=${encodeURIComponent(texto)}`;
+}
+
+export function linkConversaWhatsApp(telefone: string | null, texto: string): string | null {
+  const numero = numeroWhatsApp(telefone);
+  return numero ? linkComTexto(numero, texto) : null;
 }
 
 export function linkComprovanteWhatsApp(pedido: PedidoEntrega, nomeCliente?: string | null): string | null {
@@ -92,7 +164,7 @@ export function linkComprovanteWhatsApp(pedido: PedidoEntrega, nomeCliente?: str
   }
   const quem = nomeCliente ? ` de ${nomeCliente}` : '';
   const texto = `Olá! Segue o comprovante do Pix${quem} do pedido #${numeroDoPedido(pedido)}.`;
-  return `https://wa.me/${WHATSAPP_PIZZARIA}?text=${encodeURIComponent(texto)}`;
+  return linkComTexto(WHATSAPP_PIZZARIA, texto);
 }
 
 export function linkWhatsAppPedido(
@@ -103,5 +175,5 @@ export function linkWhatsAppPedido(
   if (!WHATSAPP_PIZZARIA) {
     return null;
   }
-  return `https://wa.me/${WHATSAPP_PIZZARIA}?text=${encodeURIComponent(textoPedidoWhatsApp(pedido, nomeCliente, nomeDoProduto))}`;
+  return linkComTexto(WHATSAPP_PIZZARIA, textoPedidoWhatsApp(pedido, nomeCliente, nomeDoProduto));
 }

@@ -30,9 +30,10 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./cardapio/cardapio.component').then((m) => m.CardapioComponent),
       },
       {
-        path: 'entregas',
-        loadComponent: () => import('./entregas/entregas.component').then((m) => m.EntregasComponent),
+        path: 'delivery',
+        loadComponent: () => import('../delivery/entregas.component').then((m) => m.EntregasComponent),
       },
+      { path: 'entregas', redirectTo: 'delivery' },
       {
         path: 'equipe',
         loadComponent: () => import('./equipe/equipe.component').then((m) => m.EquipeComponent),

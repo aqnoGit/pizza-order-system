@@ -29,6 +29,7 @@ interface PedidoHistoricoApi {
 }
 
 const ROTULOS_STATUS: Record<string, string> = {
+  AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
   REGISTRADO: 'Na fila',
   EM_PREPARO: 'Em preparo',
   NO_FORNO: 'No forno',
@@ -145,7 +146,7 @@ export class VisaoGeralComponent {
   protected readonly caixaAbertoEm = signal('');
 
   protected readonly pedidosDeHoje = computed(() =>
-    (this.pedidos() ?? []).filter((pedido) => ehDeHoje(pedido.registradoEm)),
+    (this.pedidos() ?? []).filter((pedido) => ehDeHoje(pedido.registradoEm) && pedido.status !== 'CANCELADO'),
   );
   protected readonly pedidosHoje = computed(() => String(this.pedidosDeHoje().length));
   protected readonly faturamento = computed(() =>

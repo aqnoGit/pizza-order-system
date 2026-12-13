@@ -28,7 +28,8 @@ class PedidosMigrationTest extends PostgresIntegrationTest {
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
                 .containsExactlyInAnyOrder(
                         "id", "comanda_id", "cliente_id", "origem", "status", "registrado_em",
-                        "inicio_preparo", "finalizado_em", "entregue_em", "valor_total");
+                        "inicio_preparo", "finalizado_em", "entregue_em", "valor_total",
+                        "pagamento_confirmado_em", "confirmacao_enviada_em", "observacao_pagamento");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "valor_total")).isEqualTo("numeric");
         assertThat(anulavel(colunas, "comanda_id")).isEqualTo("YES");
@@ -78,14 +79,14 @@ class PedidosMigrationTest extends PostgresIntegrationTest {
     void aceitaTodasAsOrigensEStatusValidos() {
         UUID usuarioId = criarUsuario();
         for (String origem : List.of("PRESENCIAL", "ENTREGA")) {
-            for (String status : List.of("REGISTRADO", "EM_PREPARO", "PRONTO", "ENTREGUE")) {
+            for (String status : List.of("REGISTRADO", "EM_PREPARO", "PRONTO", "ENTREGUE", "CANCELADO")) {
                 jdbcTemplate.update(INSERIR_PEDIDO, UUID.randomUUID(), null, usuarioId, origem, status);
             }
         }
 
         Integer total = jdbcTemplate.queryForObject(
                 "select count(*) from pedidos where cliente_id = ?", Integer.class, usuarioId);
-        assertThat(total).isEqualTo(8);
+        assertThat(total).isEqualTo(10);
     }
 
     @Test
@@ -98,7 +99,7 @@ class PedidosMigrationTest extends PostgresIntegrationTest {
     @Test
     void rejeitaStatusInvalido() {
         assertThatThrownBy(() -> jdbcTemplate.update(
-                        INSERIR_PEDIDO, UUID.randomUUID(), null, null, "ENTREGA", "CANCELADO"))
+                        INSERIR_PEDIDO, UUID.randomUUID(), null, null, "ENTREGA", "EXTRAVIADO"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

@@ -1,13 +1,15 @@
 package com.pizzaria.entity;
 
 public enum StatusPedido {
+    AGUARDANDO_PAGAMENTO,
     REGISTRADO,
     EM_PREPARO,
     NO_FORNO,
     PRONTO,
-    ENTREGUE;
+    ENTREGUE,
+    CANCELADO;
 
     public boolean permiteAvancarPara(StatusPedido novoStatus) {
-        return novoStatus.ordinal() == ordinal() + 1;
+        return this != AGUARDANDO_PAGAMENTO && novoStatus != CANCELADO && novoStatus.ordinal() == ordinal() + 1;
     }
 }

@@ -10,6 +10,7 @@ import { IMessage } from '@stomp/stompjs';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideCopy, lucideSend } from '@ng-icons/lucide';
 import { map } from 'rxjs';
+import { ModalComponent } from '../../shared/admin-ui/modal.component';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { CRIAR_CLIENTE_STOMP } from '../../core/notificacoes/pedidos-prontos.service';
 import { linkWhatsAppPedido } from './whatsapp';
@@ -28,7 +29,7 @@ interface MensagemStatus {
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, MoedaPipe, NgIcon, NgTemplateOutlet],
+  imports: [IconeWhatsappComponent, BarraAcaoComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (carregando()) {
@@ -37,25 +38,34 @@ interface MensagemStatus {
       <section class="bloco">
         <h1 class="titulo-acompanhar">Acompanhe seu pedido</h1>
         <p class="rotulo">#{{ pedido.id.slice(-6) }}</p>
-        <ol class="etapas">
-          @for (etapa of etapas(); track etapa.status; let i = $index) {
-            <li [class.feita]="i <= indiceAtual()" [class.atual]="i === indiceAtual()">
-              <span class="marca">
-                @if (i < indiceAtual() || pedido.status === 'ENTREGUE') {
-                  <ng-icon name="lucideCheck" />
-                } @else {
-                  {{ i + 1 }}
+        @if (pedido.status === 'CANCELADO') {
+          <p class="cancelado">Pedido cancelado</p>
+        } @else {
+          <ol class="etapas">
+            @for (etapa of etapas(); track etapa.status; let i = $index) {
+              <li [class.feita]="i <= indiceAtual()" [class.atual]="i === indiceAtual()">
+                <span class="marca">
+                  @if (i < indiceAtual() || pedido.status === 'ENTREGUE' || (etapa.status === 'AGUARDANDO_PAGAMENTO' && pedido.pagamentoConfirmadoEm)) {
+                    <ng-icon name="lucideCheck" />
+                  } @else {
+                    {{ i + 1 }}
+                  }
+                </span>
+                <span>{{ etapa.rotulo }}</span>
+                @if (horaDaEtapa(etapa.status); as hora) {
+                  <small class="hora-etapa">{{ hora }}</small>
                 }
-              </span>
-              <span>{{ etapa.rotulo }}</span>
-              @if (horaDaEtapa(etapa.status); as hora) {
-                <small class="hora-etapa">{{ hora }}</small>
-              }
-            </li>
-          }
-        </ol>
+              </li>
+            }
+          </ol>
+        }
+        @if (pedido.pagamento === 'CARTAO' && pedido.status === 'AGUARDANDO_PAGAMENTO') {
+          <p class="aviso-atual">
+            Vamos enviar o link para pagar com cartão no seu WhatsApp. Depois de pagar, envie o print do comprovante por lá para o seu pedido ir para a cozinha.
+          </p>
+        }
         @if (linkWhatsApp(); as link) {
-          @if (pedido.pagamento !== 'PIX') {
+          @if (pedido.pagamento !== 'PIX' && pedido.status !== 'CANCELADO') {
             <ng-container [ngTemplateOutlet]="botaoZap" [ngTemplateOutletContext]="{ $implicit: link }" />
           }
         }
@@ -70,6 +80,9 @@ interface MensagemStatus {
       @if (codigoPix(); as codigo) {
         <section class="bloco">
           <p class="aviso-comprovante">Realize o pagamento e envie o comprovante</p>
+          @if (pedido.status === 'AGUARDANDO_PAGAMENTO') {
+            <p class="aviso-atual">Seu pedido vai para a cozinha assim que enviar o comprovante do pagamento em nosso WhatsApp.</p>
+          }
           <p class="codigo-pix">{{ codigo }}</p>
           <button type="button" class="copiar-pix" (click)="copiarPix(codigo)">
             <ng-icon [name]="pixCopiado() ? 'lucideCheck' : 'lucideCopy'" />
@@ -104,8 +117,29 @@ interface MensagemStatus {
           }
           <strong>Total</strong><strong>{{ pedido.total | moeda }}</strong>
           <span>Pagamento</span><span>{{ rotuloPagamento(pedido.pagamento) }}</span>
+          @if (pedido.trocoPara) {
+            <span>Troco para</span><span>{{ pedido.trocoPara | moeda }}</span>
+          }
         </div>
       </section>
+
+      @if (pedido.status === 'AGUARDANDO_PAGAMENTO') {
+        <button type="button" class="cancelar-pedido" (click)="abrirCancelamento()">Cancelar pedido</button>
+      }
+
+      @if (confirmandoCancelamento()) {
+        <app-modal titulo="Você tem certeza que deseja cancelar o pedido?" [aviso]="true" (fechar)="confirmandoCancelamento.set(false)">
+          @if (erroCancelamento()) {
+            <p class="erro-cancelamento" role="alert">{{ erroCancelamento() }}</p>
+          }
+          <div class="acoes-cancelamento">
+            <button type="button" (click)="confirmandoCancelamento.set(false)">Voltar</button>
+            <button type="button" class="sim" [disabled]="cancelando()" (click)="cancelar()">
+              {{ cancelando() ? 'Cancelando...' : 'Sim' }}
+            </button>
+          </div>
+        </app-modal>
+      }
 
       @if (pedido.status === 'ENTREGUE') {
         <app-barra-acao [clara]="true" (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
@@ -287,6 +321,48 @@ interface MensagemStatus {
       font-weight: 600;
       color: #6b6b6b;
     }
+    .cancelar-pedido {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      background: none;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--cor-marca, #a13337);
+      cursor: pointer;
+    }
+    .erro-cancelamento {
+      margin: 0 0 12px;
+      font-weight: 600;
+      color: var(--cor-marca, #a13337);
+    }
+    .acoes-cancelamento {
+      display: flex;
+      gap: 10px;
+    }
+    .acoes-cancelamento button {
+      flex: 1;
+      height: 48px;
+      border: 1px solid #d9d0c2;
+      border-radius: 10px;
+      background: #fff;
+      font: inherit;
+      font-weight: 600;
+      color: #2a2a2a;
+      cursor: pointer;
+    }
+    .acoes-cancelamento .sim {
+      border-color: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #a13337);
+      color: #fff;
+    }
+    .cancelado {
+      margin: 0;
+      font-weight: 700;
+      color: var(--cor-marca, #a13337);
+    }
     .aviso-comprovante {
       margin: 0;
       text-align: center;
@@ -321,7 +397,16 @@ export class AcompanharPedidoComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly criarClienteStomp = inject(CRIAR_CLIENTE_STOMP);
 
-  protected readonly etapas = computed(() => (this.pedido()?.retirada ? ETAPAS_RETIRADA : ETAPAS_STATUS));
+  protected readonly etapas = computed(() => {
+    const pedido = this.pedido();
+    const etapas = pedido?.retirada ? ETAPAS_RETIRADA : ETAPAS_STATUS;
+    if (pedido?.status !== 'AGUARDANDO_PAGAMENTO' && !pedido?.pagamentoConfirmadoEm) {
+      return etapas;
+    }
+    const [recebido, ...demais] = etapas;
+    const rotulo = pedido.pagamentoConfirmadoEm ? 'Pagamento confirmado' : 'Aguardando pagamento';
+    return [recebido, { status: 'AGUARDANDO_PAGAMENTO' as StatusEntrega, rotulo }, ...demais];
+  });
   private readonly idPedido = toSignal(this.rota.paramMap.pipe(map((params) => params.get('id') ?? '')), {
     initialValue: this.rota.snapshot.paramMap.get('id') ?? '',
   });
@@ -339,16 +424,20 @@ export class AcompanharPedidoComponent {
   });
   protected readonly pedido = signal<PedidoEntrega | null>(null);
   protected readonly indiceAtual = computed(() => {
-    const status = this.pedido()?.status;
-    return ETAPAS_STATUS.findIndex((etapa) => etapa.status === status);
+    const pedido = this.pedido();
+    const status = pedido?.status === 'RECEBIDO' && pedido.pagamentoConfirmadoEm ? 'AGUARDANDO_PAGAMENTO' : pedido?.status;
+    return this.etapas().findIndex((etapa) => etapa.status === status);
   });
   protected readonly codigoPix = computed(() => {
     const pedido = this.pedido();
-    return pedido && pedido.pagamento === 'PIX' && pedido.status !== 'ENTREGUE'
+    return pedido && pedido.pagamento === 'PIX' && !['ENTREGUE', 'CANCELADO'].includes(pedido.status) && !pedido.pagamentoConfirmadoEm
       ? pixCopiaECola(pedido.total, pedido.id)
       : null;
   });
   protected readonly pixCopiado = signal(false);
+  protected readonly confirmandoCancelamento = signal(false);
+  protected readonly cancelando = signal(false);
+  protected readonly erroCancelamento = signal<string | null>(null);
 
   protected readonly secoesItens = computed(() => {
     const itens = this.pedido()?.itens ?? [];
@@ -402,7 +491,9 @@ export class AcompanharPedidoComponent {
   protected horaDaEtapa(status: StatusEntrega): string | null {
     const pedido = this.pedido();
     const quando =
-      status === 'RECEBIDO'
+      status === 'AGUARDANDO_PAGAMENTO'
+        ? pedido?.pagamentoConfirmadoEm
+        : status === 'RECEBIDO'
         ? pedido?.criadoEm
         : status === 'EM_PREPARO'
           ? pedido?.inicioPreparo
@@ -417,6 +508,30 @@ export class AcompanharPedidoComponent {
     const texto = /[zZ]|[+-]\d{2}:\d{2}$/.test(quando) ? quando : quando.replace(/(\.\d{3})\d+/, '$1') + 'Z';
     const data = new Date(texto);
     return Number.isNaN(data.getTime()) ? null : data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  protected abrirCancelamento(): void {
+    this.erroCancelamento.set(null);
+    this.confirmandoCancelamento.set(true);
+  }
+
+  protected cancelar(): void {
+    this.cancelando.set(true);
+    this.servico.cancelarPedido(this.idPedido()).subscribe({
+      next: () => {
+        this.cancelando.set(false);
+        this.confirmandoCancelamento.set(false);
+        this.pedido.update((atual) => atual && { ...atual, status: 'CANCELADO' });
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.cancelando.set(false);
+        this.erroCancelamento.set(
+          erro.status === 409
+            ? 'O pagamento já foi confirmado e o pedido não pode mais ser cancelado por aqui.'
+            : 'Não foi possível cancelar. Tente de novo.',
+        );
+      },
+    });
   }
 
   protected pedirDeNovo(itens: ItemPedidoEntrega[]): void {
@@ -441,7 +556,13 @@ export class AcompanharPedidoComponent {
           ENTREGUE: 'ENTREGUE',
         };
         const status = etapa[aviso.status as string] ?? aviso.status;
-        this.pedido.update((atual) => (atual ? { ...atual, status } : atual));
+        this.pedido.update((atual) => {
+          if (!atual) {
+            return atual;
+          }
+          const pagou = atual.status === 'AGUARDANDO_PAGAMENTO' && !['AGUARDANDO_PAGAMENTO', 'CANCELADO'].includes(status);
+          return { ...atual, status, pagamentoConfirmadoEm: pagou ? new Date().toISOString() : atual.pagamentoConfirmadoEm };
+        });
       });
     };
     cliente.activate();

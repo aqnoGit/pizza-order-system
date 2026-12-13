@@ -31,4 +31,9 @@ export const routes: Routes = [
     canActivate: [perfilGuard('COZINHA')],
     loadChildren: () => import('./features/cozinha/cozinha.routes').then((m) => m.cozinhaRoutes),
   },
+  {
+    path: 'delivery',
+    canActivate: [perfilGuard('DELIVERY')],
+    loadChildren: () => import('./features/delivery/delivery.routes').then((m) => m.deliveryRoutes),
+  },
 ];

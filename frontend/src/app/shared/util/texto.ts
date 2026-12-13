@@ -21,6 +21,19 @@ export function formatarTelefone(valor: string): string {
   return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
 }
 
+export function lerValorEmReais(texto: string): number | null {
+  const limpo = texto.replace(/[^\d,.]/g, '');
+  const pontoDeMilhar = limpo.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(limpo);
+  const normalizado = pontoDeMilhar ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
+  const valor = Number(normalizado);
+  return normalizado !== '' && Number.isFinite(valor) ? Math.round(valor * 100) / 100 : null;
+}
+
+export function formatarValorDigitado(texto: string): string {
+  const centavos = Number(texto.replace(/\D/g, '').slice(0, 9));
+  return centavos ? (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '';
+}
+
 export function semAcento(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 }

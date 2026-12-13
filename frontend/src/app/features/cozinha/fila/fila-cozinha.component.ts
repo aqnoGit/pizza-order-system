@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { ROTAS } from '../../../core/config/caminhos';
 import {
   afterEveryRender,
@@ -30,6 +32,8 @@ const FONTE_UNICA_MAXIMA = 12;
 const FONTE_UNICA_MINIMA = 3;
 
 @Component({
+  viewProviders: [provideIcons({ lucideTriangleAlert })],
+  imports: [NgIcon],
   selector: 'app-fila-cozinha',
   templateUrl: './fila-cozinha.component.html',
   styleUrl: './fila-cozinha.component.scss',

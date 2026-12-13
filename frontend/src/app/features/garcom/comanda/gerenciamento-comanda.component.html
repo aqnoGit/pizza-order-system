@@ -1,6 +1,6 @@
 <div class="pagina">
   @if (avisoLimiteAberto()) {
-    <app-modal titulo="Limite atingido" (fechar)="fecharAvisoLimite()">
+    <app-modal titulo="Limite atingido" [aviso]="true" (fechar)="fecharAvisoLimite()">
       <p>Limite de pizzas e calzones atingido. Envie este pedido para a cozinha e faça outro em seguida.</p>
       <button type="button" class="botao-primario" (click)="fecharAvisoLimite()">OK</button>
     </app-modal>

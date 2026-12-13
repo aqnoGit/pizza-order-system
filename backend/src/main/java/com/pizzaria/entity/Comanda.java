@@ -2,6 +2,7 @@ package com.pizzaria.entity;
 
 import com.pizzaria.exception.ComandaFechadaException;
 import com.pizzaria.exception.ObservacaoInvalidaException;
+import com.pizzaria.exception.TrocoInvalidoException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -22,6 +23,10 @@ import lombok.NoArgsConstructor;
 public class Comanda {
 
     public static final String MENSAGEM_COMANDA_FECHADA = "Comanda fechada nao aceita novos itens";
+
+    public static final String MENSAGEM_TROCO_SOMENTE_DINHEIRO = "Troco so pode ser pedido no pagamento em dinheiro";
+
+    public static final String MENSAGEM_TROCO_MENOR_QUE_TOTAL = "O valor para troco deve ser maior que o total do pedido";
 
     public static final int TAMANHO_MAXIMO_OBSERVACAO = 500;
 
@@ -68,6 +73,9 @@ public class Comanda {
     @Column(name = "taxa_entrega", nullable = false)
     private BigDecimal taxaEntrega = BigDecimal.ZERO;
 
+    @Column(name = "troco_para")
+    private BigDecimal trocoPara;
+
     public Comanda(UUID id, UUID mesaId, UUID garcomId, StatusComanda status, LocalDateTime abertaEm,
             LocalDateTime fechadaEm, BigDecimal valorTotal, String observacao) {
         this.id = id;
@@ -94,6 +102,16 @@ public class Comanda {
         comanda.taxaEntrega = taxaEntrega;
         comanda.formaPagamento = formaPagamento;
         return comanda;
+    }
+
+    public void levarTrocoPara(BigDecimal valor) {
+        if (formaPagamento != FormaPagamento.DINHEIRO) {
+            throw new TrocoInvalidoException(MENSAGEM_TROCO_SOMENTE_DINHEIRO);
+        }
+        if (valor.compareTo(valorTotal.add(taxaEntrega)) <= 0) {
+            throw new TrocoInvalidoException(MENSAGEM_TROCO_MENOR_QUE_TOTAL);
+        }
+        this.trocoPara = valor;
     }
 
     public boolean ehEntrega() {

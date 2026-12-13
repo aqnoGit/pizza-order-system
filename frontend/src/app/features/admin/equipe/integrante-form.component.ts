@@ -30,6 +30,7 @@ import { DadosIntegrante, Integrante } from './equipe.service';
             <option value="Administrador">Administrador</option>
             <option value="Garçom">Garçom</option>
             <option value="Cozinha">Cozinha</option>
+            <option value="Delivery">Delivery</option>
           </select>
         </label>
       </div>

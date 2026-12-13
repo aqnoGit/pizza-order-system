@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideX } from '@ng-icons/lucide';
+import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 
 @Component({
   selector: 'app-modal',
   imports: [NgIcon],
   template: `
     <div class="fundo" (click)="fechar.emit()">
-      <div class="janela" [class.sem-rolagem]="!rolagem()" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="janela" [class.sem-rolagem]="!rolagem()" [class.quadrada]="pergunta() || aviso()" [class.aviso]="aviso()" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        @if (aviso()) {
+          <ng-icon class="atencao" name="lucideTriangleAlert" aria-hidden="true" />
+        }
         <header>
           <h2>{{ titulo() }}</h2>
           <button type="button" class="fechar" aria-label="Fechar" (click)="fechar.emit()">
@@ -70,6 +73,33 @@ import { lucideX } from '@ng-icons/lucide';
         font-size: 26px;
       }
     }
+    .janela.quadrada {
+      width: 420px;
+    }
+    .quadrada h2 {
+      font-size: 22px;
+    }
+    .janela.aviso {
+      position: relative;
+      text-align: center;
+    }
+    .atencao {
+      display: block;
+      margin: 4px auto 12px;
+      font-size: 40px;
+      color: var(--cor-marca, #a13337);
+    }
+    .aviso header {
+      justify-content: center;
+    }
+    .aviso h2 {
+      text-wrap: balance;
+    }
+    .aviso .fechar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+    }
     .fechar {
       border: none;
       background: transparent;
@@ -77,12 +107,14 @@ import { lucideX } from '@ng-icons/lucide';
       font-size: 24px;
     }
   `,
-  viewProviders: [provideIcons({ lucideX })],
+  viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalComponent {
   readonly titulo = input.required<string>();
   /** Com rolagem desligada, conteúdo que sai da janela (ex.: lista suspensa) aparece por cima. */
   readonly rolagem = input(true);
+  readonly pergunta = input(false);
+  readonly aviso = input(false);
   readonly fechar = output<void>();
 }

@@ -202,6 +202,7 @@
   @if (modalAberto()) {
     <div class="modal-fundo" (click)="cancelarFechamento()">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal" (click)="$event.stopPropagation()">
+        <ng-icon class="modal-icone" name="lucideTriangleAlert" aria-hidden="true" />
         <h2 id="titulo-modal" class="modal-titulo">Atenção</h2>
         <p class="modal-texto">Novos pedidos serão rejeitados enquanto a cozinha estiver fechada. Deseja continuar?</p>
         <div class="modal-acoes">

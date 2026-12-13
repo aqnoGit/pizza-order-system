@@ -18,7 +18,8 @@ public class UsuariosDevSeed implements CommandLineRunner {
 
     static final List<UsuarioDev> USUARIOS = List.of(
             new UsuarioDev("garcom", "00000000001", Perfil.GARCOM, "garcom123"),
-            new UsuarioDev("cozinha", "00000000002", Perfil.COZINHA, "cozinha123"));
+            new UsuarioDev("cozinha", "00000000002", Perfil.COZINHA, "cozinha123"),
+            new UsuarioDev("delivery", "00000000003", Perfil.DELIVERY, "delivery123"));
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;

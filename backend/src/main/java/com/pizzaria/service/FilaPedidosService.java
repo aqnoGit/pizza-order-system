@@ -49,7 +49,8 @@ public class FilaPedidosService {
         Set<UUID> comandasDeRetirada = comandasDeRetirada(pedidos);
         // Pedidos de comanda com preparo em andamento vêm primeiro; dentro de cada grupo, a ordem de chegada.
         return pedidos.stream()
-                .sorted(Comparator.comparing(pedido -> !ehPrioritario(pedido, comandasPrioritarias)))
+                .sorted(Comparator.comparing((Pedido pedido) -> !ehPrioritario(pedido, comandasPrioritarias))
+                        .thenComparing(Pedido::liberadoParaCozinhaEm))
                 .map(pedido -> pedidoFilaMapper.paraResponse(pedido,
                         numerosDasMesasPorComanda.get(pedido.getComandaId()), nomesDosProdutos,
                         categoriasDosProdutos(pedidos), ehPrioritario(pedido, comandasPrioritarias),

@@ -484,16 +484,18 @@ h2 {
 .acoes-modal {
   display: flex;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 16px;
 }
 
 .acoes-modal button {
   flex: 1;
-}
-
-.acoes-modal .botao-confirmar {
-  height: 52px;
-  font-size: 16px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* Celular: cabeçalho empilhado, KPIs em 2 colunas, uma coluna no corpo e tabela rolando dentro do cartão. */

@@ -74,8 +74,35 @@ class PedidoTest {
 
     @Test
     void sequenciaDeStatusEhFixa() {
-        assertThat(StatusPedido.values()).containsExactly(StatusPedido.REGISTRADO, StatusPedido.EM_PREPARO,
-                StatusPedido.NO_FORNO, StatusPedido.PRONTO, StatusPedido.ENTREGUE);
+        assertThat(StatusPedido.values()).containsExactly(StatusPedido.AGUARDANDO_PAGAMENTO, StatusPedido.REGISTRADO,
+                StatusPedido.EM_PREPARO, StatusPedido.NO_FORNO, StatusPedido.PRONTO, StatusPedido.ENTREGUE,
+                StatusPedido.CANCELADO);
+    }
+
+    @Test
+    void soCancelaPedidoQueAindaEsperaOPagamento() {
+        Pedido aguardando = Pedido.entregaAguardandoPagamento(UUID.randomUUID(), List.of());
+        aguardando.cancelar();
+
+        assertThat(aguardando.getStatus()).isEqualTo(StatusPedido.CANCELADO);
+        assertThatThrownBy(aguardando::cancelar).isInstanceOf(ConflitoException.class);
+        assertThatThrownBy(() -> aguardando.confirmarPagamento(null)).isInstanceOf(ConflitoException.class);
+        assertThatThrownBy(() -> pedidoRegistrado().cancelar()).isInstanceOf(ConflitoException.class);
+    }
+
+    @Test
+    void pedidoAguardandoPagamentoSoSaiComAConfirmacao() {
+        Pedido pedido = Pedido.entregaAguardandoPagamento(UUID.randomUUID(), List.of());
+
+        assertThatThrownBy(() -> pedido.avancarPara(StatusPedido.REGISTRADO)).isInstanceOf(ConflitoException.class);
+        assertThatThrownBy(pedido::registrarConfirmacaoEnviada).isInstanceOf(ConflitoException.class);
+        pedido.confirmarPagamento("  caiu no Nubank ");
+
+        assertThat(pedido.getObservacaoPagamento()).isEqualTo("caiu no Nubank");
+
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.REGISTRADO);
+        assertThat(pedido.liberadoParaCozinhaEm()).isEqualTo(pedido.getPagamentoConfirmadoEm());
+        assertThatThrownBy(() -> pedido.confirmarPagamento(null)).isInstanceOf(ConflitoException.class);
     }
 
     @Test

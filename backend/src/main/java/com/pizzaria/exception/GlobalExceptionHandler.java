@@ -44,6 +44,11 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.UNPROCESSABLE_ENTITY, excecao.getMessage(), List.of());
     }
 
+    @ExceptionHandler(TrocoInvalidoException.class)
+    public ResponseEntity<ErroResponse> tratarTrocoInvalido(TrocoInvalidoException excecao) {
+        return resposta(HttpStatus.UNPROCESSABLE_ENTITY, excecao.getMessage(), List.of());
+    }
+
     @ExceptionHandler(ProdutoInvalidoException.class)
     public ResponseEntity<ErroResponse> tratarProdutoInvalido(ProdutoInvalidoException excecao) {
         return resposta(HttpStatus.UNPROCESSABLE_ENTITY, excecao.getMessage(), List.of());

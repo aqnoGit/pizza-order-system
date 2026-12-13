@@ -27,6 +27,10 @@ public class Pedido {
 
     public static final String MENSAGEM_TRANSICAO_INVALIDA = "Transicao de status invalida: de ";
 
+    public static final String MENSAGEM_SEM_PAGAMENTO_PENDENTE = "Pedido nao esta aguardando pagamento";
+
+    public static final String MENSAGEM_PAGAMENTO_NAO_CONFIRMADO = "Pagamento do pedido ainda nao foi confirmado";
+
     @Id
     private UUID id;
 
@@ -53,6 +57,15 @@ public class Pedido {
     @Column(name = "entregue_em")
     private LocalDateTime entregueEm;
 
+    @Column(name = "pagamento_confirmado_em")
+    private LocalDateTime pagamentoConfirmadoEm;
+
+    @Column(name = "confirmacao_enviada_em")
+    private LocalDateTime confirmacaoEnviadaEm;
+
+    @Column(name = "observacao_pagamento", length = 200)
+    private String observacaoPagamento;
+
     @Column(name = "valor_total", nullable = false)
     private BigDecimal valorTotal;
 
@@ -76,6 +89,43 @@ public class Pedido {
 
     public static Pedido entrega(UUID comandaId, List<ItemPedido> itens) {
         return new Pedido(UUID.randomUUID(), comandaId, OrigemPedido.ENTREGA, itens);
+    }
+
+    public static Pedido entregaAguardandoPagamento(UUID comandaId, List<ItemPedido> itens) {
+        Pedido pedido = entrega(comandaId, itens);
+        pedido.status = StatusPedido.AGUARDANDO_PAGAMENTO;
+        return pedido;
+    }
+
+    public boolean aguardaPagamento() {
+        return status == StatusPedido.AGUARDANDO_PAGAMENTO;
+    }
+
+    public LocalDateTime liberadoParaCozinhaEm() {
+        return pagamentoConfirmadoEm == null ? registradoEm : pagamentoConfirmadoEm;
+    }
+
+    public void confirmarPagamento(String observacao) {
+        if (!aguardaPagamento()) {
+            throw new ConflitoException(MENSAGEM_SEM_PAGAMENTO_PENDENTE);
+        }
+        this.status = StatusPedido.REGISTRADO;
+        this.pagamentoConfirmadoEm = LocalDateTime.now();
+        this.observacaoPagamento = observacao == null || observacao.isBlank() ? null : observacao.trim();
+    }
+
+    public void cancelar() {
+        if (!aguardaPagamento()) {
+            throw new ConflitoException(MENSAGEM_SEM_PAGAMENTO_PENDENTE);
+        }
+        this.status = StatusPedido.CANCELADO;
+    }
+
+    public void registrarConfirmacaoEnviada() {
+        if (pagamentoConfirmadoEm == null) {
+            throw new ConflitoException(MENSAGEM_PAGAMENTO_NAO_CONFIRMADO);
+        }
+        this.confirmacaoEnviadaEm = LocalDateTime.now();
     }
 
     public void avancarPara(StatusPedido novoStatus) {

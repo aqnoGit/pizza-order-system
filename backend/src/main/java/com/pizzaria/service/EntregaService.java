@@ -2,16 +2,20 @@ package com.pizzaria.service;
 
 import com.pizzaria.dto.request.CriarPedidoEntregaRequest;
 import com.pizzaria.dto.response.EntregaPedidoResponse;
-import com.pizzaria.dto.response.EntregaPedidoResponse.ItemEntregaResponse;
 import com.pizzaria.dto.response.StatusEntregaResponse;
+import com.pizzaria.entity.Caixa;
 import com.pizzaria.entity.Comanda;
+import com.pizzaria.entity.FormaPagamento;
 import com.pizzaria.entity.ItemPedido;
 import com.pizzaria.entity.OrigemPedido;
 import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
+import com.pizzaria.entity.StatusCaixa;
 import com.pizzaria.entity.StatusPedido;
 import com.pizzaria.exception.ProdutoInvalidoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
+import com.pizzaria.mapper.EntregaPedidoMapper;
+import com.pizzaria.repository.CaixaRepository;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.PedidoRepository;
 import com.pizzaria.repository.ProdutoRepository;
@@ -37,12 +41,16 @@ public class EntregaService {
 
     public static final String MENSAGEM_SO_BEBIDAS = "O pedido precisa ter pelo menos uma pizza ou um calzone";
 
+    private static final Set<FormaPagamento> PAGAMENTOS_ANTECIPADOS = Set.of(FormaPagamento.PIX, FormaPagamento.CARTAO);
+
     private final ComandaRepository comandaRepository;
     private final PedidoRepository pedidoRepository;
     private final ProdutoRepository produtoRepository;
+    private final CaixaRepository caixaRepository;
     private final PedidoService pedidoService;
     private final FilaPedidosService filaPedidosService;
     private final SimpMessagingTemplate mensageria;
+    private final EntregaPedidoMapper entregaPedidoMapper;
 
     @Transactional
     public EntregaPedidoResponse criar(UUID clienteId, CriarPedidoEntregaRequest requisicao) {
@@ -52,17 +60,24 @@ public class EntregaService {
         Comanda comanda = comandaRepository.save(Comanda.entrega(clienteId,
                 retirada ? null : requisicao.endereco().paraTexto(), retirada ? BigDecimal.ZERO : TAXA_ENTREGA,
                 requisicao.pagamento(), requisicao.observacao()));
-        Pedido pedido = pedidoRepository.save(Pedido.entrega(comanda.getId(), itens));
+        Pedido pedido = pedidoRepository.save(PAGAMENTOS_ANTECIPADOS.contains(requisicao.pagamento())
+                ? Pedido.entregaAguardandoPagamento(comanda.getId(), itens)
+                : Pedido.entrega(comanda.getId(), itens));
         comanda.somarAoTotal(pedido.getValorTotal());
-        mensageria.convertAndSend(PedidoService.TOPICO_FILA_PEDIDOS, filaPedidosService.paraFila(pedido));
-        return paraResponse(comanda, pedido);
+        if (requisicao.trocoPara() != null) {
+            comanda.levarTrocoPara(requisicao.trocoPara());
+        }
+        if (!pedido.aguardaPagamento()) {
+            mensageria.convertAndSend(PedidoService.TOPICO_FILA_PEDIDOS, filaPedidosService.paraFila(pedido));
+        }
+        return entregaPedidoMapper.paraResponse(comanda, pedido);
     }
 
     @Transactional(readOnly = true)
     public List<EntregaPedidoResponse> listar(UUID clienteId) {
         return comandaRepository.findByClienteIdOrderByAbertaEmDesc(clienteId).stream()
                 .flatMap(comanda -> pedidoRepository.findByComandaId(comanda.getId()).stream()
-                        .map(pedido -> paraResponse(comanda, pedido)))
+                        .map(pedido -> entregaPedidoMapper.paraResponse(comanda, pedido)))
                 .toList();
     }
 
@@ -73,18 +88,23 @@ public class EntregaService {
         if (!clienteId.equals(comanda.getClienteId())) {
             throw new RecursoNaoEncontradoException(MENSAGEM_PEDIDO_NAO_ENCONTRADO);
         }
-        return paraResponse(comanda, pedido);
+        return entregaPedidoMapper.paraResponse(comanda, pedido);
     }
 
     @Transactional
-    public EntregaPedidoResponse marcarEntregue(UUID pedidoId, String observacaoDaEntrega) {
+    public EntregaPedidoResponse marcarEntregue(UUID pedidoId, String observacaoDaEntrega, boolean pago) {
         Pedido pedido = pedidoDeEntrega(pedidoId);
         Comanda comanda = comandaDo(pedido);
         pedido.avancarPara(StatusPedido.ENTREGUE);
-        comanda.fechar(comanda.getValorTotal(), juntarObservacoes(comanda.getObservacao(), observacaoDaEntrega));
+        if (!pago && pedido.getPagamentoConfirmadoEm() == null) {
+            comanda.registrarPagamento(FormaPagamento.EM_ABERTO);
+        }
+        comanda.fechar(comanda.getValorTotal().add(comanda.getTaxaEntrega()),
+                juntarObservacoes(comanda.getObservacao(), observacaoDaEntrega));
+        caixaRepository.findByStatus(StatusCaixa.ABERTO).map(Caixa::getId).ifPresent(comanda::vincularAoCaixa);
         mensageria.convertAndSend(PedidoService.TOPICO_ENTREGA_PEDIDO + pedido.getId(),
                 new StatusEntregaResponse(pedido.getId(), pedido.getStatus()));
-        return paraResponse(comanda, pedido);
+        return entregaPedidoMapper.paraResponse(comanda, pedido);
     }
 
     private void exigirPizzaOuCalzone(List<ItemPedido> itens) {
@@ -117,41 +137,5 @@ public class EntregaService {
         return Optional.ofNullable(pedido.getComandaId())
                 .flatMap(comandaRepository::findById)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_PEDIDO_NAO_ENCONTRADO));
-    }
-
-    private EntregaPedidoResponse paraResponse(Comanda comanda, Pedido pedido) {
-        Set<UUID> produtoIds = pedido.getItens().stream().map(ItemPedido::getProdutoId).collect(Collectors.toSet());
-        Map<UUID, Produto> produtos = produtoRepository.findAllById(produtoIds).stream()
-                .collect(Collectors.toMap(Produto::getId, produto -> produto, (primeiro, segundo) -> primeiro));
-        List<ItemEntregaResponse> itens = pedido.getItens().stream()
-                .map(item -> new ItemEntregaResponse(nomeDoItem(item, produtos), item.getQuantidade(), item.subtotal(),
-                        item.getTamanho() == null ? null : item.getTamanho().name(), categoriaDoItem(item, produtos),
-                        item.getProdutoId(), List.copyOf(item.getSaboresIds()), item.getBordaId(),
-                        item.getObservacao()))
-                .toList();
-        BigDecimal subtotal = pedido.getValorTotal();
-        return new EntregaPedidoResponse(pedido.getId(), pedido.getRegistradoEm(), statusDoCliente(pedido.getStatus()),
-                itens, comanda.getEndereco(), comanda.getFormaPagamento(), comanda.getObservacao(), subtotal,
-                comanda.getTaxaEntrega(), subtotal.add(comanda.getTaxaEntrega()), comanda.getEndereco() == null,
-                pedido.getInicioPreparo(), pedido.getFinalizadoEm(), pedido.getEntregueEm());
-    }
-
-    private String nomeDoItem(ItemPedido item, Map<UUID, Produto> produtos) {
-        Produto produto = produtos.get(item.getProdutoId());
-        return produto == null ? "Item" : produto.getNome();
-    }
-
-    private String categoriaDoItem(ItemPedido item, Map<UUID, Produto> produtos) {
-        Produto produto = produtos.get(item.getProdutoId());
-        return produto == null ? null : produto.getCategoria();
-    }
-
-    static String statusDoCliente(StatusPedido status) {
-        return switch (status) {
-            case REGISTRADO -> "RECEBIDO";
-            case EM_PREPARO, NO_FORNO -> "EM_PREPARO";
-            case PRONTO -> "SAIU_PARA_ENTREGA";
-            case ENTREGUE -> "ENTREGUE";
-        };
     }
 }

@@ -38,7 +38,8 @@ public class SecurityConfig {
     @Bean
     public RoleHierarchy roleHierarchy() {
         return RoleHierarchyImpl.withDefaultRolePrefix()
-                .role(Perfil.ADMIN.name()).implies(Perfil.GARCOM.name(), Perfil.COZINHA.name(), Perfil.CLIENTE.name())
+                .role(Perfil.ADMIN.name()).implies(Perfil.GARCOM.name(), Perfil.COZINHA.name(), Perfil.DELIVERY.name(),
+                        Perfil.CLIENTE.name())
                 .build();
     }
 
@@ -63,6 +64,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requisicoes -> requisicoes
                         .requestMatchers(HttpMethod.POST, "/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/produtos").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/tempos-delivery").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/tempos-delivery").hasRole(Perfil.ADMIN.name())
                         .requestMatchers("/ws/**", "/ws-stomp", "/ws-stomp/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/mesas").hasRole(Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.POST, "/mesas").hasRole(Perfil.ADMIN.name())
@@ -83,8 +86,8 @@ public class SecurityConfig {
                         .hasAnyRole(Perfil.COZINHA.name(), Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.PATCH, "/pedidos/*/entregue").hasRole(Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.PATCH, "/entrega/pedidos/*/entregue")
-                        .hasRole(Perfil.COZINHA.name())
-                        .requestMatchers("/entregas/**").hasRole(Perfil.ADMIN.name())
+                        .hasAnyRole(Perfil.COZINHA.name(), Perfil.DELIVERY.name())
+                        .requestMatchers("/entregas/**").hasRole(Perfil.DELIVERY.name())
                         .requestMatchers("/entrega/**").hasRole(Perfil.CLIENTE.name())
                         .requestMatchers(HttpMethod.PATCH, "/comandas/*/fechar").hasRole(Perfil.GARCOM.name())
                         .requestMatchers(HttpMethod.POST, "/comprovantes/*/imprimir")

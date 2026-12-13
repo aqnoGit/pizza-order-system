@@ -51,8 +51,14 @@ export const API = {
   entrega: {
     pedidos: `${base}/entrega/pedidos`,
     pedido: (id: string) => `${base}/entrega/pedidos/${id}`,
+    cancelarPedido: (id: string) => `${base}/entrega/pedidos/${id}/cancelamento`,
     pedidoEntregue: (id: string) => `${base}/entrega/pedidos/${id}/entregue`,
     paraSair: `${base}/entregas`,
+    tempos: `${base}/tempos-delivery`,
+    pagamentos: `${base}/entregas/pagamentos`,
+    confirmarPagamento: (id: string) => `${base}/entregas/${id}/pagamento`,
+    cancelar: (id: string) => `${base}/entregas/${id}/cancelamento`,
+    confirmacaoEnviada: (id: string) => `${base}/entregas/${id}/confirmacao-enviada`,
   },
 };
 
@@ -68,6 +74,7 @@ export const ROTAS = {
   login: '/login',
   garcom: '/garcom',
   cozinha: '/cozinha',
+  delivery: '/delivery',
   admin: '/admin',
   entrega: {
     inicio: '/entrega',

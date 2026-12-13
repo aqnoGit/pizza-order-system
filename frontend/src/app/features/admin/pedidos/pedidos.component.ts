@@ -73,11 +73,13 @@ interface PedidoHistoricoApi {
 }
 
 const ROTULOS_STATUS: Record<string, string> = {
+  AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
   REGISTRADO: 'Registrado',
   EM_PREPARO: 'Em preparo',
   NO_FORNO: 'No forno',
   PRONTO: 'Pronto',
   ENTREGUE: 'Entregue',
+  CANCELADO: 'Cancelado',
 };
 
 /** O servidor envia as datas em UTC, sem indicar o fuso; aqui são convertidas para a hora local. */
@@ -93,7 +95,7 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
     data: `${momento.getFullYear()}-${mes}-${dia}`,
     hora: `${hora}:${minuto}`,
     pedido: `#${api.id.slice(0, 6).toUpperCase()}`,
-    origem: api.numeroMesa !== null ? `Salão · Mesa ${String(api.numeroMesa).padStart(2, '0')}` : 'Online',
+    origem: api.numeroMesa !== null ? `Salão · Mesa ${String(api.numeroMesa).padStart(2, '0')}` : 'Delivery',
     itens: api.descricao,
     valor: api.valorTotal,
     status,
@@ -238,7 +240,7 @@ export class PedidosComponent {
   });
 
   protected readonly quantidade = computed(() => this.pedidosFiltrados().length);
-  protected readonly total = computed(() => this.pedidosFiltrados().reduce((soma, p) => soma + p.valor, 0));
+  protected readonly total = computed(() => this.pedidosFiltrados().reduce((soma, p) => soma + (p.status === 'Cancelado' ? 0 : p.valor), 0));
 
   protected readonly tamanhoPagina = 8;
   protected readonly pagina = signal(1);

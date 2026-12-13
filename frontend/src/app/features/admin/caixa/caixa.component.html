@@ -137,7 +137,7 @@
 }
 
 @if (confirmacaoAberta()) {
-  <app-modal titulo="Confirmar fechamento" (fechar)="fecharConfirmacao()">
+  <app-modal titulo="Confirmar fechamento" [aviso]="true" (fechar)="fecharConfirmacao()">
     <p class="texto-confirmacao">Deseja fechar o caixa agora? Depois de fechado, o turno não recebe mais lançamentos.</p>
     <div class="acoes-modal">
       <button type="button" class="botao-secundario" (click)="fecharConfirmacao()">Cancelar</button>

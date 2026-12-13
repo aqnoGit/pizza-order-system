@@ -8,6 +8,7 @@ import com.pizzaria.entity.OrigemPedido;
 import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
 import com.pizzaria.entity.StatusPedido;
+import com.pizzaria.entity.TamanhoPizza;
 import com.pizzaria.entity.Usuario;
 import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.PedidoRepository;
@@ -50,15 +51,16 @@ public class EntregasService {
         Map<UUID, Usuario> clientes = usuarioRepository.findAllById(comandas.values().stream()
                         .map(Comanda::getClienteId).filter(Objects::nonNull).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(Usuario::getId, usuario -> usuario));
-        Map<UUID, String> nomesDosProdutos = nomesDosProdutos(pedidos);
+        Map<UUID, Produto> produtos = produtosDos(pedidos);
 
         return pedidos.stream()
-                .map(pedido -> paraResponse(pedido, comandas.get(pedido.getComandaId()), clientes, nomesDosProdutos))
+                .map(pedido -> paraResponse(pedido, comandas.get(pedido.getComandaId()), clientes, produtos))
                 .toList();
     }
 
     private EntregasPedidoResponse paraResponse(Pedido pedido, Comanda comanda, Map<UUID, Usuario> clientes,
-            Map<UUID, String> nomes) {
+            Map<UUID, Produto> produtos) {
+        Map<UUID, String> nomes = produtos.values().stream().collect(Collectors.toMap(Produto::getId, Produto::getNome));
         Usuario cliente = comanda == null || comanda.getClienteId() == null ? null : clientes.get(comanda.getClienteId());
         List<ItemEntrega> pizzas = new ArrayList<>();
         List<ItemEntrega> outros = new ArrayList<>();
@@ -66,7 +68,7 @@ public class EntregasService {
             if (item.getTamanho() != null) {
                 pizzas.add(descreverPizza(item, nomes));
             } else {
-                outros.add(descreverOutro(item, nomes));
+                outros.add(descreverOutro(item, nomes, ehBebida(produtos.get(item.getProdutoId()))));
             }
         }
         BigDecimal taxa = comanda == null ? BigDecimal.ZERO : comanda.getTaxaEntrega();
@@ -77,7 +79,14 @@ public class EntregasService {
                 comanda == null ? null : comanda.getFormaPagamento(),
                 comanda == null ? null : comanda.getObservacao(),
                 pizzas, outros, pedido.getValorTotal().add(taxa), comanda != null && comanda.getEndereco() == null,
-                pedido.getItens().stream().filter(item -> item.getTamanho() != null).mapToInt(ItemPedido::getQuantidade).sum());
+                contarPizzas(pedido, TamanhoPizza.MEDIA), contarPizzas(pedido, TamanhoPizza.GRANDE),
+                pedido.getPagamentoConfirmadoEm() != null, comanda == null ? null : comanda.getTrocoPara(),
+                pedido.getObservacaoPagamento(), pedido.getFinalizadoEm());
+    }
+
+    private static int contarPizzas(Pedido pedido, TamanhoPizza tamanho) {
+        return pedido.getItens().stream().filter(item -> item.getTamanho() == tamanho)
+                .mapToInt(ItemPedido::getQuantidade).sum();
     }
 
     private ItemEntrega descreverPizza(ItemPedido item, Map<UUID, String> nomes) {
@@ -88,19 +97,24 @@ public class EntregasService {
         if (item.getBordaId() != null) {
             descricao += " · Borda " + nomes.getOrDefault(item.getBordaId(), "");
         }
-        return new ItemEntrega(descricao, observacaoDo(item));
+        return new ItemEntrega(descricao, observacaoDo(item), false);
     }
 
-    private ItemEntrega descreverOutro(ItemPedido item, Map<UUID, String> nomes) {
+    private ItemEntrega descreverOutro(ItemPedido item, Map<UUID, String> nomes, boolean bebida) {
         return new ItemEntrega(item.getQuantidade() + "x " + nomes.getOrDefault(item.getProdutoId(), "Item"),
-                observacaoDo(item));
+                observacaoDo(item), bebida);
+    }
+
+    private static boolean ehBebida(Produto produto) {
+        return produto != null && produto.getCategoria() != null
+                && produto.getCategoria().toLowerCase().contains("bebida");
     }
 
     private static String observacaoDo(ItemPedido item) {
         return item.getObservacao() == null || item.getObservacao().isBlank() ? null : item.getObservacao();
     }
 
-    private Map<UUID, String> nomesDosProdutos(List<Pedido> pedidos) {
+    private Map<UUID, Produto> produtosDos(List<Pedido> pedidos) {
         Set<UUID> ids = pedidos.stream().flatMap(pedido -> pedido.getItens().stream()).flatMap(item -> {
             List<UUID> todos = new ArrayList<>(item.getSaboresIds());
             todos.add(item.getProdutoId());
@@ -110,6 +124,6 @@ public class EntregasService {
             return todos.stream();
         }).collect(Collectors.toSet());
         return produtoRepository.findAllById(ids).stream()
-                .collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
+                .collect(Collectors.toMap(Produto::getId, produto -> produto, (primeiro, segundo) -> primeiro));
     }
 }

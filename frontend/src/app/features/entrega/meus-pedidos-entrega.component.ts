@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MoedaPipe } from '../../shared/moeda.pipe';
-import { ETAPAS_STATUS, PedidoEntrega, StatusEntrega } from './dados';
+import { PedidoEntrega, rotuloDoStatus } from './dados';
 import { EntregaService } from './entrega.service';
 
 @Component({
@@ -25,7 +25,7 @@ import { EntregaService } from './entrega.service';
               <span class="texto">
                 <strong>Pedido #{{ pedido.id.slice(-6).toUpperCase() }}</strong>
                 <small>{{ quando(pedido.criadoEm) }}</small>
-                <span class="status" [class.entregue]="pedido.status === 'ENTREGUE'">{{ rotuloStatus(pedido.status) }}</span>
+                <span class="status" [class.entregue]="pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO'">{{ rotuloDoStatus(pedido.status, pedido.retirada) }}</span>
               </span>
               <span class="total">{{ pedido.total | moeda }}</span>
             </a>
@@ -124,9 +124,7 @@ export class MeusPedidosEntregaComponent {
     });
   }
 
-  protected rotuloStatus(status: StatusEntrega): string {
-    return ETAPAS_STATUS.find((etapa) => etapa.status === status)?.rotulo ?? status;
-  }
+  protected readonly rotuloDoStatus = rotuloDoStatus;
 
   protected quando(criadoEm: string): string {
     const texto = /[zZ]|[+-]\d{2}:\d{2}$/.test(criadoEm) ? criadoEm : criadoEm.replace(/(\.\d{3})\d+/, '$1') + 'Z';

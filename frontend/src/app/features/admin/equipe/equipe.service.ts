@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 
-export type PerfilIntegrante = 'Administrador' | 'Garçom' | 'Cozinha';
+export type PerfilIntegrante = 'Administrador' | 'Garçom' | 'Cozinha' | 'Delivery';
 
 export interface Integrante {
   id: string;
@@ -16,7 +16,7 @@ export interface Integrante {
 /** A senha é enviada no cadastro, mas não fica guardada na lista. */
 export type DadosIntegrante = Omit<Integrante, 'id' | 'usuario'> & { usuario: string; senha: string };
 
-type PerfilApi = 'ADMIN' | 'GARCOM' | 'COZINHA';
+type PerfilApi = 'ADMIN' | 'GARCOM' | 'COZINHA' | 'DELIVERY';
 
 interface IntegranteApi {
   id: string;
@@ -37,12 +37,14 @@ const PERFIL_PARA_API: Record<PerfilIntegrante, PerfilApi> = {
   Administrador: 'ADMIN',
   Garçom: 'GARCOM',
   Cozinha: 'COZINHA',
+  Delivery: 'DELIVERY',
 };
 
 const PERFIL_DA_API: Record<PerfilApi, PerfilIntegrante> = {
   ADMIN: 'Administrador',
   GARCOM: 'Garçom',
   COZINHA: 'Cozinha',
+  DELIVERY: 'Delivery',
 };
 
 function paraIntegrante(api: IntegranteApi): Integrante {

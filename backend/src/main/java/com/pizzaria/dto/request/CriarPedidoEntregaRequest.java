@@ -3,16 +3,20 @@ package com.pizzaria.dto.request;
 import com.pizzaria.entity.FormaPagamento;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 
 public record CriarPedidoEntregaRequest(@NotEmpty List<@Valid ItemPedidoRequest> itens,
         @Valid EnderecoEntregaRequest endereco,
         @NotNull FormaPagamento pagamento,
         @Size(max = 500) String observacao,
-        Boolean retirada) {
+        Boolean retirada,
+        @Positive @Digits(integer = 5, fraction = 2) BigDecimal trocoPara) {
 
     public boolean ehRetirada() {
         return Boolean.TRUE.equals(retirada);

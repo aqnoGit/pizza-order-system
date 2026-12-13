@@ -6,6 +6,7 @@ import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-ob
 import { DiscoFatiasComponent } from '../../shared/disco-fatias/disco-fatias.component';
 import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
 import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opcoes.component';
+import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { semAcento } from '../../shared/util/texto';
 import { TamanhoEntrega, TipoPizzaEntrega } from './dados';
@@ -19,6 +20,7 @@ import { EntregaService } from './entrega.service';
     DiscoFatiasComponent,
     FaixaEscolhaComponent,
     ListaOpcoesComponent,
+    SimNaoComponent,
     TituloPaginaComponent,
   ],
   template: `
@@ -61,10 +63,7 @@ import { EntregaService } from './entrega.service';
 
       @if (servico.bordas().length > 0) {
         <span class="rotulo-campo">Vai querer borda recheada?</span>
-        <div class="sim-nao" role="radiogroup" aria-label="Borda recheada">
-          <button type="button" role="radio" [class.ativo]="querBorda() === true" [attr.aria-checked]="querBorda() === true" (click)="responderBorda(true)">Sim</button>
-          <button type="button" role="radio" [class.ativo]="querBorda() === false" [attr.aria-checked]="querBorda() === false" (click)="responderBorda(false)">Não</button>
-        </div>
+        <app-sim-nao class="resposta-borda" rotulo="Borda recheada" [resposta]="querBorda()" (respostaChange)="responderBorda($event === true)" />
         @if (querBorda()) {
           <app-lista-opcoes
             class="bordas"
@@ -152,27 +151,8 @@ import { EntregaService } from './entrega.service';
     .depois-dos-sabores {
       scroll-margin-top: 70px;
     }
-    .sim-nao {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+    .resposta-borda {
       margin-bottom: 12px;
-    }
-    .sim-nao button {
-      height: 44px;
-      border: 1px solid #d9d0c2;
-      border-radius: 10px;
-      background: #fff;
-      font: inherit;
-      font-size: 15px;
-      color: #2a2a2a;
-      cursor: pointer;
-    }
-    .sim-nao button.ativo {
-      border-color: var(--cor-marca, #a13337);
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-      font-weight: 600;
     }
     .bordas {
       margin-bottom: 16px;

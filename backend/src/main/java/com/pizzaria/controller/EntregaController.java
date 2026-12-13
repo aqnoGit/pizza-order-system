@@ -4,6 +4,7 @@ import com.pizzaria.dto.request.ConfirmarEntregaRequest;
 import com.pizzaria.dto.request.CriarPedidoEntregaRequest;
 import com.pizzaria.dto.response.EntregaPedidoResponse;
 import com.pizzaria.service.EntregaService;
+import com.pizzaria.service.PagamentoEntregaService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class EntregaController {
 
     private final EntregaService entregaService;
+    private final PagamentoEntregaService pagamentoEntregaService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -43,9 +45,16 @@ public class EntregaController {
         return entregaService.buscar(UUID.fromString(autenticacao.getName()), id);
     }
 
+    @PatchMapping("/{id}/cancelamento")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelar(@PathVariable UUID id, Authentication autenticacao) {
+        pagamentoEntregaService.cancelarDoCliente(UUID.fromString(autenticacao.getName()), id);
+    }
+
     @PatchMapping("/{id}/entregue")
     public EntregaPedidoResponse marcarEntregue(@PathVariable UUID id,
             @Valid @RequestBody(required = false) ConfirmarEntregaRequest requisicao) {
-        return entregaService.marcarEntregue(id, requisicao == null ? null : requisicao.observacao());
+        return requisicao == null ? entregaService.marcarEntregue(id, null, true)
+                : entregaService.marcarEntregue(id, requisicao.observacao(), !requisicao.semPagamento());
     }
 }

@@ -25,7 +25,8 @@ public class EquipeService {
 
     public static final String MENSAGEM_SENHA_OBRIGATORIA = "Informe a senha do novo integrante";
 
-    private static final List<Perfil> PERFIS_DA_EQUIPE = List.of(Perfil.GARCOM, Perfil.COZINHA, Perfil.ADMIN);
+    private static final List<Perfil> PERFIS_DA_EQUIPE =
+            List.of(Perfil.GARCOM, Perfil.COZINHA, Perfil.DELIVERY, Perfil.ADMIN);
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;

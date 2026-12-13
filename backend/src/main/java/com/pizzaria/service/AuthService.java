@@ -22,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private static final List<Perfil> PERFIS_FUNCIONARIO = List.of(Perfil.GARCOM, Perfil.COZINHA, Perfil.ADMIN);
+    private static final List<Perfil> PERFIS_FUNCIONARIO =
+            List.of(Perfil.GARCOM, Perfil.COZINHA, Perfil.DELIVERY, Perfil.ADMIN);
     public static final String MENSAGEM_TELEFONE_CADASTRADO = "Telefone ja cadastrado";
     private static final List<Perfil> PERFIS_CLIENTE = List.of(Perfil.CLIENTE);
 

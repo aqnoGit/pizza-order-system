@@ -56,19 +56,20 @@ class UsuariosMigrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void aceitaOsQuatroPerfisEPreencheCriadoEm() {
+    void aceitaOsCincoPerfisEPreencheCriadoEm() {
         UUID clienteId = UUID.randomUUID();
         jdbcTemplate.update(INSERIR_USUARIO, clienteId, "Ana", "11999990001", "CLIENTE", null);
         jdbcTemplate.update(INSERIR_USUARIO, UUID.randomUUID(), "Bia", "11999990002", "GARCOM", "hash");
         jdbcTemplate.update(INSERIR_USUARIO, UUID.randomUUID(), "Caio", "11999990003", "COZINHA", "hash");
         jdbcTemplate.update(INSERIR_USUARIO, UUID.randomUUID(), "Eva", "11999990005", "ADMIN", "hash");
+        jdbcTemplate.update(INSERIR_USUARIO, UUID.randomUUID(), "Gil", "11999990006", "DELIVERY", "hash");
 
         Integer total = jdbcTemplate.queryForObject(
-                "select count(*) from usuarios where perfil in ('CLIENTE', 'GARCOM', 'COZINHA', 'ADMIN')", Integer.class);
+                "select count(*) from usuarios where perfil in ('CLIENTE', 'GARCOM', 'COZINHA', 'DELIVERY', 'ADMIN')", Integer.class);
         Integer comCriadoEm = jdbcTemplate.queryForObject(
                 "select count(*) from usuarios where id = ? and criado_em is not null", Integer.class, clienteId);
 
-        assertThat(total).isGreaterThanOrEqualTo(4);
+        assertThat(total).isGreaterThanOrEqualTo(5);
         assertThat(comCriadoEm).isEqualTo(1);
     }
 

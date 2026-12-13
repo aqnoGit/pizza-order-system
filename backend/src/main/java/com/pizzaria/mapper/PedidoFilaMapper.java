@@ -28,7 +28,7 @@ public class PedidoFilaMapper {
 
     public PedidoFilaResponse paraResponse(Pedido pedido, Integer numeroMesa, Map<UUID, String> nomesDosProdutos,
             Map<UUID, String> categoriasDosProdutos, boolean prioritario, boolean retirada) {
-        return new PedidoFilaResponse(pedido.getId(), pedido.getOrigem(), numeroMesa, pedido.getRegistradoEm(),
+        return new PedidoFilaResponse(pedido.getId(), pedido.getOrigem(), numeroMesa, pedido.liberadoParaCozinhaEm(),
                 pedido.getStatus(), pedido.getInicioPreparo(),
                 pedido.getItens().stream()
                         .map(item -> paraItemResponse(item, nomesDosProdutos, categoriasDosProdutos)).toList(),

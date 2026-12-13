@@ -63,7 +63,7 @@ class AuthServiceTest {
 
         authService.loginFuncionario(new LoginFuncionarioRequest("joao", "segredo"));
 
-        verify(usuarioRepository).findByNomeAndPerfilIn("joao", java.util.List.of(Perfil.GARCOM, Perfil.COZINHA, Perfil.ADMIN));
+        verify(usuarioRepository).findByNomeAndPerfilIn("joao", java.util.List.of(Perfil.GARCOM, Perfil.COZINHA, Perfil.DELIVERY, Perfil.ADMIN));
     }
 
     @Test
