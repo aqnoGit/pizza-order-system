@@ -139,10 +139,12 @@ export class EntregaLayoutComponent {
   protected readonly abas = ABAS_ENTREGA;
 
   constructor() {
-    // A área da barra de status do celular usa o fundo da página; no delivery ela fica no vermelho do header.
-    const raiz = inject(DOCUMENT).documentElement;
-    raiz.style.backgroundColor = 'var(--cor-marca, #a13337)';
-    inject(DestroyRef).onDestroy(() => raiz.style.removeProperty('background-color'));
+    // A área da barra de status do celular usa o fundo da página (no iPhone, o do body); no delivery
+    // ela fica no vermelho do header. O conteúdo continua branco porque o layout tem fundo próprio.
+    const documento = inject(DOCUMENT);
+    const fundos = [documento.documentElement, documento.body];
+    fundos.forEach((el) => (el.style.backgroundColor = 'var(--cor-marca, #a13337)'));
+    inject(DestroyRef).onDestroy(() => fundos.forEach((el) => el.style.removeProperty('background-color')));
     inject(FotosVitrineService).carregar();
   }
 
