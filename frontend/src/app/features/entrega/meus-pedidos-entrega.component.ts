@@ -11,7 +11,7 @@ import { EntregaService } from './entrega.service';
   selector: 'app-meus-pedidos-entrega',
   imports: [TituloPaginaComponent, MoedaPipe, RouterLink],
   template: `
-    <app-titulo-pagina>Meus pedidos</app-titulo-pagina>
+    <app-titulo-pagina [fixo]="true">Meus pedidos</app-titulo-pagina>
 
     @if (carregando()) {
       <p class="aviso">Carregando seus pedidos...</p>

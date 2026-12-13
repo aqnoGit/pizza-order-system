@@ -2,13 +2,27 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RelogioService } from '../../core/tempo/relogio.service';
 import { tempoDecorrido } from '../../shared/util/data';
 import { MoedaPipe } from '../../shared/moeda.pipe';
+import { formatarTelefone } from '../../shared/util/texto';
+import { linkConversaWhatsApp } from '../entrega/whatsapp';
 
 @Component({
   selector: 'app-cartao-pedido',
   imports: [MoedaPipe],
   template: `
     <header>
-      <strong>{{ nome() }}</strong>
+      <span class="quem">
+        <strong>{{ nome() }}</strong>
+        @if (telefoneFormatado(); as numero) {
+          <span class="tel">
+            -
+            @if (whatsapp(); as link) {
+              <a class="contato" [href]="link" target="_blank" rel="noopener" title="Conversar no WhatsApp">{{ numero }}</a>
+            } @else {
+              <span class="contato">{{ numero }}</span>
+            }
+          </span>
+        }
+      </span>
       <span class="total">{{ total() | moeda }}</span>
     </header>
     <p class="itens">
@@ -35,7 +49,9 @@ import { MoedaPipe } from '../../shared/moeda.pipe';
         <span class="espera" [class.demorando]="tempo.minutos >= alertaMin()">{{ tempo.texto }}</span>
       }
       <span class="numero">#{{ id().slice(-6).toUpperCase() }}</span>
-      @if (pagamento()) {
+      @if (cobranca(); as c) {
+        <span class="selo" [class.pago]="c.pago" [class.cobrar]="!c.pago">{{ c.texto }}</span>
+      } @else if (pagamento()) {
         <span class="pagamento">{{ pagamento() }}</span>
       }
       <div class="acoes" [class.embaixo]="acoesEmbaixo()">
@@ -44,6 +60,13 @@ import { MoedaPipe } from '../../shared/moeda.pipe';
     </footer>
   `,
   styles: `
+    .quem { min-width: 0; }
+    .selo { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .selo.pago { background: #e3f1e5; color: #22632e; }
+    .selo.cobrar { background: #fde9b8; color: #6b4a00; }
+    .tel { font-size: 13px; color: #6b6b6b; }
+    .contato { font-weight: 600; color: var(--cor-marca, #a13337); text-decoration: none; white-space: nowrap; }
+    a.contato:hover { text-decoration: underline; }
     :host {
       display: flex;
       flex: none;
@@ -204,9 +227,12 @@ export class CartaoPedidoComponent {
   readonly total = input.required<number>();
   readonly cliente = input<string | null>(null);
   readonly endereco = input<string | null>(null);
+  readonly telefone = input<string | null>(null);
   readonly itens = input<string[]>([]);
   readonly bebidas = input<string[]>([]);
   readonly pagamento = input('');
+  /** Para quem leva o pedido: já está pago ou precisa cobrar na entrega/retirada. */
+  readonly cobranca = input<{ pago: boolean; texto: string } | null>(null);
   readonly trocoPara = input<number | null>(null);
   readonly observacao = input<string | null>(null);
   readonly notaInterna = input<string | null>(null);
@@ -221,4 +247,12 @@ export class CartaoPedidoComponent {
   });
 
   protected readonly nome = computed(() => this.cliente() ?? 'Cliente');
+  protected readonly digitos = computed(() => (this.telefone() ?? '').replace(/\D/g, ''));
+  protected readonly telefoneFormatado = computed(() => (this.digitos().length >= 10 ? formatarTelefone(this.digitos()) : null));
+  protected readonly whatsapp = computed(() =>
+    linkConversaWhatsApp(
+      this.telefone(),
+      `Olá, ${this.nome()}! Aqui é da Pede Pizza, sobre o seu pedido #${this.id().slice(-6).toUpperCase()}.`,
+    ),
+  );
 }

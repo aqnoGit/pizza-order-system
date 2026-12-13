@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { formatarTelefone } from '../../shared/util/texto';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EntregaService } from './entrega.service';
 
@@ -23,7 +23,7 @@ import { EntregaService } from './entrega.service';
           @if (criando()) {
             <label>
               <span>Nome</span>
-              <input type="text" autocomplete="name" [value]="nome()" (input)="nome.set(valor($event))" />
+              <input type="text" class="campo-nome" autocomplete="name" [value]="nome()" (input)="nome.set(valor($event))" />
             </label>
           }
           <label>
@@ -31,6 +31,9 @@ import { EntregaService } from './entrega.service';
             <input type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" [value]="telefone()" (input)="telefone.set(formatarTelefone(valor($event)))" />
           </label>
 
+          @if (aviso()) {
+            <p class="aviso" role="status">{{ aviso() }}</p>
+          }
           @if (erro()) {
             <p class="erro" role="alert">{{ erro() }}</p>
           }
@@ -113,6 +116,14 @@ import { EntregaService } from './entrega.service';
       color: var(--cor-marca, #a13337);
       font-weight: 600;
     }
+    .aviso {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f5f0e8;
+      color: #2a2a2a;
+      font-size: 14px;
+    }
     .botao {
       height: 48px;
       border: none;
@@ -135,11 +146,15 @@ export class EntrarEntregaComponent {
   private readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
+  private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly criando = signal(false);
   protected readonly nome = signal('');
   protected readonly telefone = signal('');
   protected readonly erro = signal<string | null>(null);
+  /** Orientação quando o telefone não tem conta (ou já tem): troca de aba sem tratar como erro. */
+  protected readonly aviso = signal<string | null>(null);
   protected readonly enviando = signal(false);
 
   protected valor(evento: Event): string {
@@ -149,6 +164,7 @@ export class EntrarEntregaComponent {
   protected trocar(criando: boolean): void {
     this.criando.set(criando);
     this.erro.set(null);
+    this.aviso.set(null);
   }
 
   protected enviarTelefone(evento: Event): void {
@@ -163,6 +179,7 @@ export class EntrarEntregaComponent {
       return;
     }
     this.erro.set(null);
+    this.aviso.set(null);
     this.enviando.set(true);
     const acao = this.criando() ? this.servico.cadastrar(this.nome(), digitos) : this.servico.entrar(digitos);
     acao.subscribe({
@@ -172,6 +189,20 @@ export class EntrarEntregaComponent {
       },
       error: (erro: HttpErrorResponse) => {
         this.enviando.set(false);
+        if (!this.criando() && erro.status === 401) {
+          // Telefone sem conta: leva para Criar conta com o número já preenchido.
+          this.criando.set(true);
+          this.aviso.set('Ainda não há conta com este telefone. Informe seu nome para criar a sua.');
+          afterNextRender(() => this.elemento.nativeElement.querySelector<HTMLInputElement>('.campo-nome')?.focus(), {
+            injector: this.injector,
+          });
+          return;
+        }
+        if (this.criando() && erro.status === 409) {
+          this.criando.set(false);
+          this.aviso.set('Este telefone já tem conta. Toque em Continuar para entrar.');
+          return;
+        }
         this.erro.set(erro.status === 400 ? 'Confira os dados informados.' : 'Não foi possível entrar agora. Tente de novo.');
       },
     });

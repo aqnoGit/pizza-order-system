@@ -99,8 +99,8 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
           <input type="text" [value]="bairro()" (input)="bairro.set(valor($event))" />
         </label>
         <label class="larga">
-          <span>Complemento</span>
-          <input type="text" [value]="complemento()" (input)="complemento.set(valor($event))" />
+          <span>Ponto de referência</span>
+          <input type="text" placeholder="Ex.: ao lado da igreja" [value]="complemento()" (input)="complemento.set(valor($event))" />
         </label>
       </div>
     </section>
@@ -115,6 +115,22 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
           </button>
         }
       </div>
+      @if (pagamento() === 'CARTAO') {
+        <p class="pergunta">Como prefere pagar com cartão?</p>
+        <div class="formas cartao" role="radiogroup" aria-label="Como pagar com cartão">
+          <button type="button" role="radio" [attr.aria-checked]="cartaoNaEntrega() === false" [class.ativa]="cartaoNaEntrega() === false" (click)="escolherCartao(false)">
+            Pelo link
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="cartaoNaEntrega() === true" [class.ativa]="cartaoNaEntrega() === true" (click)="escolherCartao(true)">
+            Na maquininha
+          </button>
+        </div>
+        @if (cartaoNaEntrega() === false) {
+          <p class="aviso-retirada">O link de pagamento será enviado no seu WhatsApp.</p>
+        } @else if (cartaoNaEntrega() === true) {
+          <p class="aviso-retirada">O pagamento deverá ser feito na entrega/retirada.</p>
+        }
+      }
       @if (pagamento() === 'DINHEIRO') {
         <p class="pergunta">Precisa de troco?</p>
         <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
@@ -322,6 +338,12 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
+    .formas.cartao {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .formas.cartao button {
+      white-space: nowrap;
+    }
     .formas button {
       height: 44px;
       border: 1px solid #d9d0c2;
@@ -356,6 +378,8 @@ export class FinalizarEntregaComponent {
   protected readonly pagamento = signal<FormaPagamentoEntrega>('PIX');
   protected readonly observacao = signal('');
   protected readonly querTroco = signal<boolean | null>(null);
+  /** Só vale para cartão: true = maquininha na entrega/retirada, false = link de pagamento. */
+  protected readonly cartaoNaEntrega = signal<boolean | null>(null);
   protected readonly trocoTexto = signal('');
   private readonly trocoPara = computed(() =>
     this.pagamento() === 'DINHEIRO' && this.querTroco() ? lerValorEmReais(this.trocoTexto()) : null,
@@ -403,6 +427,11 @@ export class FinalizarEntregaComponent {
     this.router.navigateByUrl(rota);
   }
 
+  protected escolherCartao(naEntrega: boolean): void {
+    this.cartaoNaEntrega.set(naEntrega);
+    this.erro.set(null);
+  }
+
   protected rotulo(forma: FormaPagamentoEntrega): string {
     return ROTULO_PAGAMENTO[forma];
   }
@@ -424,6 +453,10 @@ export class FinalizarEntregaComponent {
       this.erro.set('Preencha rua e bairro para a entrega.');
       return;
     }
+    if (this.pagamento() === 'CARTAO' && this.cartaoNaEntrega() === null) {
+      this.erro.set('Escolha se vai pagar o cartão pelo link ou na maquininha.');
+      return;
+    }
     if (this.pagamento() === 'DINHEIRO' && this.querTroco() === null) {
       this.erro.set('Diga se você precisa de troco.');
       return;
@@ -440,6 +473,7 @@ export class FinalizarEntregaComponent {
         this.pagamento(),
         this.observacao(),
         this.trocoPara(),
+        this.cartaoNaEntrega() === true,
       )
       .subscribe({
         next: (pedido) => this.router.navigateByUrl(`/entrega/pedido/${pedido.id}`),

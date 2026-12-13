@@ -35,7 +35,8 @@ public class EntregaPedidoMapper {
                 itens, comanda.getEndereco(), comanda.getFormaPagamento(), comanda.getObservacao(), subtotal,
                 comanda.getTaxaEntrega(), subtotal.add(comanda.getTaxaEntrega()), comanda.getEndereco() == null,
                 pedido.getInicioPreparo(), pedido.getFinalizadoEm(), pedido.getEntregueEm(),
-                pedido.getPagamentoConfirmadoEm(), comanda.getTrocoPara());
+                pedido.getPagamentoConfirmadoEm(), comanda.getTrocoPara(), comanda.isCartaoNaEntrega(),
+                pedido.getCanceladoEm());
     }
 
     private ItemEntregaResponse paraItem(ItemPedido item, Produto produto) {

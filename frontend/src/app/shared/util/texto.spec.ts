@@ -1,4 +1,4 @@
-import { formatarTelefone, formatarValorDigitado, iniciais, lerValorEmReais } from './texto';
+import { formatarTelefone, formatarValorDigitado, iniciais, lerValorEmReais, nomeDoItem } from './texto';
 
 describe('iniciais', () => {
   it('deve pegar a primeira letra dos dois primeiros nomes', () => {
@@ -52,5 +52,20 @@ describe('formatarTelefone', () => {
     expect(formatarTelefone('1')).toBe('1');
     expect(formatarTelefone('11a9')).toBe('(11) 9');
     expect(formatarTelefone('119999988887777')).toBe('(11) 99999-8888');
+  });
+});
+
+describe('nomeDoItem', () => {
+  it('coloca "Calzone" antes do sabor do calzone', () => {
+    expect(nomeDoItem('Calpira', 'Calzone')).toBe('Calzone Calpira');
+  });
+
+  it('nao repete quando o nome ja comeca com Calzone', () => {
+    expect(nomeDoItem('Calzone de Frango', 'Calzone')).toBe('Calzone de Frango');
+  });
+
+  it('mantem o nome dos outros itens', () => {
+    expect(nomeDoItem('Água Mineral', 'Bebidas')).toBe('Água Mineral');
+    expect(nomeDoItem('Coca-Cola', null)).toBe('Coca-Cola');
   });
 });

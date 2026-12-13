@@ -84,7 +84,7 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.subtotal").value(85.0))
                 .andExpect(jsonPath("$.taxa").value(5.0))
                 .andExpect(jsonPath("$.total").value(90.0))
-                .andExpect(jsonPath("$.endereco").value("Rua das Flores, 100 - Centro (Ap 2)"))
+                .andExpect(jsonPath("$.endereco").value("Rua das Flores, 100 - Centro · Ref.: Ap 2"))
                 .andExpect(jsonPath("$.itens[0].quantidade").value(2))
                 .andReturn();
         String pedidoId = com.jayway.jsonpath.JsonPath.read(criado.getResponse().getContentAsString(), "$.id");
@@ -281,7 +281,7 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpo().replace("\"numero\":\"100\"", "\"numero\":\"\"")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.endereco").value("Rua das Flores, s/n - Centro (Ap 2)"));
+                .andExpect(jsonPath("$.endereco").value("Rua das Flores, s/n - Centro · Ref.: Ap 2"));
     }
 
     @Test
@@ -359,6 +359,38 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$[?(@.id == '" + pedidoId + "')]").isEmpty());
         mockMvc.perform(get("/entregas/pagamentos").header(HttpHeaders.AUTHORIZATION, bearerAdmin()))
                 .andExpect(jsonPath("$[?(@.pedido.id == '" + pedidoId + "')].pedido.pagamento").value("CARTAO"));
+    }
+
+    @Test
+    void cartaoNaMaquininhaVaiDiretoParaACozinhaEAvisaQuemEntrega() throws Exception {
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'Cliente', ?, 'CLIENTE', 'Ana Souza')",
+                clienteId, TELEFONE_CLIENTE);
+        String maquininha = corpo().replace("\"pagamento\":\"PIX\"", "\"pagamento\":\"CARTAO\",\"cartaoNaEntrega\":true");
+
+        String pedidoId = idDoPedido(mockMvc.perform(post("/entrega/pedidos")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(clienteId))
+                        .contentType(MediaType.APPLICATION_JSON).content(maquininha))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("RECEBIDO"))
+                .andExpect(jsonPath("$.cartaoNaEntrega").value(true)).andReturn());
+
+        mockMvc.perform(get("/entregas/pagamentos").header(HttpHeaders.AUTHORIZATION, bearerAdmin()))
+                .andExpect(jsonPath("$[?(@.pedido.id == '" + pedidoId + "')]").isEmpty());
+        jdbcTemplate.update("update pedidos set status = 'PRONTO' where id = ?::uuid", pedidoId);
+        mockMvc.perform(get("/entregas").header(HttpHeaders.AUTHORIZATION, bearerAdmin()))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoId + "')].cartaoNaEntrega").value(true))
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoId + "')].pago").value(false));
+    }
+
+    @Test
+    void maquininhaSoValeParaCartao() throws Exception {
+        jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) values (?, 'Cliente', ?, 'CLIENTE', 'Ana Souza')",
+                clienteId, TELEFONE_CLIENTE);
+        String pixNaMaquininha = corpo().replace("\"pagamento\":\"PIX\"", "\"pagamento\":\"PIX\",\"cartaoNaEntrega\":true");
+
+        mockMvc.perform(post("/entrega/pedidos").header(HttpHeaders.AUTHORIZATION, bearer(clienteId))
+                        .contentType(MediaType.APPLICATION_JSON).content(pixNaMaquininha))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

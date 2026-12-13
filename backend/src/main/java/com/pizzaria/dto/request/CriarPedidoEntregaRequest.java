@@ -16,7 +16,17 @@ public record CriarPedidoEntregaRequest(@NotEmpty List<@Valid ItemPedidoRequest>
         @NotNull FormaPagamento pagamento,
         @Size(max = 500) String observacao,
         Boolean retirada,
-        @Positive @Digits(integer = 5, fraction = 2) BigDecimal trocoPara) {
+        @Positive @Digits(integer = 5, fraction = 2) BigDecimal trocoPara,
+        Boolean cartaoNaEntrega) {
+
+    public boolean pagaCartaoNaEntrega() {
+        return Boolean.TRUE.equals(cartaoNaEntrega);
+    }
+
+    @AssertTrue(message = "Maquininha so vale para pagamento com cartao")
+    public boolean isMaquininhaSoComCartao() {
+        return !pagaCartaoNaEntrega() || pagamento == FormaPagamento.CARTAO;
+    }
 
     public boolean ehRetirada() {
         return Boolean.TRUE.equals(retirada);

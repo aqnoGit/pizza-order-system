@@ -29,7 +29,7 @@ class ComandasMigrationTest extends PostgresIntegrationTest {
                 .containsExactlyInAnyOrder(
                         "id", "mesa_id", "garcom_id", "status", "aberta_em", "fechada_em", "valor_total", "observacao",
                         "caixa_id", "forma_pagamento", "cliente_id", "endereco", "taxa_entrega",
-                        "troco_para");
+                        "troco_para", "cartao_na_entrega");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "status")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "valor_total")).isEqualTo("numeric");

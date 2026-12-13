@@ -68,8 +68,11 @@ export interface PedidoEntrega {
   inicioPreparo?: string | null;
   finalizadoEm?: string | null;
   entregueEm?: string | null;
+  canceladoEm?: string | null;
   pagamentoConfirmadoEm?: string | null;
   trocoPara?: number | null;
+  /** Cartão passado na maquininha na entrega/retirada, em vez do link de pagamento. */
+  cartaoNaEntrega?: boolean;
   pagamento: FormaPagamentoEntrega;
   observacao: string;
   subtotal: number;
@@ -173,3 +176,12 @@ export function bordasDoCardapio(produtos: ProdutoApi[]): BordaEntrega[] {
     .map((produto) => ({ id: produto.id, nome: produto.nome, preco: produto.preco ?? 0 }));
 }
 
+/** Forma de pagamento como o cliente e a equipe leem, incluindo o cartão na maquininha. */
+export function rotuloPagamentoDoPedido(pedido: Pick<PedidoEntrega, 'pagamento' | 'cartaoNaEntrega'>): string {
+  return pedido.pagamento === 'CARTAO' && pedido.cartaoNaEntrega ? 'Cartão na maquininha' : ROTULO_PAGAMENTO[pedido.pagamento];
+}
+
+/** Pix e cartão pelo link são pagos no ato do pedido; cartão na maquininha é cobrado na entrega. */
+export function pagaNoAtoDoPedido(pedido: Pick<PedidoEntrega, 'pagamento' | 'cartaoNaEntrega'>): boolean {
+  return pedido.pagamento === 'PIX' || (pedido.pagamento === 'CARTAO' && !pedido.cartaoNaEntrega);
+}

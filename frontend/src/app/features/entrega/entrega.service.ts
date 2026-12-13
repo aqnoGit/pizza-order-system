@@ -432,9 +432,16 @@ export class EntregaService {
     }
   }
 
-  criarPedido(endereco: EnderecoEntrega | null, pagamento: FormaPagamentoEntrega, observacao: string, trocoPara: number | null = null): Observable<PedidoEntrega> {
+  criarPedido(
+    endereco: EnderecoEntrega | null,
+    pagamento: FormaPagamentoEntrega,
+    observacao: string,
+    trocoPara: number | null = null,
+    cartaoNaEntrega = false,
+  ): Observable<PedidoEntrega> {
     const corpo = {
       trocoPara,
+      cartaoNaEntrega: pagamento === 'CARTAO' && cartaoNaEntrega,
       itens: this.itens().map((item) => {
         if (item.saboresIds) {
           return {

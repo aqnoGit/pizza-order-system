@@ -1,5 +1,6 @@
 import { PIZZARIA } from '../../core/config/pizzaria';
-import { ItemPedidoEntrega, PedidoEntrega, ROTULO_PAGAMENTO } from './dados';
+import { nomeDoItem } from '../../shared/util/texto';
+import { ItemPedidoEntrega, PedidoEntrega, rotuloPagamentoDoPedido } from './dados';
 
 export const WHATSAPP_PIZZARIA = PIZZARIA.whatsapp;
 
@@ -39,7 +40,7 @@ function linhasDaPizza(item: ItemPedidoEntrega, nomeDoProduto: NomeDoProduto): s
 }
 
 function linhasDoItem(item: ItemPedidoEntrega): string[] {
-  const linhas = [`▪️ ${item.quantidade}x ${item.nome} — ${reais(item.subtotal)}`];
+  const linhas = [`▪️ ${item.quantidade}x ${nomeDoItem(item.nome, item.categoria)} — ${reais(item.subtotal)}`];
   if (item.observacao) {
     linhas.push(`   _Obs: ${item.observacao}_`);
   }
@@ -89,7 +90,7 @@ function montarTexto(
   }
   linhas.push(
     `💰 *Total: ${reais(pedido.total)}*`,
-    `💳 *Pagamento:* ${ROTULO_PAGAMENTO[pedido.pagamento]}`,
+    `💳 *Pagamento:* ${rotuloPagamentoDoPedido(pedido)}`,
     ...(pedido.trocoPara ? [`💵 *Troco para ${reais(pedido.trocoPara)}* (levar ${reais(pedido.trocoPara - pedido.total)})`] : []),
     SEPARADOR,
     '',
@@ -134,7 +135,7 @@ export function textoCobrancaWhatsApp(pedido: PedidoEntrega, nomeCliente?: strin
     `Estamos aguardando ${pendencia} para confirmar o seu pedido *#${numeroDoPedido(pedido)}*.`,
     '',
     `💰 *Total: ${reais(pedido.total)}*`,
-    `💳 *Pagamento:* ${ROTULO_PAGAMENTO[pedido.pagamento]}`,
+    `💳 *Pagamento:* ${rotuloPagamentoDoPedido(pedido)}`,
     '',
     'Se você já enviou, desconsidere esta mensagem. Obrigado!',
   ].join('\n');
@@ -156,6 +157,11 @@ function linkComTexto(numero: string, texto: string): string {
 export function linkConversaWhatsApp(telefone: string | null, texto: string): string | null {
   const numero = numeroWhatsApp(telefone);
   return numero ? linkComTexto(numero, texto) : null;
+}
+
+/** Conversa livre com a pizzaria sobre o pedido: a pessoa completa a mensagem. */
+export function linkMensagemWhatsApp(pedido: PedidoEntrega): string | null {
+  return WHATSAPP_PIZZARIA ? linkComTexto(WHATSAPP_PIZZARIA, `Olá! Sobre o meu pedido #${numeroDoPedido(pedido)}: `) : null;
 }
 
 export function linkComprovanteWhatsApp(pedido: PedidoEntrega, nomeCliente?: string | null): string | null {

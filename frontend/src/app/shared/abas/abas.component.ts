@@ -62,9 +62,11 @@ export interface Aba {
     .aba.ativa ng-icon ::ng-deep svg {
       fill: currentColor;
     }
+    /* Ícones com detalhes por dentro (ex.: sacola): só o contorno, o primeiro traço, fica cheio;
+       os outros aparecem em branco por cima, senão o ícone ativo vira um borrão. */
     .aba.ativa.vazada ng-icon ::ng-deep svg > :not(:first-child) {
       stroke: #fff;
-      fill: #fff;
+      fill: none;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

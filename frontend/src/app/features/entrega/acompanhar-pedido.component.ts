@@ -13,8 +13,16 @@ import { map } from 'rxjs';
 import { ModalComponent } from '../../shared/admin-ui/modal.component';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { CRIAR_CLIENTE_STOMP } from '../../core/notificacoes/pedidos-prontos.service';
-import { linkWhatsAppPedido } from './whatsapp';
-import { ETAPAS_RETIRADA, ETAPAS_STATUS, ItemPedidoEntrega, PedidoEntrega, ROTULO_PAGAMENTO, StatusEntrega } from './dados';
+import { linkMensagemWhatsApp, linkWhatsAppPedido } from './whatsapp';
+import {
+  ETAPAS_RETIRADA,
+  ETAPAS_STATUS,
+  ItemPedidoEntrega,
+  PedidoEntrega,
+  StatusEntrega,
+  pagaNoAtoDoPedido,
+  rotuloPagamentoDoPedido,
+} from './dados';
 
 function isCalzone(item: ItemPedidoEntrega): boolean {
   return /calzone/i.test(item.categoria ?? '');
@@ -36,11 +44,18 @@ interface MensagemStatus {
       <p class="aviso">Carregando seu pedido...</p>
     } @else if (pedido(); as pedido) {
       <section class="bloco">
-        <h1 class="titulo-acompanhar">Acompanhe seu pedido</h1>
+        <h1 class="titulo-acompanhar">
+          @if (pedido.status === 'ENTREGUE') {
+            Pedido finalizado{{ quandoTerminou(pedido.entregueEm) }}
+          } @else if (pedido.status === 'CANCELADO') {
+            Pedido cancelado{{ quandoTerminou(pedido.canceladoEm) }}
+          } @else {
+            Acompanhe seu pedido
+          }
+        </h1>
         <p class="rotulo">#{{ pedido.id.slice(-6) }}</p>
-        @if (pedido.status === 'CANCELADO') {
-          <p class="cancelado">Pedido cancelado</p>
-        } @else {
+        <!-- Cancelado: o título já diz; não há etapas para mostrar. -->
+        @if (pedido.status !== 'CANCELADO') {
           <ol class="etapas">
             @for (etapa of etapas(); track etapa.status; let i = $index) {
               <li [class.feita]="i <= indiceAtual()" [class.atual]="i === indiceAtual()">
@@ -65,14 +80,15 @@ interface MensagemStatus {
           </p>
         }
         @if (linkWhatsApp(); as link) {
-          @if (pedido.pagamento !== 'PIX' && pedido.status !== 'CANCELADO') {
+          <!-- Enquanto o Pix não é pago, o botão fica junto do código Pix, logo abaixo. -->
+          @if (!codigoPix()) {
             <ng-container [ngTemplateOutlet]="botaoZap" [ngTemplateOutletContext]="{ $implicit: link }" />
           }
         }
         <ng-template #botaoZap let-link>
           <a class="whatsapp" [href]="link" target="_blank" rel="noopener">
             <app-icone-whatsapp class="icone-whatsapp" />
-            Enviar pedido pelo WhatsApp
+            {{ esperandoComprovante(pedido) ? 'Enviar comprovante' : 'Enviar mensagem no WhatsApp' }}
           </a>
         </ng-template>
       </section>
@@ -80,9 +96,6 @@ interface MensagemStatus {
       @if (codigoPix(); as codigo) {
         <section class="bloco">
           <p class="aviso-comprovante">Realize o pagamento e envie o comprovante</p>
-          @if (pedido.status === 'AGUARDANDO_PAGAMENTO') {
-            <p class="aviso-atual">Seu pedido vai para a cozinha assim que enviar o comprovante do pagamento em nosso WhatsApp.</p>
-          }
           <p class="codigo-pix">{{ codigo }}</p>
           <button type="button" class="copiar-pix" (click)="copiarPix(codigo)">
             <ng-icon [name]="pixCopiado() ? 'lucideCheck' : 'lucideCopy'" />
@@ -90,6 +103,9 @@ interface MensagemStatus {
           </button>
           @if (linkWhatsApp(); as link) {
             <ng-container [ngTemplateOutlet]="botaoZap" [ngTemplateOutletContext]="{ $implicit: link }" />
+          }
+          @if (pedido.status === 'AGUARDANDO_PAGAMENTO') {
+            <p class="aviso-atual centro">Pedido vai para a cozinha após confirmação do pagamento</p>
           }
         </section>
       }
@@ -116,7 +132,7 @@ interface MensagemStatus {
             <span>Taxa de entrega</span><span>{{ pedido.taxa | moeda }}</span>
           }
           <strong>Total</strong><strong>{{ pedido.total | moeda }}</strong>
-          <span>Pagamento</span><span>{{ rotuloPagamento(pedido.pagamento) }}</span>
+          <span>Pagamento</span><span>{{ rotuloPagamento(pedido) }}</span>
           @if (pedido.trocoPara) {
             <span>Troco para</span><span>{{ pedido.trocoPara | moeda }}</span>
           }
@@ -358,28 +374,29 @@ interface MensagemStatus {
       background: var(--cor-marca, #a13337);
       color: #fff;
     }
-    .cancelado {
-      margin: 0;
-      font-weight: 700;
-      color: var(--cor-marca, #a13337);
-    }
     .aviso-comprovante {
       margin: 0;
       text-align: center;
       font-weight: 700;
       color: var(--cor-marca, #a13337);
     }
+    .aviso-atual.centro {
+      text-align: center;
+    }
     .whatsapp {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 14px;
-      border-radius: 12px;
+      min-height: 44px;
+      box-sizing: border-box;
+      padding: 0 14px;
+      border-radius: 10px;
       background: #25d366;
       color: #fff;
       font-weight: 700;
       text-align: center;
+      text-decoration: none;
     }
     .voltar {
       display: block;
@@ -414,14 +431,26 @@ export class AcompanharPedidoComponent {
   protected readonly carregando = signal(true);
   protected readonly linkWhatsApp = computed(() => {
     const pedido = this.pedido();
-    if (!pedido) {
+    // Pedido finalizado ou cancelado: não há mais o que conversar sobre ele.
+    if (!pedido || pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO') {
       return null;
     }
     const nomes = new Map<string, string>();
     this.servico.linhas().forEach((linha) => nomes.set(linha.produtoId, linha.nome));
     this.servico.bordas().forEach((borda) => nomes.set(borda.id, borda.nome));
+    if (!this.esperandoComprovante(pedido)) {
+      return linkMensagemWhatsApp(pedido);
+    }
     return linkWhatsAppPedido(pedido, this.servico.cliente()?.nome ?? null, (id) => nomes.get(id) ?? null);
   });
+
+  /**
+   * Pix e cartão pelo link ainda sem pagamento confirmado: o botão é para mandar o comprovante.
+   * Depois disso (ou em dinheiro/maquininha) ele vira uma conversa livre com a pizzaria.
+   */
+  protected esperandoComprovante(pedido: PedidoEntrega): boolean {
+    return pagaNoAtoDoPedido(pedido) && pedido.status === 'AGUARDANDO_PAGAMENTO' && !pedido.pagamentoConfirmadoEm;
+  }
   protected readonly pedido = signal<PedidoEntrega | null>(null);
   protected readonly indiceAtual = computed(() => {
     const pedido = this.pedido();
@@ -502,12 +531,28 @@ export class AcompanharPedidoComponent {
             : status === 'ENTREGUE'
               ? pedido?.entregueEm
               : null;
+    const data = this.lerData(quando);
+    return data ? data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : null;
+  }
+
+  /** " em 12/12 às 15:53" para o título do pedido finalizado ou cancelado. */
+  protected quandoTerminou(quando: string | null | undefined): string {
+    const data = this.lerData(quando);
+    if (!data) {
+      return '';
+    }
+    const dia = data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return ` em ${dia} às ${hora}`;
+  }
+
+  private lerData(quando: string | null | undefined): Date | null {
     if (!quando) {
       return null;
     }
     const texto = /[zZ]|[+-]\d{2}:\d{2}$/.test(quando) ? quando : quando.replace(/(\.\d{3})\d+/, '$1') + 'Z';
     const data = new Date(texto);
-    return Number.isNaN(data.getTime()) ? null : data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(data.getTime()) ? null : data;
   }
 
   protected abrirCancelamento(): void {
@@ -539,8 +584,8 @@ export class AcompanharPedidoComponent {
     this.router.navigateByUrl(ROTAS.entrega.inicio);
   }
 
-  protected rotuloPagamento(forma: PedidoEntrega['pagamento']): string {
-    return ROTULO_PAGAMENTO[forma];
+  protected rotuloPagamento(pedido: PedidoEntrega): string {
+    return rotuloPagamentoDoPedido(pedido);
   }
 
   private escutarStatus(): void {

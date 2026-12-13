@@ -8,6 +8,6 @@ public record EnderecoEntregaRequest(@NotBlank @Size(max = 120) String rua, @Siz
 
     public String paraTexto() {
         String base = rua + ", " + (numero == null || numero.isBlank() ? "s/n" : numero) + " - " + bairro;
-        return complemento == null || complemento.isBlank() ? base : base + " (" + complemento + ")";
+        return complemento == null || complemento.isBlank() ? base : base + " · Ref.: " + complemento.trim();
     }
 }

@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { liberarAlertaPronto, tocarPagamentoAtrasado, tocarPagamentoNovo } from '../../core/notificacoes/alerta-pronto';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { nomeDoItem } from '../../shared/util/texto';
 import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { ModalComponent } from '../../shared/admin-ui/modal.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
@@ -55,6 +56,7 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
       <app-cartao-pedido
         [id]="pagamento.pedido.id"
         [cliente]="pagamento.cliente"
+        [telefone]="pagamento.telefone"
         [total]="pagamento.pedido.total"
         [endereco]="pagamento.pedido.endereco"
         [itens]="itens(pagamento)"
@@ -97,7 +99,7 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
     @if (emConfirmacao(); as pagamento) {
       <app-modal titulo="Confirmar pagamento e enviar para cozinha?" [pergunta]="true" (fechar)="fechar()">
         <div class="conteudo-modal">
-          <app-campo-observacao [limite]="200" [(valor)]="observacao" />
+          <app-campo-observacao [(valor)]="observacao" />
           @if (erro()) {
             <p class="erro" role="alert">{{ erro() }}</p>
           }
@@ -218,7 +220,7 @@ export class PagamentosPendentesComponent implements OnInit {
       itens.filter((item) => item.tamanho === tamanho).reduce((soma, item) => soma + item.quantidade, 0);
     return [
       ...descreverPizzas(contar('MEDIA'), contar('GRANDE')),
-      ...itens.filter((item) => !item.tamanho).map((item) => `${item.quantidade}x ${item.nome}`),
+      ...itens.filter((item) => !item.tamanho).map((item) => `${item.quantidade}x ${nomeDoItem(item.nome, item.categoria)}`),
     ];
   }
 

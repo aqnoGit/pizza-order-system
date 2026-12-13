@@ -65,11 +65,12 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       <app-cartao-pedido
         [id]="pedido.id"
         [cliente]="pedido.cliente"
+        [telefone]="pedido.telefone"
         [total]="pedido.total"
         [endereco]="pedido.endereco"
         [itens]="itensSemBebida(pedido)"
         [bebidas]="bebidas(pedido)"
-        [pagamento]="pedido.pagamento === 'DINHEIRO' ? rotulo(pedido.pagamento) : ''"
+        [cobranca]="cobranca(pedido)"
         [trocoPara]="pedido.trocoPara"
         [notaInterna]="pedido.observacaoPagamento"
         [desde]="pedido.prontoEm"
@@ -84,12 +85,12 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     @if (emConfirmacao(); as pedido) {
       <app-modal [titulo]="pedido.retirada ? 'Confirmar retirada do pedido?' : 'Confirmar entrega do pedido?'" [pergunta]="true" (fechar)="fecharConfirmacao()">
         <div class="form-modal">
-          @if (pedido.pagamento === 'DINHEIRO') {
+          @if (cobraNaEntrega(pedido)) {
             <p class="pergunta">Pagamento recebido?</p>
             <app-sim-nao rotulo="Pagamento recebido?" [(resposta)]="pago" />
           }
 
-          <app-campo-observacao [limite]="200" [(valor)]="observacao" />
+          <app-campo-observacao [(valor)]="observacao" />
 
           @if (erroConfirmacao()) {
             <p class="erro" role="alert">{{ erroConfirmacao() }}</p>
@@ -233,6 +234,23 @@ export class EntregasComponent implements OnInit {
     this.destroyRef.onDestroy(() => clearInterval(relogio));
   }
 
+  /** Para quem leva o pedido: "Pago" ou o que cobrar. Pix é pago no ato do pedido, nunca na entrega. */
+  protected cobranca(pedido: EntregaParaSair): { pago: boolean; texto: string } {
+    if (pedido.pago || pedido.pagamento === 'PIX') {
+      return { pago: true, texto: 'Pago' };
+    }
+    if (pedido.cartaoNaEntrega) {
+      return { pago: false, texto: 'Cobrar · Maquininha' };
+    }
+    const forma = pedido.pagamento && pedido.pagamento !== 'EM_ABERTO' ? ` · ${this.rotulo(pedido.pagamento)}` : '';
+    return { pago: false, texto: `Cobrar${forma}` };
+  }
+
+  /** Dinheiro e cartão na maquininha são recebidos por quem entrega: pergunta se recebeu. */
+  protected cobraNaEntrega(pedido: EntregaParaSair): boolean {
+    return pedido.pagamento === 'DINHEIRO' || !!pedido.cartaoNaEntrega;
+  }
+
   protected rotulo(pagamento: FormaPagamento): string {
     return ROTULO_PAGAMENTO[pagamento];
   }
@@ -250,7 +268,7 @@ export class EntregasComponent implements OnInit {
 
   protected abrirConfirmacao(pedido: EntregaParaSair): void {
     this.observacao.set('');
-    this.pago.set(pedido.pagamento === 'DINHEIRO' ? null : true);
+    this.pago.set(this.cobraNaEntrega(pedido) ? null : true);
     this.erroConfirmacao.set(null);
     this.emConfirmacao.set(pedido);
   }

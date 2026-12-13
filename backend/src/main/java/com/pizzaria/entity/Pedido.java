@@ -57,6 +57,9 @@ public class Pedido {
     @Column(name = "entregue_em")
     private LocalDateTime entregueEm;
 
+    @Column(name = "cancelado_em")
+    private LocalDateTime canceladoEm;
+
     @Column(name = "pagamento_confirmado_em")
     private LocalDateTime pagamentoConfirmadoEm;
 
@@ -119,6 +122,7 @@ public class Pedido {
             throw new ConflitoException(MENSAGEM_SEM_PAGAMENTO_PENDENTE);
         }
         this.status = StatusPedido.CANCELADO;
+        this.canceladoEm = LocalDateTime.now();
     }
 
     public void registrarConfirmacaoEnviada() {

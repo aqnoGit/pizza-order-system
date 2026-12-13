@@ -37,3 +37,12 @@ export function formatarValorDigitado(texto: string): string {
 export function semAcento(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 }
+
+/**
+ * Nome do item como a equipe e o cliente leem: o calzone é cadastrado só com o sabor
+ * ("Calpira"), então ganha a palavra "Calzone" na frente, se ainda não tiver.
+ */
+export function nomeDoItem(nome: string, categoria?: string | null): string {
+  const ehCalzone = /calzone/i.test(categoria ?? '');
+  return ehCalzone && !/^calzone\b/i.test(nome.trim()) ? `Calzone ${nome}` : nome;
+}

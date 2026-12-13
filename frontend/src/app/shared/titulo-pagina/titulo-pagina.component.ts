@@ -22,6 +22,8 @@ import { lucideX } from '@ng-icons/lucide';
       display: block;
     }
     :host(.fixo) {
+      /* flow-root: a margem de baixo do título fica dentro do fundo branco, sem deixar a lista aparecer. */
+      display: flow-root;
       position: sticky;
       top: -16px;
       z-index: 3;

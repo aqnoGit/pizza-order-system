@@ -60,7 +60,12 @@ public class EntregaService {
         Comanda comanda = comandaRepository.save(Comanda.entrega(clienteId,
                 retirada ? null : requisicao.endereco().paraTexto(), retirada ? BigDecimal.ZERO : TAXA_ENTREGA,
                 requisicao.pagamento(), requisicao.observacao()));
-        Pedido pedido = pedidoRepository.save(PAGAMENTOS_ANTECIPADOS.contains(requisicao.pagamento())
+        if (requisicao.pagaCartaoNaEntrega()) {
+            comanda.cobrarCartaoNaEntrega();
+        }
+        // Pix e cartão pelo link esperam o pagamento; cartão na maquininha vai direto para a cozinha.
+        boolean pagaAntes = PAGAMENTOS_ANTECIPADOS.contains(requisicao.pagamento()) && !requisicao.pagaCartaoNaEntrega();
+        Pedido pedido = pedidoRepository.save(pagaAntes
                 ? Pedido.entregaAguardandoPagamento(comanda.getId(), itens)
                 : Pedido.entrega(comanda.getId(), itens));
         comanda.somarAoTotal(pedido.getValorTotal());

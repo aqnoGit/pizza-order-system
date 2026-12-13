@@ -42,4 +42,13 @@ describe('authInterceptor', () => {
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush([]);
   });
+
+  it('nao envia o token nem derruba a sessao da equipe no 401 do login do cliente', () => {
+    localStorage.setItem(CHAVE_TOKEN, 'jwt-abc');
+    http.post(API.auth.clienteEntrar, { telefone: '11900001234' }).subscribe({ error: () => undefined });
+    const req = controller.expectOne(API.auth.clienteEntrar);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({ mensagem: 'Credenciais incorretas' }, { status: 401, statusText: 'Unauthorized' });
+    expect(localStorage.getItem(CHAVE_TOKEN)).toBe('jwt-abc');
+  });
 });

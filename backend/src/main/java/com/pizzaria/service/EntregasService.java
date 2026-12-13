@@ -68,7 +68,8 @@ public class EntregasService {
             if (item.getTamanho() != null) {
                 pizzas.add(descreverPizza(item, nomes));
             } else {
-                outros.add(descreverOutro(item, nomes, ehBebida(produtos.get(item.getProdutoId()))));
+                Produto produto = produtos.get(item.getProdutoId());
+                outros.add(descreverOutro(item, nomes, produto, ehBebida(produto)));
             }
         }
         BigDecimal taxa = comanda == null ? BigDecimal.ZERO : comanda.getTaxaEntrega();
@@ -81,7 +82,7 @@ public class EntregasService {
                 pizzas, outros, pedido.getValorTotal().add(taxa), comanda != null && comanda.getEndereco() == null,
                 contarPizzas(pedido, TamanhoPizza.MEDIA), contarPizzas(pedido, TamanhoPizza.GRANDE),
                 pedido.getPagamentoConfirmadoEm() != null, comanda == null ? null : comanda.getTrocoPara(),
-                pedido.getObservacaoPagamento(), pedido.getFinalizadoEm());
+                pedido.getObservacaoPagamento(), pedido.getFinalizadoEm(), comanda != null && comanda.isCartaoNaEntrega());
     }
 
     private static int contarPizzas(Pedido pedido, TamanhoPizza tamanho) {
@@ -100,9 +101,16 @@ public class EntregasService {
         return new ItemEntrega(descricao, observacaoDo(item), false);
     }
 
-    private ItemEntrega descreverOutro(ItemPedido item, Map<UUID, String> nomes, boolean bebida) {
-        return new ItemEntrega(item.getQuantidade() + "x " + nomes.getOrDefault(item.getProdutoId(), "Item"),
-                observacaoDo(item), bebida);
+    private ItemEntrega descreverOutro(ItemPedido item, Map<UUID, String> nomes, Produto produto, boolean bebida) {
+        String nome = nomes.getOrDefault(item.getProdutoId(), "Item");
+        return new ItemEntrega(item.getQuantidade() + "x " + nomeComCategoria(nome, produto), observacaoDo(item), bebida);
+    }
+
+    /** O calzone é cadastrado só com o sabor ("Calpira"); para a equipe ele vira "Calzone Calpira". */
+    static String nomeComCategoria(String nome, Produto produto) {
+        boolean ehCalzone = produto != null && produto.getCategoria() != null
+                && produto.getCategoria().toLowerCase().contains("calzone");
+        return ehCalzone && !nome.trim().toLowerCase().startsWith("calzone") ? "Calzone " + nome : nome;
     }
 
     private static boolean ehBebida(Produto produto) {

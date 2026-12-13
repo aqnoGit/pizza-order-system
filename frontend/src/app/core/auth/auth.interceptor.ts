@@ -9,7 +9,10 @@ import { ROTA_LOGIN } from './perfil';
 export const authInterceptor: HttpInterceptorFn = (requisicao, proximo) => {
   const router = inject(Router);
   const token = localStorage.getItem(CHAVE_TOKEN);
-  const deveAutenticar = !!token && requisicao.url.startsWith(API.base) && !requisicao.headers.has('Authorization');
+  // Entrar e criar conta não levam token: um 401 ali é "dados errados" ou "sem conta", não sessão expirada.
+  const ehLogin = requisicao.url.startsWith(`${API.base}/auth/`);
+  const deveAutenticar =
+    !!token && !ehLogin && requisicao.url.startsWith(API.base) && !requisicao.headers.has('Authorization');
   const comToken = deveAutenticar
     ? requisicao.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : requisicao;

@@ -13,7 +13,7 @@ import java.util.UUID;
 public record EntregasPedidoResponse(UUID id, String cliente, String telefone, String endereco,
         FormaPagamento pagamento, String observacao, List<ItemEntrega> pizzas, List<ItemEntrega> outros,
         BigDecimal total, boolean retirada, int pizzasMedias, int pizzasGrandes, boolean pago,
-        BigDecimal trocoPara, String observacaoPagamento, LocalDateTime prontoEm) {
+        BigDecimal trocoPara, String observacaoPagamento, LocalDateTime prontoEm, boolean cartaoNaEntrega) {
 
     public record ItemEntrega(String descricao, String observacao, boolean bebida) {
     }

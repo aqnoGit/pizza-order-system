@@ -29,6 +29,8 @@ export interface EntregaParaSair {
   trocoPara: number | null;
   observacaoPagamento: string | null;
   prontoEm: string | null;
+  /** Cartão na maquininha: quem entrega precisa levar a máquina. */
+  cartaoNaEntrega?: boolean;
 }
 
 export interface PagamentoPendente {

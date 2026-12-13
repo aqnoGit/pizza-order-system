@@ -29,7 +29,8 @@ class PedidosMigrationTest extends PostgresIntegrationTest {
                 .containsExactlyInAnyOrder(
                         "id", "comanda_id", "cliente_id", "origem", "status", "registrado_em",
                         "inicio_preparo", "finalizado_em", "entregue_em", "valor_total",
-                        "pagamento_confirmado_em", "confirmacao_enviada_em", "observacao_pagamento");
+                        "pagamento_confirmado_em", "confirmacao_enviada_em", "observacao_pagamento",
+                        "cancelado_em");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "valor_total")).isEqualTo("numeric");
         assertThat(anulavel(colunas, "comanda_id")).isEqualTo("YES");

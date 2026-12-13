@@ -76,6 +76,10 @@ public class Comanda {
     @Column(name = "troco_para")
     private BigDecimal trocoPara;
 
+    /** Cartão passado na maquininha na entrega/retirada, em vez de pago antes pelo link. */
+    @Column(name = "cartao_na_entrega", nullable = false)
+    private boolean cartaoNaEntrega;
+
     public Comanda(UUID id, UUID mesaId, UUID garcomId, StatusComanda status, LocalDateTime abertaEm,
             LocalDateTime fechadaEm, BigDecimal valorTotal, String observacao) {
         this.id = id;
@@ -112,6 +116,13 @@ public class Comanda {
             throw new TrocoInvalidoException(MENSAGEM_TROCO_MENOR_QUE_TOTAL);
         }
         this.trocoPara = valor;
+    }
+
+    public void cobrarCartaoNaEntrega() {
+        if (formaPagamento != FormaPagamento.CARTAO) {
+            throw new IllegalStateException("Maquininha so vale para pagamento com cartao");
+        }
+        this.cartaoNaEntrega = true;
     }
 
     public boolean ehEntrega() {
