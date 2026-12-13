@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
-import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { FotosVitrineService, ajusteDaFoto } from '../../core/vitrine/fotos-vitrine.service';
 import { TelaAberturaComponent } from '../../shared/tela-abertura/tela-abertura.component';
 import { EntregaService } from './entrega.service';
 
@@ -11,7 +11,8 @@ const SAIDA_MS = 400;
 
 /**
  * Foto de abertura em tela cheia, com a logo, enquanto a API acorda e o cardápio carrega.
- * Usa a cópia guardada no aparelho, então aparece na hora a partir da segunda visita.
+ * A partir da segunda visita usa a cópia guardada no aparelho e aparece na hora. Na primeira,
+ * mostra a cor e a logo da marca até a API responder e então troca para a foto do servidor.
  */
 @Component({
   selector: 'app-abertura-entrega',
@@ -21,9 +22,9 @@ const SAIDA_MS = 400;
       <app-tela-abertura
         class="abertura"
         [class.saindo]="saindo()"
-        [imagem]="guardada!.imagem"
-        [logoLargura]="guardada!.logo.largura"
-        [logoTopo]="guardada!.logo.topo"
+        [imagem]="imagem()"
+        [logoLargura]="logo().largura"
+        [logoTopo]="logo().topo"
         [carregando]="true"
         (click)="fechar()"
         aria-hidden="true"
@@ -40,24 +41,34 @@ export class AberturaEntregaComponent {
   private readonly fotos = inject(FotosVitrineService);
   private readonly entrega = inject(EntregaService);
 
-  protected readonly guardada = this.fotos.aberturaGuardada();
-  protected readonly visivel = signal(this.guardada !== null);
+  /** Cópia do aparelho (aparece na hora); sem ela, a foto vem do servidor quando a API responde. */
+  private readonly guardada = this.fotos.aberturaGuardada();
+  protected readonly imagem = computed(() => {
+    if (this.guardada) {
+      return this.guardada.imagem;
+    }
+    const foto = this.fotos.abertura();
+    return foto ? this.fotos.url(foto.id) : null;
+  });
+  protected readonly logo = computed(() => this.guardada?.logo ?? ajusteDaFoto(this.fotos.abertura()));
+  protected readonly visivel = signal(true);
   protected readonly saindo = signal(false);
   private readonly tempoMinimo = signal(false);
 
   constructor() {
-    if (!this.visivel()) {
-      return;
-    }
-    const timers = [
-      setTimeout(() => this.tempoMinimo.set(true), MINIMO_MS),
-      setTimeout(() => this.fechar(), MAXIMO_MS),
-    ];
+    const timers: ReturnType<typeof setTimeout>[] = [setTimeout(() => this.fechar(), MAXIMO_MS)];
     inject(DestroyRef).onDestroy(() => timers.forEach(clearTimeout));
+    let contando = false;
     effect(() => {
+      // Os 5 s contam a partir de quando a foto aparece.
+      if (this.imagem() && !contando) {
+        contando = true;
+        timers.push(setTimeout(() => this.tempoMinimo.set(true), MINIMO_MS));
+      }
       const apiRespondeu = this.fotos.carregadas();
       const cardapioPronto = !this.entrega.carregandoCardapio();
-      if (this.tempoMinimo() && apiRespondeu && cardapioPronto) {
+      const semFoto = apiRespondeu && !this.imagem();
+      if (apiRespondeu && cardapioPronto && (this.tempoMinimo() || semFoto)) {
         this.fechar();
       }
     });
