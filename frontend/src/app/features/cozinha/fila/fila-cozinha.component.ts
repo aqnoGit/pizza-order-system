@@ -385,20 +385,8 @@ export class FilaCozinhaComponent {
     if (!contexto || contexto.state !== 'running') {
       return;
     }
-    // Dois tons curtos e suaves, diferentes do alarme de atraso.
-    [659, 988].forEach((frequencia, i) => {
-      const oscilador = contexto.createOscillator();
-      const volume = contexto.createGain();
-      const inicio = contexto.currentTime + i * 0.18;
-      oscilador.type = 'sine';
-      oscilador.frequency.value = frequencia;
-      volume.gain.setValueAtTime(0.0001, inicio);
-      volume.gain.exponentialRampToValueAtTime(0.4, inicio + 0.02);
-      volume.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.3);
-      oscilador.connect(volume).connect(contexto.destination);
-      oscilador.start(inicio);
-      oscilador.stop(inicio + 0.32);
-    });
+    // Sino de pedido: três toques rápidos subindo de tom ("tlin-tlin-tlin").
+    [1568, 1976, 2349].forEach((nota, i) => tocarSino(contexto, nota, contexto.currentTime + i * 0.14));
   }
 
   private tocarAlerta(): void {
@@ -417,6 +405,30 @@ export class FilaCozinhaComponent {
       oscilador.start(inicio);
       oscilador.stop(inicio + 0.25);
     }
+  }
+}
+
+/**
+ * Um toque de sininho: parciais inarmônicos de sino (1 : 2,76 : 5,40), ataque seco e o som
+ * morrendo rápido, os agudos antes dos graves.
+ */
+function tocarSino(contexto: AudioContext, fundamental: number, inicio: number): void {
+  const parciais = [
+    { razao: 1, volume: 0.3, duracao: 0.9 },
+    { razao: 2.76, volume: 0.12, duracao: 0.45 },
+    { razao: 5.4, volume: 0.05, duracao: 0.25 },
+  ];
+  for (const parcial of parciais) {
+    const oscilador = contexto.createOscillator();
+    const volume = contexto.createGain();
+    oscilador.type = 'sine';
+    oscilador.frequency.value = fundamental * parcial.razao;
+    volume.gain.setValueAtTime(0.0001, inicio);
+    volume.gain.exponentialRampToValueAtTime(parcial.volume, inicio + 0.004);
+    volume.gain.exponentialRampToValueAtTime(0.0001, inicio + parcial.duracao);
+    oscilador.connect(volume).connect(contexto.destination);
+    oscilador.start(inicio);
+    oscilador.stop(inicio + parcial.duracao + 0.05);
   }
 }
 

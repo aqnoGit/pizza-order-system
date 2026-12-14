@@ -56,11 +56,11 @@
   </aside>
 
   <div class="principal">
-    <div class="barra-mobile" [class.cozinha]="ehCozinha()" [class.oculta]="ehCozinha() && telaCheia()">
+    <div class="barra-mobile" [class.cozinha]="ehCozinha()" [class.oculta]="ehCozinha() && telaCheia()" [class.com-menu]="menuAberto()">
       <button type="button" class="hamburguer" aria-label="Abrir menu" (click)="alternarMenu()">
         <ng-icon name="lucideMenu" />
       </button>
-      <img class="logo-mobile" src="logo-pede-pizza.png" alt="Pede Pizza" />
+      <img class="logo-mobile" src="logo-branca.png" alt="Pede Pizza" />
     </div>
     <main class="conteudo-admin" [class.cozinha]="ehCozinha()" [class.tela-cheia]="ehCozinha() && telaCheia()">
       <router-outlet />

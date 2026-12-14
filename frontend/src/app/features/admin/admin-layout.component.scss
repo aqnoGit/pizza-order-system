@@ -430,3 +430,22 @@
     font-weight: 400;
   }
 }
+
+/* Barra do topo no celular: vinho como o menu lateral, logo e menu em branco. */
+.barra-mobile,
+.barra-mobile.cozinha {
+  background: #7a1b22;
+  transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0s;
+}
+
+/* Com o menu aberto a barra sobe e some; ao fechar, desce de volta (sem mexer no resto da página). */
+.barra-mobile.com-menu {
+  transform: translateY(-100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.barra-mobile .hamburguer {
+  color: #fff;
+}
