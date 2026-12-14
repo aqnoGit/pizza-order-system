@@ -3,7 +3,7 @@
 // O index.html já vem com a prévia do Delivery; aqui ela vira "Pede Pizza - Gestão".
 const GESTAO = {
   titulo: 'Pede Pizza - Gestão',
-  descricao: 'Painel da equipe da Pede Pizza.',
+  descricao: 'Painel da equipe do Pede Pizza.',
   imagem: '/icones/equipe-icone-512.png',
 };
 

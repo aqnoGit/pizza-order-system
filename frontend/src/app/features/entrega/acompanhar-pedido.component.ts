@@ -13,7 +13,7 @@ import { map } from 'rxjs';
 import { ModalComponent } from '../../shared/admin-ui/modal.component';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { CRIAR_CLIENTE_STOMP } from '../../core/notificacoes/pedidos-prontos.service';
-import { linkMensagemWhatsApp, linkWhatsAppPedido } from './whatsapp';
+import { linkComprovanteWhatsApp, linkMensagemWhatsApp } from './whatsapp';
 import {
   ETAPAS_RETIRADA,
   ETAPAS_STATUS,
@@ -509,13 +509,11 @@ export class AcompanharPedidoComponent {
     if (!pedido || pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO') {
       return null;
     }
-    const nomes = new Map<string, string>();
-    this.servico.linhas().forEach((linha) => nomes.set(linha.produtoId, linha.nome));
-    this.servico.bordas().forEach((borda) => nomes.set(borda.id, borda.nome));
     if (!this.esperandoComprovante(pedido)) {
       return linkMensagemWhatsApp(pedido);
     }
-    return linkWhatsAppPedido(pedido, this.servico.cliente()?.nome ?? null, (id) => nomes.get(id) ?? null);
+    // Só o aviso do comprovante, sem repetir o resumo do pedido (a pizzaria já tem o pedido).
+    return linkComprovanteWhatsApp(pedido, this.servico.cliente()?.nome ?? null);
   });
 
   /**

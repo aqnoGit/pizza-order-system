@@ -23,7 +23,7 @@ const INTERVALO_MS = 4000;
         <img
           class="foto"
           [src]="servico.url(foto.id)"
-          alt="Foto de pizza da Pede Pizza"
+          alt="Foto de pizza do Pede Pizza"
           width="960"
           height="720"
           [attr.loading]="i === 0 ? 'eager' : 'lazy'"

@@ -284,7 +284,7 @@ export class CartaoPedidoComponent {
   protected readonly whatsapp = computed(() =>
     linkConversaWhatsApp(
       this.telefone(),
-      `Olá, ${this.nome()}! Aqui é da Pede Pizza, sobre o seu pedido #${this.id().slice(-6).toUpperCase()}.`,
+      `Olá, ${this.nome()}! Aqui é do Pede Pizza, sobre o seu pedido #${this.id().slice(-6).toUpperCase()}.`,
     ),
   );
 }

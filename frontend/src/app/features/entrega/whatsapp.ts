@@ -10,7 +10,7 @@ const ENCERRAMENTO_LINK =
 
 function encerramentoConfirmacao(pedido: PedidoEntrega): string {
   const recebido = pedido.pagamento === 'PIX' ? 'Pix' : 'pagamento';
-  return `✅ Recebemos o seu ${recebido} e o pedido já foi para a cozinha.\nObrigado por pedir na ${PIZZARIA.nome}! 😊`;
+  return `✅ Recebemos o seu ${recebido} e o pedido já foi para a cozinha.\nObrigado por pedir no ${PIZZARIA.nome}! 😊`;
 }
 
 export type NomeDoProduto = (id: string) => string | null;
@@ -171,15 +171,4 @@ export function linkComprovanteWhatsApp(pedido: PedidoEntrega, nomeCliente?: str
   const quem = nomeCliente ? ` de ${nomeCliente}` : '';
   const texto = `Olá! Segue o comprovante do Pix${quem} do pedido #${numeroDoPedido(pedido)}.`;
   return linkComTexto(WHATSAPP_PIZZARIA, texto);
-}
-
-export function linkWhatsAppPedido(
-  pedido: PedidoEntrega,
-  nomeCliente?: string | null,
-  nomeDoProduto?: NomeDoProduto,
-): string | null {
-  if (!WHATSAPP_PIZZARIA) {
-    return null;
-  }
-  return linkComTexto(WHATSAPP_PIZZARIA, textoPedidoWhatsApp(pedido, nomeCliente, nomeDoProduto));
 }
