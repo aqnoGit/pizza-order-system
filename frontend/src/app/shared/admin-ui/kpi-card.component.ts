@@ -29,7 +29,7 @@ import {
   styles: `
     :host {
       display: block;
-      padding: 18px 20px;
+      padding: var(--kpi-padding, 18px 20px);
       border-radius: 12px;
       background: #fff;
       box-sizing: border-box;
@@ -42,7 +42,7 @@ import {
     }
     .rotulo {
       margin: 0;
-      font-size: 15px;
+      font-size: var(--kpi-rotulo, 15px);
       color: #6b6b6b;
     }
     .icone {
@@ -51,8 +51,9 @@ import {
     }
     .valor {
       margin: 0;
-      font-size: 30px;
+      font-size: var(--kpi-valor, 30px);
       font-weight: 700;
+      overflow-wrap: anywhere;
     }
     .nota {
       margin: 4px 0 0;

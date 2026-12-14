@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
   `,
   styles: `
-    :host { position: relative; display: block; overflow: hidden; background: #a13337; container-type: size; }
+    :host { position: relative; display: block; overflow: hidden; background: #5c1616; container-type: size; }
     .foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .veu { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.4) 100%); }
     .logo { position: absolute; left: 50%; height: auto; transform: translateX(-50%); }

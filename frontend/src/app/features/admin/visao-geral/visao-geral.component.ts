@@ -153,6 +153,10 @@ function ehDeHoje(registradoEm: string): boolean {
     .linha-lista .status { padding: 3px 10px; border: 1px solid #e5ddd3; border-radius: 999px; background: var(--creme, #f6f1ea); color: #5f574c; font-size: 12px; font-weight: 600; white-space: nowrap; }
     @media (max-width: 767px) {
       :host .grade-duas { grid-template-columns: minmax(0, 1fr) !important; }
+      /* Indicadores em 2 colunas e mais compactos no celular. */
+      :host .grade { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+      :host .grade app-kpi-card { --kpi-padding: 14px; --kpi-valor: 22px; --kpi-rotulo: 13px; }
+      .botao-ocultar { height: 34px; padding: 0 12px; font-size: 13px; }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

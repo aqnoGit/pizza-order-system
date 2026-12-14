@@ -607,6 +607,7 @@ function rotuloDia(data: Date): string {
     /* Celular: KPIs empilhados, botões sem quebra e as colunas dos gráficos cabem na largura da tela. */
     @media (max-width: 767px) {
       .linha-filtros {
+        width: 100%;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
@@ -620,10 +621,32 @@ function rotuloDia(data: Date): string {
         gap: 10px;
         width: 100%;
       }
+      :host {
+        padding: 0 16px 24px;
+      }
+      .separador {
+        margin-top: 24px;
+        padding-top: 20px;
+      }
+      h1 {
+        font-size: 28px;
+      }
+      /* No iPhone o campo de data tem largura própria e vaza: força a caber na coluna. */
+      .campo {
+        min-width: 0;
+      }
       .campo input {
+        display: block;
         width: 100%;
         min-width: 0;
+        max-width: 100%;
         box-sizing: border-box;
+        -webkit-appearance: none;
+        appearance: none;
+        text-align: left;
+      }
+      .campo input::-webkit-date-and-time-value {
+        text-align: left;
       }
       .grupo button {
         white-space: nowrap;
@@ -631,7 +654,14 @@ function rotuloDia(data: Date): string {
         font-size: 13px;
       }
       .kpis {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpis > :last-child {
+        grid-column: 1 / -1;
+      }
+      .kpi {
+        padding: 14px;
       }
       .kpi strong {
         font-size: 22px;

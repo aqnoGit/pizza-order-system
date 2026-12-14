@@ -143,7 +143,7 @@ export class EntregaLayoutComponent {
     // ela fica no vermelho do header. O conteúdo continua branco porque o layout tem fundo próprio.
     const documento = inject(DOCUMENT);
     const fundos = [documento.documentElement, documento.body];
-    fundos.forEach((el) => (el.style.backgroundColor = 'var(--cor-marca, #a13337)'));
+    fundos.forEach((el) => (el.style.backgroundColor = '#5c1616'));
     inject(DestroyRef).onDestroy(() => fundos.forEach((el) => el.style.removeProperty('background-color')));
     inject(FotosVitrineService).carregar();
   }

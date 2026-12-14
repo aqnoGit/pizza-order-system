@@ -1,5 +1,6 @@
 import { ROTAS } from '../../core/config/caminhos';
-import { ChangeDetectionStrategy, Component, computed, HostListener } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, HostListener } from '@angular/core';
 import { inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -48,6 +49,15 @@ interface ItemMenu {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminLayoutComponent {
+  constructor() {
+    // No celular, as faixas de cima e de baixo (relógio e barra do navegador) usam o fundo da
+    // página: deixa no vinho do topo. O conteúdo continua creme porque o layout tem fundo próprio.
+    const documento = inject(DOCUMENT);
+    const fundos = [documento.documentElement, documento.body];
+    fundos.forEach((el) => (el.style.backgroundColor = '#5c1616'));
+    inject(DestroyRef).onDestroy(() => fundos.forEach((el) => el.style.removeProperty('background-color')));
+  }
+
   private readonly auth = inject(AuthService);
   protected readonly menuAberto = signal(false);
   private readonly router = inject(Router);

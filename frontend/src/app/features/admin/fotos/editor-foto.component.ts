@@ -126,14 +126,14 @@ const ZOOM_MAXIMO = 3;
     .moldura { position: relative; overflow: hidden; border-radius: 12px; background: #f3ede4; cursor: grab; touch-action: none; user-select: none; }
     .moldura:active { cursor: grabbing; }
     .moldura img { position: absolute; top: 0; left: 0; max-width: none; height: auto; pointer-events: none; }
-    .erro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 16px; color: #a13337; font-size: 14px; text-align: center; }
+    .erro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 16px; color: #5c1616; font-size: 14px; text-align: center; }
     .zoom { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #6b6b6b; }
     .zoom span { width: 116px; flex: none; }
     .zoom input { flex: 1; accent-color: var(--vinho, #5c1616); }
 
     .celular { flex: none; width: 216px; height: 440px; box-sizing: border-box; padding: 10px; border-radius: 32px; background: #1f1f1f; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2); }
     .tela { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 24px; background: #fff; }
-    .inicio .topo { display: flex; justify-content: center; padding: 8px 0; background: #a13337; }
+    .inicio .topo { display: flex; justify-content: center; padding: 8px 0; background: #5c1616; }
     .inicio .topo img { width: 52px; }
     .inicio .conteudo { padding: 8px 10px; }
     .ola { margin: 0; font-family: var(--fonte-titulo); font-size: 15px; }
@@ -141,7 +141,7 @@ const ZOOM_MAXIMO = 3;
     .foto-carrossel { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; }
     .pontos { display: flex; justify-content: center; gap: 3px; margin: 5px 0 6px; }
     .pontos span { width: 3px; height: 3px; border-radius: 50%; background: #d9d0c2; }
-    .pontos .atual { width: 9px; border-radius: 2px; background: #a13337; }
+    .pontos .atual { width: 9px; border-radius: 2px; background: #5c1616; }
     .secao { margin: 6px 0 4px; padding-top: 5px; border-top: 1px solid #ece6da; font-family: var(--fonte-titulo); font-size: 11px; }
     .linha { display: flex; justify-content: space-between; padding: 5px 0; }
     .linha span { width: 70px; height: 6px; border-radius: 3px; background: #e4ddd2; }

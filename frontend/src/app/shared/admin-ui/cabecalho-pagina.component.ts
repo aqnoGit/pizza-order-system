@@ -49,6 +49,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       gap: 10px;
     }
+    /* Celular: mesma margem lateral (16px) do conteúdo e título menor. */
+    @media (max-width: 767px) {
+      :host {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 16px 14px;
+      }
+      h1 {
+        font-size: 28px;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
