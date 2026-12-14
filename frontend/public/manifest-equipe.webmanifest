@@ -1,0 +1,16 @@
+{
+  "id": "/equipe",
+  "name": "Pede Pizza",
+  "short_name": "Pede Pizza",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#a13337",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icones/equipe-icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/equipe-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/equipe-icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
