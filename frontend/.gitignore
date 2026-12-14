@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Cache do servidor local do Cloudflare (wrangler)
+.wrangler/
