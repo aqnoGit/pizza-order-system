@@ -7,14 +7,19 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#a13337">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
   <script>
-    // App do cliente (/entrega) e app da equipe (resto) instalam com ícones diferentes.
-    if (!location.pathname.startsWith('/entrega')) {
-      document.querySelector('link[rel="manifest"]').href = 'manifest-equipe.webmanifest';
-      document.querySelector('link[rel="apple-touch-icon"]').href = 'icones/equipe-apple-touch-icon.png';
-    }
+    // App do cliente (/entrega) e app da equipe (resto) instalam com ícones e início diferentes.
+    // Os links são criados aqui, e não no HTML, para o navegador nunca ler o manifest errado.
+    (function () {
+      var cliente = location.pathname.startsWith('/entrega');
+      var manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = cliente ? 'manifest.webmanifest' : 'manifest-equipe.webmanifest';
+      var icone = document.createElement('link');
+      icone.rel = 'apple-touch-icon';
+      icone.href = cliente ? 'icones/apple-touch-icon.png' : 'icones/equipe-apple-touch-icon.png';
+      document.head.append(manifest, icone);
+    })();
   </script>
   <meta name="apple-mobile-web-app-title" content="Pede Pizza">
   <link rel="preconnect" href="https://fonts.googleapis.com">
