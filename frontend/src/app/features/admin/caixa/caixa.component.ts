@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideDownload } from '@ng-icons/lucide';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
 import { CampoValorComponent } from '../../../shared/admin-ui/campo-valor.component';
 import { KpiCardComponent } from '../../../shared/admin-ui/kpi-card.component';
@@ -65,7 +67,8 @@ function formatarHora(iso: string | null): string {
 
 @Component({
   selector: 'app-caixa',
-  imports: [CabecalhoPaginaComponent, KpiCardComponent, ModalComponent, CampoValorComponent, SelectComponent, TabelaAdminComponent],
+  imports: [CabecalhoPaginaComponent, KpiCardComponent, ModalComponent, CampoValorComponent, SelectComponent, TabelaAdminComponent, NgIcon],
+  viewProviders: [provideIcons({ lucideDownload })],
   templateUrl: './caixa.component.html',
   styleUrl: './caixa.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

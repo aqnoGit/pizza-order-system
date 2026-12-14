@@ -27,7 +27,7 @@ server:
 push:
   chave-publica: ${PUSH_CHAVE_PUBLICA:}
   chave-privada: ${PUSH_CHAVE_PRIVADA:}
-  assunto: ${PUSH_ASSUNTO:https://pizza-order-system.pages.dev}
+  assunto: ${PUSH_ASSUNTO:https://pedepizza.app}
 
 jwt:
   secret: ${JWT_SECRET}

@@ -52,7 +52,7 @@ import { formatarTelefone } from '../../shared/util/texto';
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       text-decoration: none;
       white-space: nowrap;
     }

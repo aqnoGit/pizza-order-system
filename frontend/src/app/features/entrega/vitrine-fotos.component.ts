@@ -80,7 +80,7 @@ const INTERVALO_MS = 4000;
     .ponto.atual {
       width: 18px;
       border-radius: 3px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -32,7 +32,7 @@ import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       padding: 8px 32px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
     }
     img {
       grid-column: 2;

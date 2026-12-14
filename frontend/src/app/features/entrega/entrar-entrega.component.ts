@@ -78,7 +78,7 @@ import { EntregaService } from './entrega.service';
       cursor: pointer;
     }
     .alternar button.ativa {
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
     }
     form {
@@ -107,22 +107,22 @@ import { EntregaService } from './entrega.service';
     }
     input:focus {
       outline: none;
-      border-color: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
     }
     .erro {
       margin: 0;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 600;
     }
     .subtitulo.destaque {
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 500;
     }
     .botao {
       height: 48px;
       border: none;
       border-radius: 10px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
       font: inherit;
       font-weight: 700;

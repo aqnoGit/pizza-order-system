@@ -1,7 +1,8 @@
 import { ROTAS } from '../../core/config/caminhos';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { PedidoEntrega, rotuloDoStatus } from './dados';
@@ -77,19 +78,19 @@ import { EntregaService } from './entrega.service';
       justify-self: start;
       font-size: 13px;
       font-weight: 600;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .status.entregue {
       color: #8a8a8a;
     }
     .total {
       font-weight: 700;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .voltar {
       display: block;
       text-align: center;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 600;
     }
   `,
@@ -99,28 +100,21 @@ export class MeusPedidosEntregaComponent {
   private readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
 
-  protected readonly pedidos = signal<PedidoEntrega[]>([]);
-  protected readonly carregando = signal(true);
-  protected readonly erro = signal(false);
+  /** Pedidos do cliente; sem cliente logado o recurso fica parado e a tela manda para o login. */
+  private readonly recurso = rxResource({
+    params: () => (this.servico.cliente() ? true : undefined),
+    stream: () => this.servico.listarPedidos(),
+  });
+  protected readonly pedidos = computed<PedidoEntrega[]>(() => (this.recurso.hasValue() ? this.recurso.value() : []));
+  protected readonly carregando = computed(() => this.recurso.isLoading());
+  protected readonly erro = computed(() => !!this.recurso.error() && !this.sessaoExpirada());
+  private readonly sessaoExpirada = computed(() => (this.recurso.error() as HttpErrorResponse | undefined)?.status === 401);
 
   constructor() {
-    if (!this.servico.cliente()) {
-      this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.pedidos } });
-      return;
-    }
-    this.servico.listarPedidos().subscribe({
-      next: (pedidos) => {
-        this.pedidos.set(pedidos);
-        this.carregando.set(false);
-      },
-      error: (erro: HttpErrorResponse) => {
-        this.carregando.set(false);
-        if (erro.status === 401) {
-          this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.pedidos } });
-          return;
-        }
-        this.erro.set(true);
-      },
+    effect(() => {
+      if (!this.servico.cliente() || this.sessaoExpirada()) {
+        this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.pedidos } });
+      }
     });
   }
 

@@ -50,7 +50,7 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: #a13337;
+  background: #5c1616;
 }
 
 .navegacao,
@@ -435,28 +435,6 @@
 
   .conteudo-admin ::ng-deep .area .busca {
     margin: 0;
-  }
-}
-
-/* Barra superior no celular: sem trilha nem data, para caber em uma linha abaixo da ilha. */
-@media (max-width: 767px) {
-  app-topo-admin {
-    padding: 8px 16px !important;
-  }
-
-  app-topo-admin ::ng-deep .trilha,
-  app-topo-admin ::ng-deep .data {
-    display: none;
-  }
-}
-
-/* No celular, o "Loja aberta" fica só em texto cinza, com a bolinha verde. */
-@media (max-width: 767px) {
-  app-topo-admin ::ng-deep .loja {
-    padding: 0;
-    background: none;
-    color: #6b6b6b;
-    font-weight: 400;
   }
 }
 

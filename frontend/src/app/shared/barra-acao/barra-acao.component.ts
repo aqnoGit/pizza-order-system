@@ -33,7 +33,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       gap: 12px;
       box-sizing: border-box;
       padding: 12px 16px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
     }
     button {
       display: inline-flex;
@@ -75,7 +75,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       min-height: 48px;
       padding: 0 16px;
       border-radius: 10px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
     }
     button:disabled {
       opacity: 0.6;

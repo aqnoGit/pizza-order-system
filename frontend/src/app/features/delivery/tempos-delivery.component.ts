@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { TemposDelivery } from '../entrega/dados';
 import { CampoTempoComponent } from './campo-tempo.component';
@@ -14,43 +15,41 @@ import { EntregasService } from './entregas.service';
     }
   `,
   styles: `
-    /* Um só container para os dois tempos, separados por uma linha vertical sutil. */
+    /* Sem caixa em volta: os dois tempos soltos, separados por um traço vertical sutil. */
     :host {
       display: inline-flex;
-      align-items: stretch;
+      flex-wrap: wrap;
       align-items: center;
-      padding: 8px 4px;
-      border: 1px solid #e5ddd3;
-      border-radius: 12px;
-      background: #fff;
+      gap: 8px 16px;
     }
     :host:empty {
       display: none;
     }
-    app-campo-tempo {
-      padding: 0 14px;
+    app-campo-tempo + app-campo-tempo {
+      padding-left: 16px;
+      border-left: 1px solid #e5ddd3;
     }
     @media (max-width: 767px) {
-      :host {
-        flex-wrap: wrap;
-        row-gap: 8px;
+      app-campo-tempo + app-campo-tempo {
+        padding-left: 0;
+        border-left: none;
       }
-    }
-    app-campo-tempo + app-campo-tempo {
-      border-left: 1px solid var(--areia, #ede5da);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TemposDeliveryComponent implements OnInit {
+export class TemposDeliveryComponent {
   private readonly servico = inject(EntregasService);
   private readonly snackbar = inject(SnackbarService);
-  protected readonly tempos = signal<TemposDelivery | null>(null);
+  private readonly recurso = rxResource({ stream: () => this.servico.buscarTempos() });
+  /** Valor exibido; o salvar troca na hora e volta ao anterior se der erro. */
+  protected readonly tempos = this.recurso.value;
 
-  ngOnInit(): void {
-    this.servico.buscarTempos().subscribe({
-      next: (tempos) => this.tempos.set(tempos),
-      error: () => this.snackbar.mostrar('Não foi possível carregar o tempo médio.'),
+  constructor() {
+    effect(() => {
+      if (this.recurso.error()) {
+        this.snackbar.mostrar('Não foi possível carregar o tempo médio.');
+      }
     });
   }
 

@@ -233,7 +233,7 @@ interface MensagemStatus {
       background: #ece6da;
     }
     .etapas li.feita:not(.atual)::after {
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
     }
     .etapas li.feita,
     .etapas li.atual {
@@ -254,7 +254,7 @@ interface MensagemStatus {
       font-weight: 700;
     }
     .etapas li.feita .marca {
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
     }
     .aviso-atual {
@@ -308,7 +308,7 @@ interface MensagemStatus {
       height: 44px;
       border: none;
       border-radius: 10px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
       font: inherit;
       font-weight: 600;
@@ -352,13 +352,13 @@ interface MensagemStatus {
       font: inherit;
       font-size: 15px;
       font-weight: 600;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       cursor: pointer;
     }
     .erro-cancelamento {
       margin: 0 0 12px;
       font-weight: 600;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .acoes-cancelamento {
       display: flex;
@@ -376,15 +376,15 @@ interface MensagemStatus {
       cursor: pointer;
     }
     .acoes-cancelamento .sim {
-      border-color: var(--cor-marca, #a13337);
-      background: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
     }
     .aviso-comprovante {
       margin: 0;
       text-align: center;
       font-weight: 700;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .aviso-atual.centro {
       text-align: center;
@@ -475,7 +475,7 @@ interface MensagemStatus {
     .voltar {
       display: block;
       text-align: center;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 600;
     }
   `,

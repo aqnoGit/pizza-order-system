@@ -68,7 +68,7 @@ export interface OpcaoLista {
       cursor: not-allowed;
     }
     .opcao.ativa {
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
     }
     .opcao.ativa .nome,
     .opcao.ativa .descricao,
@@ -90,7 +90,7 @@ export interface OpcaoLista {
       grid-row: 1 / span 2;
       font-size: 15px;
       font-weight: 700;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     :host(.compacta) .nome,
     :host(.compacta) .preco {

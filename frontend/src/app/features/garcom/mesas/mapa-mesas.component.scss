@@ -110,10 +110,14 @@
   margin-top: 8px;
 }
 
+/* Topo fixo: logo e Sair ficam visíveis ao rolar as mesas. */
 .topo-garcom {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 20;
   margin: 0 20px;
   padding-top: 48px;
+  background: #fff;
 }
 
 
@@ -168,7 +172,8 @@
 :host,
 .pagina {
   display: block;
-  overflow-x: hidden;
+  /* clip (e não hidden) para não quebrar o topo fixo. */
+  overflow-x: clip;
 }
 
 /* Celular: o topo vira o da administração e o Sair fica dentro do menu do hambúrguer. */
@@ -300,6 +305,26 @@
   margin: 0 0 24px;
   font-size: 16px;
   color: #2a2a2a;
+}
+
+.botoes-popup {
+  display: flex;
+  gap: 10px;
+}
+
+.botoes-popup button {
+  flex: 1;
+  height: 46px;
+}
+
+.botao-cancelar {
+  border: 1px solid #e5ddd3;
+  border-radius: 10px;
+  background: #fff;
+  color: #4a3f38;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
 }
 
 .botao-ok-largo {

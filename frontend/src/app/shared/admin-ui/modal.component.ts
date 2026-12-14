@@ -1,18 +1,24 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 
+/**
+ * Janela modal do sistema. O Angular CDK prende o foco dentro dela (Tab não escapa para a página),
+ * foca o primeiro campo ao abrir e devolve o foco ao botão que abriu ao fechar; Esc fecha.
+ */
 @Component({
   selector: 'app-modal',
-  imports: [NgIcon],
+  imports: [NgIcon, A11yModule],
   template: `
     <div class="fundo" (click)="fechar.emit()">
-      <div class="janela" [style.width.px]="largura()" [class.sem-rolagem]="!rolagem()" [class.quadrada]="pergunta() || aviso()" [class.aviso]="aviso()" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="janela" [style.width.px]="largura()" [class.sem-rolagem]="!rolagem()" [class.quadrada]="pergunta() || aviso()" [class.aviso]="aviso()" role="dialog" aria-modal="true" [attr.aria-labelledby]="idTitulo"
+        cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="fechar.emit()" (click)="$event.stopPropagation()">
         @if (aviso()) {
           <ng-icon class="atencao" name="lucideTriangleAlert" aria-hidden="true" />
         }
         <header>
-          <h2>{{ titulo() }}</h2>
+          <h2 [id]="idTitulo">{{ titulo() }}</h2>
           <button type="button" class="fechar" aria-label="Fechar" (click)="fechar.emit()">
             <ng-icon name="lucideX" />
           </button>
@@ -125,7 +131,7 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       display: block;
       margin: 4px auto 12px;
       font-size: 40px;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .aviso header {
       justify-content: center;
@@ -160,6 +166,9 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalComponent {
+  private static proximoId = 0;
+  /** Id do título, para o leitor de tela anunciar o nome da janela. */
+  protected readonly idTitulo = `modal-titulo-${ModalComponent.proximoId++}`;
   readonly titulo = input.required<string>();
   /** Texto curto de contexto mostrado num selo abaixo do título. */
   readonly contexto = input<string>('');

@@ -54,7 +54,7 @@
   border: none;
   border-radius: 12px 0 0 12px;
   box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.25);
-  background: var(--cor-marca, #a13337);
+  background: var(--cor-marca, #5c1616);
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -76,7 +76,7 @@
   margin: 0 0 16px;
   font-size: 28px;
   font-weight: 700;
-  color: var(--cor-marca, #a13337);
+  color: var(--cor-marca, #5c1616);
 }
 
 .menu-item {
@@ -204,7 +204,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 8px 32px;
-  background: var(--cor-marca, #a13337);
+  background: var(--cor-marca, #5c1616);
 }
 
 .barra-direita {
@@ -305,7 +305,7 @@
   left: 20px;
   padding: 6px 16px;
   border-radius: 10px;
-  background: var(--cor-marca, #a13337);
+  background: var(--cor-marca, #5c1616);
   font-size: 52px;
   line-height: 1.1;
   color: #fff;
@@ -369,7 +369,7 @@
   padding: 4px 12px;
   box-sizing: border-box;
   border-radius: 8px;
-  background: var(--cor-marca, #a13337);
+  background: var(--cor-marca, #5c1616);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
@@ -448,7 +448,7 @@
   background: #ffdde4;
   font-size: 64px;
   font-weight: 700;
-  color: #7a1b22;
+  color: #5c1616;
 }
 
 .observacao-texto {
@@ -456,7 +456,7 @@
   font-size: 64px;
   line-height: 1.2;
   font-weight: 700;
-  color: #7a1b22;
+  color: #5c1616;
 }
 
 .icone-balao {
@@ -541,7 +541,7 @@
 
 .modal-icone {
   font-size: 40px;
-  color: var(--cor-marca, #a13337);
+  color: var(--cor-marca, #5c1616);
 }
 
 .modal-titulo {
@@ -573,7 +573,7 @@
 }
 
 .modal-confirmar {
-  background: var(--cor-marca, #a13337);
+  background: var(--cor-marca, #5c1616);
   color: #fff;
 }
 
@@ -694,7 +694,7 @@
 /* Primeiro cartão da fila e do forno: contorno mais grosso, como se estivesse selecionado. */
 .cartao-fila.primeiro,
 .cartao-forno.primeiro {
-  border: 3px solid var(--cor-marca, #a13337);
+  border: 3px solid var(--cor-marca, #5c1616);
 }
 
 /* Linha sutil separando pizzas de calzones no mesmo pedido. */
@@ -724,21 +724,21 @@
   background: #ffdde4;
   font-size: 22px;
   font-weight: 800;
-  color: #7a1b22;
+  color: #5c1616;
 }
 
 /* Gelo e limão das bebidas aparecem em destaque abaixo do nome. */
 .observacao-fila {
   font-size: 22px;
   font-weight: 700;
-  color: #7a1b22;
+  color: #5c1616;
 }
 
 .resumo-tamanhos {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
-  color: var(--cor-marca, #a13337);
+  color: var(--cor-marca, #5c1616);
 }
 
 /* Celular: a tela empilha as colunas e rola a página, sem cortar o conteúdo. */

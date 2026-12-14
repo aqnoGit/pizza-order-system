@@ -49,7 +49,7 @@ public class PushService {
     public PushService(PushInscricaoRepository repositorio, ObjectMapper json,
             @Value("${push.chave-publica:}") String chavePublica,
             @Value("${push.chave-privada:}") String chavePrivada,
-            @Value("${push.assunto:https://pizza-order-system.pages.dev}") String assunto) {
+            @Value("${push.assunto:https://pedepizza.app}") String assunto) {
         this.repositorio = repositorio;
         this.json = json;
         this.chavePublica = chavePublica.trim();

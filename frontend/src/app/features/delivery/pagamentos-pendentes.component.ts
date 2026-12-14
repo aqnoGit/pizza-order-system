@@ -159,7 +159,7 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
     }
     .conteudo-modal .erro {
       font-weight: 600;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .acoes-modal {
       display: flex;
@@ -181,7 +181,7 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
     }
     .principal {
       border: none;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
     }
     .principal:disabled {

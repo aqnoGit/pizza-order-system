@@ -47,7 +47,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
     }
     textarea:focus {
       outline: none;
-      border-color: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
     }
     .contagem {
       align-self: flex-end;

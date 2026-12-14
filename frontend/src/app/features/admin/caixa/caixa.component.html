@@ -1,6 +1,6 @@
 <app-cabecalho-pagina rotulo="Controle financeiro" [titulo]="tituloPagina()" [subtitulo]="subtituloPagina()">
   @if (visao() === 'historico') {
-    <button type="button" class="botao-vinho" (click)="abrirExportar()">Exportar</button>
+    <button type="button" class="botao-vinho" (click)="abrirExportar()"><ng-icon name="lucideDownload" aria-hidden="true" /> Exportar</button>
   }
   @if (visao() === 'dia' && resumo()) {
     <button type="button" class="botao-vinho" (click)="abrirModal()">Registrar saída</button>

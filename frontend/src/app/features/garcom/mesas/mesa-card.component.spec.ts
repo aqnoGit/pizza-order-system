@@ -27,9 +27,9 @@ describe('MesaCardComponent', () => {
     expect(html.textContent).toContain('R$');
   });
 
-  it('mostra "Aberta • sem pedidos" na mesa ocupada ainda sem consumo', () => {
+  it('nao mostra valor nem aviso na mesa ocupada ainda sem consumo', () => {
     const html = criar({ id: 'd', numero: 6, status: 'OCUPADA', valorComanda: 0 });
-    expect(html.textContent).toContain('Aberta • sem pedidos');
+    expect(html.textContent).not.toContain('sem pedidos');
     expect(html.textContent).not.toContain('R$');
   });
 

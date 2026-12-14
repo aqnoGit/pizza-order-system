@@ -38,6 +38,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
               }
               <app-contador-quantidade
                 class="contador-item"
+                [capsula]="true"
                 [quantidade]="item.quantidade"
                 [lixeiraNoMinimo]="true"
                 (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
@@ -226,33 +227,8 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     .alterar-item:hover {
       text-decoration: underline;
     }
-    /* Quantidade numa cápsula pequena e leve: lixeira/−, número e +. */
     .contador-item {
-      gap: 0;
-      height: 30px;
       margin-left: auto;
-      padding: 0 2px;
-      border: 1px solid #e5ddd3;
-      border-radius: 999px;
-      background: #fff;
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-    }
-    .contador-item ::ng-deep button {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      color: #7d7066;
-      font-size: 15px;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-    .contador-item ::ng-deep button:hover:not(:disabled) {
-      background: #faf4f2;
-      color: var(--cor-marca, #5c1616);
-    }
-    .contador-item ::ng-deep span {
-      min-width: 16px;
-      font-weight: 600;
     }
     .descricao-item {
       grid-column: 1;
@@ -350,7 +326,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       line-height: 1.45;
     }
     .ajustar {
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-size: 14px;
       font-weight: 600;
     }
@@ -385,7 +361,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     }
     input:focus {
       outline: none;
-      border-color: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
     }
     .formas {
       display: grid;
@@ -426,13 +402,13 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       cursor: pointer;
     }
     .formas button.ativa {
-      border-color: var(--cor-marca, #a13337);
-      background: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
     }
     .erro {
       margin: 0 0 12px;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 600;
     }
   `,

@@ -32,8 +32,10 @@
 
 .topo {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 6px;
 }
 
 .bolinha {
@@ -82,7 +84,6 @@
   align-items: center;
 }
 
-/* Livre: branca com contorno vermelho. Ocupada: vermelha, na cor da logo. */
 .mesa.livre {
   border: 2px solid var(--cor-marca);
   background: #fff;
@@ -93,6 +94,12 @@
   background: var(--cor-marca);
 }
 
+/* Ocupada: ao tocar escurece um pouco, em vez de clarear (o texto é branco). */
+.mesa.ocupada:hover:not(.desabilitada),
+.mesa.ocupada:active:not(.desabilitada) {
+  background: color-mix(in srgb, var(--cor-marca) 85%, #000);
+}
+
 .mesa.ocupada .numero,
 .mesa.ocupada .titular,
 .mesa.ocupada .lugares,
@@ -101,26 +108,6 @@
 }
 
 
-/* Tempo decorrido desde a abertura da comanda, discreto no canto. */
-.tempo {
-  margin-left: auto;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #f6e9e0;
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .area-admin {
   margin-left: 10px;
-}
-
-/* Mesa aberta sem consumo: texto creme suave, diferente do valor em branco. */
-.mesa.ocupada .valor.sem-pedidos {
-  color: #ecd9cc;
-  font-size: 15px;
-  font-weight: 500;
 }

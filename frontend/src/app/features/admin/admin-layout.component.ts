@@ -18,7 +18,6 @@ import {
   lucideUsers,
   lucideWallet,
 } from '@ng-icons/lucide';
-import { TopoAdminComponent } from '../../shared/admin-ui/topo-admin.component';
 import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
 
 interface ItemMenu {
@@ -30,7 +29,7 @@ interface ItemMenu {
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, TopoAdminComponent, SnackbarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, SnackbarComponent],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',
   viewProviders: [

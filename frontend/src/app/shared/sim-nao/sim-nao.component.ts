@@ -48,8 +48,8 @@ import { lucideCheck, lucideX } from '@ng-icons/lucide';
       cursor: pointer;
     }
     button.ativo {
-      border-color: var(--cor-marca, #a13337);
-      background: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
       font-weight: 600;
     }

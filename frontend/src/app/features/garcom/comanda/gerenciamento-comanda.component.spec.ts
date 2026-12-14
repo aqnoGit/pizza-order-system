@@ -212,7 +212,7 @@ describe('GerenciamentoComandaComponent', () => {
     buscarPorId.mockReturnValue(of(detalhes));
     const html = criar();
     abrirCardapio(html);
-    expect(botao(html, 'Enviar pedido').disabled).toBe(true);
+    expect(botao(html, 'Enviar').disabled).toBe(true);
   });
 
   it('envia o pedido com os itens escolhidos e atualiza a comanda', () => {
@@ -227,9 +227,8 @@ describe('GerenciamentoComandaComponent', () => {
     mais.click();
     atualizar();
     expect(html.querySelector('.produto .quantidade-valor')?.textContent).toBe('2');
-    expect(botao(html, 'Enviar pedido').textContent).toMatch(/20,00/);
 
-    botao(html, 'Enviar pedido').click();
+    botao(html, 'Enviar').click();
     atualizar();
 
     expect(criarPedido).toHaveBeenCalledWith('c1', [
@@ -258,7 +257,7 @@ describe('GerenciamentoComandaComponent', () => {
 
     (html.querySelector('[aria-label^="Adicionar Refrigerante"]') as HTMLButtonElement).click();
     atualizar();
-    botao(html, 'Enviar pedido').click();
+    botao(html, 'Enviar').click();
     atualizar();
 
     expect(html.textContent).toContain(MENSAGEM_ERRO_ENVIAR_PEDIDO);

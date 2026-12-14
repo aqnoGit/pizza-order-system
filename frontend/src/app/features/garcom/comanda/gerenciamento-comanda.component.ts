@@ -14,13 +14,16 @@ import {
   lucideCreditCard,
   lucideMinus,
   lucidePlus,
+  lucideSearch,
   lucidePrinter,
   lucideReceipt,
   lucideSend,
   lucideUser,
+  lucideUsers,
 } from '@ng-icons/lucide';
 import { switchMap } from 'rxjs';
 import { MoedaPipe } from '../../../shared/moeda.pipe';
+import { ContadorQuantidadeComponent } from '../../../shared/contador-quantidade/contador-quantidade.component';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -139,9 +142,10 @@ export const MENSAGEM_ERRO_FECHAR_COMANDA = 'Não foi possível fechar a comanda
 
 @Component({
   selector: 'app-gerenciamento-comanda',
-  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, CabecalhoInternoComponent, ModalComponent],
+  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, CabecalhoInternoComponent, ModalComponent, ContadorQuantidadeComponent],
   viewProviders: [
     provideIcons({
+      lucideUsers,
       lucideArrowLeft,
       lucideBanknote,
       lucideCheck,
@@ -151,6 +155,7 @@ export const MENSAGEM_ERRO_FECHAR_COMANDA = 'Não foi possível fechar a comanda
       lucideMinus,
       iconePix,
       lucidePlus,
+      lucideSearch,
       lucidePrinter,
       lucideReceipt,
       lucideSend,
@@ -327,10 +332,6 @@ export class GerenciamentoComandaComponent {
     const termo = this.buscaSabor().trim().toLowerCase();
     return this.saboresDisponiveis().filter((sabor) => sabor.nome.toLowerCase().includes(termo));
   });
-  protected readonly precoMontagem = computed(() => {
-    const borda = this.bordaSelecionada();
-    return this.precoDaPizza(this.saboresEscolhidos(), this.tamanhoMontagem()) + (borda ? this.precoDaBorda(borda) : 0);
-  });
 
   protected precoDaBorda(borda: Produto): number {
     return borda.preco ?? 0;
@@ -355,10 +356,6 @@ export class GerenciamentoComandaComponent {
       bordaId: pizza.borda?.id ?? null,
     })),
   ]);
-  protected readonly totalDoPedido = computed(() =>
-    this.linhasCardapio().reduce((total, linha) => total + linha.preco * this.quantidadeDe(linha.chave), 0)
-      + this.pizzasMontadas().reduce((total, pizza) => total + pizza.preco, 0),
-  );
   protected readonly semItens = computed(() => (this.comanda()?.itens.length ?? 0) === 0);
 
   /** Pessoas na divisão da conta (de 2 a 20). */
@@ -382,10 +379,6 @@ export class GerenciamentoComandaComponent {
         logoUrl: `${location.origin}/logo-pede-pizza.png`,
       }),
     );
-  }
-
-  protected mudarPessoas(delta: number): void {
-    this.pessoas.update((atual) => Math.min(20, Math.max(2, atual + delta)));
   }
 
   /** Selo do item: âmbar enquanto está na cozinha, vinho claro quando pronto, sálvia quando entregue. */

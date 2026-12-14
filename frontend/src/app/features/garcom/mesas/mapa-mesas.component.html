@@ -52,7 +52,6 @@
             <app-mesa-card
               [mesa]="mesa"
               [admin]="ehAdmin"
-              [agora]="agora()"
               [desabilitada]="abrindo() || mesa.ativa === false"
               (selecionar)="selecionarMesa($event)"
               (alternarAtiva)="alternarAtiva($event)"
@@ -76,6 +75,20 @@
     </button>
     <p class="aviso-secundario">Atualizado agora · {{ mesasOcupadas() }} mesas ocupadas</p>
   </footer>
+
+  @if (mesaParaAbrir(); as mesa) {
+    <div class="fundo-popup" (click)="cancelarAbertura()">
+      <section class="popup" role="dialog" aria-labelledby="titulo-abrir-mesa" (click)="$event.stopPropagation()">
+        <p class="popup-titulo">Abrir comanda</p>
+        <h2 class="popup-mesa" id="titulo-abrir-mesa">{{ rotuloMesa(mesa.numero) }}</h2>
+        <p class="popup-texto">A mesa passa a ficar ocupada.</p>
+        <div class="botoes-popup">
+          <button type="button" class="botao-cancelar" (click)="cancelarAbertura()">Cancelar</button>
+          <button type="button" class="botao-ok" (click)="confirmarAbertura()">Abrir</button>
+        </div>
+      </section>
+    </div>
+  }
 
   @if (listaAberta()) {
     <div class="fundo-popup" (click)="fecharLista()">

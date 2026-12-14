@@ -165,7 +165,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       box-sizing: border-box;
       border-radius: 9px;
       background: #fff;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-size: 11px;
       font-weight: 700;
     }
@@ -220,7 +220,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
     .tentar {
       border: none;
       background: none;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font: inherit;
       font-weight: 600;
       cursor: pointer;
@@ -280,7 +280,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
     .preco {
       margin-top: 4px;
       font-weight: 600;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .preco.a-partir {
       margin-top: 0;
@@ -297,7 +297,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       height: 36px;
       border: none;
       background: none;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-size: 18px;
       cursor: pointer;
     }

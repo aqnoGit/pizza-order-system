@@ -107,8 +107,11 @@
                   </ul>
                 }
                 <span class="rotulo-campo">Até 2 sabores</span>
-                <input type="search" class="busca-sabor" placeholder="Buscar sabor pelo nome"
-                  [value]="buscaSabor()" (input)="buscaSabor.set($any($event.target).value)" />
+                <span class="campo-busca">
+                  <ng-icon name="lucideSearch" aria-hidden="true" />
+                  <input type="search" class="busca-sabor" placeholder="Buscar..." aria-label="Buscar sabor"
+                    [value]="buscaSabor()" (input)="buscaSabor.set($any($event.target).value)" />
+                </span>
                 <ul class="sabores">
                   @for (sabor of saboresFiltrados(); track sabor.id) {
                     <li>
@@ -126,11 +129,8 @@
                   }
                 </ul>
                 <span class="rotulo-campo">Observação</span>
-                <input type="text" class="busca-sabor" placeholder="Ex.: sem cebola, borda recheada"
+                <input type="text" class="busca-sabor" aria-label="Observação da pizza"
                   [value]="observacaoPizza()" (input)="observacaoPizza.set($any($event.target).value)" />
-                <button type="button" class="botao-contorno contorno-vinho" [disabled]="saboresEscolhidos().length === 0 || (bordaMarcada() && !bordaSelecionada())" (click)="montarPizza()">
-                  Adicionar pizza ({{ precoMontagem() | moeda }})
-                </button>
               </div>
             } @else if (grupoAtual(); as grupo) {
               <ul class="produtos">
@@ -187,7 +187,7 @@
               <span class="rotulo-campo">Itens do pedido</span>
               @for (pizza of pizzasMontadas(); track pizza.id) {
                 <div class="linha-montagem">
-                  <span>{{ pizza.tamanho === 'MEDIA' ? 'Média' : 'Grande' }} · {{ pizza.nomes.join(' / ') }}@if (pizza.borda) { · Borda {{ pizza.borda.nome }} }@if (pizza.observacao) { · {{ pizza.observacao }} }</span>
+                  <span>{{ pizza.tamanho === 'MEDIA' ? 'Pizza M' : 'Pizza G' }} · {{ pizza.nomes.join(' / ') }}@if (pizza.borda) { · Borda {{ pizza.borda.nome }} }@if (pizza.observacao) { · {{ pizza.observacao }} }</span>
                   <strong>{{ pizza.preco | moeda }}</strong>
                   <button type="button" class="botao-quantidade" aria-label="Remover pizza" (click)="removerPizza(pizza.id)">
                     <ng-icon name="lucideMinus" />
@@ -208,11 +208,20 @@
           @if (erroPedido()) {
             <p class="mensagem-erro" role="alert">{{ erroPedido() }}</p>
           }
-          <button type="button" class="botao-primario"
-            [disabled]="enviando() || itensDoPedido().length === 0" (click)="enviarPedido()">
-            <ng-icon name="lucideSend" />
-            Enviar pedido ({{ totalDoPedido() | moeda }})
-          </button>
+          <!-- Adicionar (pizza em montagem) e Enviar lado a lado. -->
+          <div class="acoes-pedido">
+            @if (ehTipoPizza()) {
+              <button type="button" class="botao-contorno contorno-vinho" [disabled]="saboresEscolhidos().length === 0 || (bordaMarcada() && !bordaSelecionada())" (click)="montarPizza()">
+                <ng-icon name="lucidePlus" />
+                Adicionar
+              </button>
+            }
+            <button type="button" class="botao-primario"
+              [disabled]="enviando() || itensDoPedido().length === 0" (click)="enviarPedido()">
+              <ng-icon name="lucideSend" />
+              Enviar
+            </button>
+          </div>
         </section>
       }
 
@@ -234,22 +243,18 @@
           <span>Total</span>
           <strong>{{ comandaAtual.valorTotal | moeda }}</strong>
         </p>
-        <!-- Divisão da conta: bloco creme com − e + para ajustar o número de pessoas. -->
+        <!-- Divisão da conta: − e + ajustam as pessoas; à direita, quanto fica para cada uma. -->
         <div class="dividir">
           <span class="dividir-texto">
+            <ng-icon class="dividir-icone" name="lucideUsers" aria-hidden="true" />
             Dividir por
-            <span class="dividir-controle" role="group" aria-label="Pessoas na divisão">
-              <button type="button" aria-label="Menos uma pessoa" [disabled]="pessoas() <= 2" (click)="mudarPessoas(-1)">
-                <ng-icon name="lucideMinus" />
-              </button>
-              <strong>{{ pessoas() }}</strong>
-              <button type="button" aria-label="Mais uma pessoa" [disabled]="pessoas() >= 20" (click)="mudarPessoas(1)">
-                <ng-icon name="lucidePlus" />
-              </button>
-            </span>
-            pessoas
+            <app-contador-quantidade [capsula]="true" rotulo="Pessoas na divisão" rotuloMenos="Menos uma pessoa"
+              rotuloMais="Mais uma pessoa" [minimo]="2" [maximo]="20" [(quantidade)]="pessoas" />
           </span>
-          <span class="valor-dividir">{{ (comandaAtual.valorTotal / pessoas()) | moeda }}</span>
+          <span class="valor-dividir">
+            <strong>{{ (comandaAtual.valorTotal / pessoas()) | moeda }}</strong>
+            <small>por pessoa</small>
+          </span>
         </div>
         <button type="button" class="botao-contorno" (click)="abrirResumo()" [hidden]="resumoAberto()">
           <ng-icon name="lucideCheck" />

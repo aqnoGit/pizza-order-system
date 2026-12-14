@@ -19,7 +19,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final String[] origensPermitidas;
 
     public WebSocketConfig(
-            @Value("${cors.origens-permitidas:https://pizza-order-system.pages.dev,http://localhost:4200,http://localhost:4201}") String[] origensPermitidas) {
+            @Value("${cors.origens-permitidas:https://pedepizza.app,https://www.pedepizza.app,https://pizza-order-system.pages.dev,http://localhost:4200,http://localhost:4201}") String[] origensPermitidas) {
         this.origensPermitidas = origensPermitidas;
     }
 

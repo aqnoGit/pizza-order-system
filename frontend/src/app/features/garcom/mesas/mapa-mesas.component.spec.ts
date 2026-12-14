@@ -71,10 +71,27 @@ describe('MapaMesasComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/garcom', 'mesas', 'a', 'comanda']);
   });
 
-  it('cria a comanda e navega ao clicar em mesa livre', () => {
+  function confirmar(html: HTMLElement): void {
+    TestBed.inject(ApplicationRef).tick();
+    (html.querySelector('.botoes-popup .botao-ok') as HTMLElement).click();
+  }
+
+  it('pede confirmacao antes de abrir comanda em mesa livre e nao cria ao cancelar', () => {
+    const html = criar(() => of([{ id: 'a', numero: 1, status: 'LIVRE' } as Mesa]));
+    (html.querySelector('.mesa') as HTMLElement).click();
+    TestBed.inject(ApplicationRef).tick();
+    expect(html.querySelector('.popup-mesa')?.textContent).toContain('Mesa 01');
+    (html.querySelector('.botao-cancelar') as HTMLElement).click();
+    TestBed.inject(ApplicationRef).tick();
+    expect(criarComanda).not.toHaveBeenCalled();
+    expect(html.querySelector('.popup-mesa')).toBeNull();
+  });
+
+  it('cria a comanda e navega ao confirmar em mesa livre', () => {
     const html = criar(() => of([{ id: 'a', numero: 1, status: 'LIVRE' } as Mesa]));
     criarComanda.mockReturnValue(of({ id: 'c1' }));
     (html.querySelector('.mesa') as HTMLElement).click();
+    confirmar(html);
     expect(criarComanda).toHaveBeenCalledWith('a');
     expect(navigate).toHaveBeenCalledWith(['/garcom', 'mesas', 'a', 'comanda']);
   });
@@ -83,6 +100,7 @@ describe('MapaMesasComponent', () => {
     const html = criar(() => of([{ id: 'a', numero: 1, status: 'LIVRE' } as Mesa]));
     criarComanda.mockReturnValue(throwError(() => new Error('falha')));
     (html.querySelector('.mesa') as HTMLElement).click();
+    confirmar(html);
     TestBed.inject(ApplicationRef).tick();
     expect(navigate).not.toHaveBeenCalled();
     expect(mostrar).toHaveBeenCalledWith(MENSAGEM_ERRO_ABRIR_COMANDA);

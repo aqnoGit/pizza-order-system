@@ -57,7 +57,7 @@ export interface Aba {
       font-size: 26px;
     }
     .aba.ativa {
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .aba.ativa ng-icon ::ng-deep svg {
       fill: currentColor;

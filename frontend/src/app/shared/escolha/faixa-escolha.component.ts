@@ -93,7 +93,7 @@ import { lucideSearch, lucideX } from '@ng-icons/lucide';
     }
     .busca:focus {
       outline: none;
-      border-color: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,12 +1,12 @@
 :root {
-  --cor-marca: #a13337;
+  --cor-marca: #5c1616;
   --cor-borda: #e5e1dc;
   --cor-texto: #2b2b2b;
   --cor-texto-secundario: #6b6b6b;
   --fonte-titulo: 'Lora', serif;
   --fonte-base: 'Inter', sans-serif;
   --cor-mesa-livre: #2e7d32;
-  --cor-mesa-ocupada: #a13337;
+  --cor-mesa-ocupada: #5c1616;
 }
 
 * {
@@ -100,6 +100,36 @@ body {
 
   &:disabled {
     opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+/* Botões de rodapé de modal/ações, usados no Caixa e no Delivery. */
+.botao-secundario {
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid #d9d0c2;
+  border-radius: 8px;
+  background: #fff;
+  color: #2a2a2a;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.botao-confirmar {
+  height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: var(--vinho, var(--cor-marca));
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
     cursor: not-allowed;
   }
 }

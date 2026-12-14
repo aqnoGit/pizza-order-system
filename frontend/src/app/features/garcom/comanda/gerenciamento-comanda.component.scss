@@ -212,7 +212,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: #7a1b22;
+  accent-color: #5c1616;
 }
 
 .busca-sabor {
@@ -226,9 +226,30 @@
   font-size: 15px;
 }
 
+/* Busca de sabor com a lupa dentro do campo. */
+.campo-busca {
+  position: relative;
+  display: flex;
+}
+
+.campo-busca ng-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: #8a8178;
+  pointer-events: none;
+}
+
+.campo-busca .busca-sabor {
+  width: 100%;
+  padding-left: 38px;
+}
+
 .busca-sabor:focus {
   outline: none;
-  border-color: #7a1b22;
+  border-color: #5c1616;
 }
 
 .sabores {
@@ -309,7 +330,7 @@
   grid-row: 1 / span 2;
   font-size: 15px;
   font-weight: 700;
-  color: #7a1b22;
+  color: #5c1616;
 }
 
 .linha-montagem {
@@ -329,7 +350,7 @@
   font-family: var(--fonte-titulo);
   font-size: 18px;
   font-weight: 400;
-  color: #7a1b22;
+  color: #5c1616;
 }
 
 .itens,
@@ -465,77 +486,66 @@
   color: #2a2a2a;
 }
 
+.acoes-pedido {
+  display: flex;
+  gap: 10px;
+}
+
+.acoes-pedido > button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Divisão da conta: faixa leve, texto neutro, cápsula arredondada e o valor por pessoa em destaque. */
 .dividir {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 54px;
-  padding: 8px 14px 8px 18px;
+  min-height: 56px;
+  padding: 10px 16px;
   box-sizing: border-box;
-  border: 1px solid #e5ddd3;
+  border: 1px solid #ede5da;
   border-radius: 12px;
-  background: #f6f1ea;
-  color: var(--cor-marca);
-  font-size: 15px;
+  background: #faf7f2;
+  color: #4a3f38;
+  font-size: 14px;
   font-weight: 500;
 }
 
+/* Tudo numa linha só, também no celular: "Dividir por [− 4 +]". */
 .dividir-texto {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 
-.dividir-controle {
-  display: inline-flex;
-  align-items: stretch;
-  height: 32px;
-  overflow: hidden;
-  border: 1px solid #dfd5c9;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.dividir-controle button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--cor-marca);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.dividir-controle button:disabled {
-  color: #cfc6b8;
-  cursor: default;
-}
-
-.dividir-controle button:hover:not(:disabled) {
-  background: #f3e4e2;
-}
-
-.dividir-controle strong {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  border-inline: 1px solid #dfd5c9;
-  color: #2a2320;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+.dividir-icone {
+  font-size: 17px;
+  color: var(--vinho, #5c1616);
 }
 
 .valor-dividir {
-  color: var(--cor-marca);
-  font-size: 16px;
-  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
   white-space: nowrap;
+}
+
+.valor-dividir strong {
+  color: var(--vinho, #5c1616);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.valor-dividir small {
+  color: #8a8178;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 /* Status de cada item: texto pequeno com um ponto colorido, sem selo. */
@@ -743,7 +753,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   background: #f5ebdc;
-  color: #7a1b22;
+  color: #5c1616;
   font-size: 14px;
   font-weight: 600;
 }

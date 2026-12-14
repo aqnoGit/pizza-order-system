@@ -69,7 +69,7 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
     .selo.pago { border-color: #cfe5d3; background: #f1f8f2; color: #2e6b3a; }
     .selo.cobrar { border-color: #ecdcb8; background: #fbf6ea; color: #7a5a14; }
     .tel { font-size: 12.5px; color: #6b6b6b; }
-    .contato { font-weight: 600; color: var(--cor-marca, #a13337); text-decoration: none; white-space: nowrap; }
+    .contato { font-weight: 600; color: var(--cor-marca, #5c1616); text-decoration: none; white-space: nowrap; }
     .total { flex-shrink: 0; white-space: nowrap; }
     a.contato:hover { text-decoration: underline; }
     :host {
@@ -98,7 +98,7 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
       color: #2a2a2a;
     }
     .total {
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 700;
       white-space: nowrap;
     }
@@ -196,9 +196,9 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
       min-height: 34px;
       padding: 4px 10px;
       white-space: nowrap;
-      border: 1px solid var(--cor-marca, #a13337);
+      border: 1px solid var(--cor-marca, #5c1616);
       border-radius: 8px;
-      background: var(--cor-marca, #a13337);
+      background: var(--cor-marca, #5c1616);
       color: #fff;
       font: inherit;
       font-size: 13px;
@@ -211,9 +211,9 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
     /* Ações do dia a dia (Entregue, Enviar confirmação): contorno vinho fino, sem fundo.
        O botão sólido fica só para Confirmar pagamento. */
     .acoes ::ng-deep .acao.contorno {
-      border-color: var(--cor-marca, #a13337);
+      border-color: var(--cor-marca, #5c1616);
       background: transparent;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .acoes ::ng-deep .acao.contorno:hover {
       background: #f6f1ea;
@@ -221,7 +221,7 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
     .acoes ::ng-deep .acao.secundaria {
       border-color: #d9d0c2;
       background: #fff;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
     }
     .acoes ::ng-deep .acao.discreta {
       margin-right: auto;
@@ -231,7 +231,7 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
       color: #6b6b6b;
     }
     .acoes ::ng-deep .acao.discreta:hover {
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       text-decoration: underline;
     }
     @media (max-width: 1100px) {

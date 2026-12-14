@@ -1,6 +1,6 @@
 import { ROTAS } from '../../../core/config/caminhos';
 import { AvisosPushService } from '../../../core/notificacoes/avisos-push.service';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideConciergeBell } from '@ng-icons/lucide';
@@ -47,6 +47,8 @@ export class MapaMesasComponent {
   protected readonly listaAberta = signal(false);
 
   protected readonly abrindo = signal(false);
+  /** Mesa livre esperando confirmação para abrir a comanda (evita abrir sem querer). */
+  protected readonly mesaParaAbrir = signal<Mesa | null>(null);
   protected readonly erroAbrir = signal<string | null>(null);
 
   private readonly atualizar = new BehaviorSubject<void>(undefined);
@@ -126,12 +128,7 @@ export class MapaMesasComponent {
     }
   });
 
-  /** Relógio de minuto em minuto para o tempo das mesas abertas andar sozinho. */
-  protected readonly agora = signal(Date.now());
-
   constructor() {
-    const relogio = setInterval(() => this.agora.set(Date.now()), 30_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
     this.pedidoService
       .listarProntos()
       .pipe(takeUntilDestroyed())
@@ -191,6 +188,19 @@ export class MapaMesasComponent {
       this.irParaComanda(mesa);
       return;
     }
+    this.mesaParaAbrir.set(mesa);
+  }
+
+  protected cancelarAbertura(): void {
+    this.mesaParaAbrir.set(null);
+  }
+
+  protected confirmarAbertura(): void {
+    const mesa = this.mesaParaAbrir();
+    if (!mesa) {
+      return;
+    }
+    this.mesaParaAbrir.set(null);
     this.abrindo.set(true);
     this.comandaService.criar(mesa.id).subscribe({
       next: () => this.irParaComanda(mesa),

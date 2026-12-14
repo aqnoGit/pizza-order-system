@@ -2,7 +2,6 @@ import { environment } from '../../../environments/environment';
 
 const base = environment.apiUrl;
 
-/** Endereços da API. É o único lugar onde os caminhos do servidor são escritos. */
 export const API = {
   base,
   auth: {
@@ -72,14 +71,12 @@ export const API = {
   },
 };
 
-/** Tópicos do canal em tempo real (STOMP). */
 export const TOPICOS = {
   garcomPedidosProntos: '/topic/garcom/pedidos-prontos',
   filaPedidos: '/topic/pedidos/fila',
   entregaPedido: (id: string) => `/topic/entrega/pedidos/${id}`,
 };
 
-/** Rotas do aplicativo (navegação). */
 export const ROTAS = {
   login: '/login',
   garcom: '/garcom',

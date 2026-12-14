@@ -158,7 +158,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     }
     .erro {
       margin: 0;
-      color: var(--cor-marca, #a13337);
+      color: var(--cor-marca, #5c1616);
       font-weight: 600;
     }
     .acoes-modal {
@@ -168,32 +168,6 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     }
     .acoes-modal button {
       flex: 1;
-    }
-    .botao-secundario {
-      height: 48px;
-      padding: 0 22px;
-      border: 1px solid #d9d0c2;
-      border-radius: 8px;
-      background: #fff;
-      color: #2a2a2a;
-      font: inherit;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .botao-confirmar {
-      height: 48px;
-      border: none;
-      border-radius: 10px;
-      background: var(--cor-marca, #a13337);
-      color: #fff;
-      font: inherit;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .botao-confirmar:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
     @media (max-width: 1100px) {
       :host,

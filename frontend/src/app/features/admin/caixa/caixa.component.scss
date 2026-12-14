@@ -69,6 +69,10 @@ h1 {
 
 /* Botões de ação do cabeçalho: mesmo visual do "Novo produto" do cardápio. */
 .botao-vinho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 52px;
   padding: 0 26px;
   border: none;
@@ -81,15 +85,15 @@ h1 {
   cursor: pointer;
 }
 
-.botao-secundario {
-  height: 48px;
-  padding: 0 22px;
-  border: 1px solid #d9d0c2;
-  border-radius: 8px;
-  background: #fff;
-  color: #2a2a2a;
-  font-size: 14px;
-  cursor: pointer;
+.botao-vinho ng-icon {
+  font-size: 16px;
+}
+
+/* Botões do cabeçalho (Exportar, Registrar saída) na altura dos outros botões de topo do painel. */
+app-cabecalho-pagina .botao-vinho {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 13.5px;
 }
 
 .indicadores {
@@ -347,15 +351,10 @@ h2 {
   }
 }
 
+/* Base em styles.scss; no Caixa o confirmar é maior. */
 .botao-confirmar {
   height: 58px;
-  border: none;
-  border-radius: 10px;
-  background: var(--vinho, #5c1616);
-  color: #fff;
   font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .nota-final {
