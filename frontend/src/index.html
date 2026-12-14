@@ -3,7 +3,15 @@
 <head>
   <meta charset="utf-8">
   <title>Pede Pizza</title>
-  <link rel="icon" type="image/png" href="logo-pede-pizza.png">
+  <!-- Prévia ao compartilhar o link (WhatsApp etc.): a do Delivery. Nas páginas da equipe o
+       public/_worker.js troca para "Pede Pizza - Gestão" com o ícone da gestão. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pede Pizza">
+  <meta property="og:title" content="Pede Pizza - Delivery">
+  <meta property="og:description" content="Peça sua pizza para entrega ou retirada.">
+  <meta property="og:image" content="https://pizza-order-system.pages.dev/icones/icone-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#5c1616">
@@ -18,7 +26,12 @@
       var icone = document.createElement('link');
       icone.rel = 'apple-touch-icon';
       icone.href = cliente ? 'icones/apple-touch-icon.png' : 'icones/equipe-apple-touch-icon.png';
-      document.head.append(manifest, icone);
+      // Ícone da aba e do compartilhamento: o mesmo que vai para a tela de início.
+      var favicon = document.createElement('link');
+      favicon.rel = 'icon';
+      favicon.type = 'image/png';
+      favicon.href = cliente ? 'icones/icone-192.png' : 'icones/equipe-icone-192.png';
+      document.head.append(manifest, icone, favicon);
     })();
   </script>
   <meta name="apple-mobile-web-app-title" content="Pede Pizza">
