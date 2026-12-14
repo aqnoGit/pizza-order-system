@@ -1,17 +1,30 @@
-import { Routes } from '@angular/router';
+import { CanMatchFn, Route, Routes } from '@angular/router';
 import { perfilGuard } from './core/auth/perfil.guard';
 import { naAreaDaEquipe, naAreaDoCliente, soNoEnderecoDaEquipe } from './core/config/enderecos';
 
+/**
+ * Redirecionamento que só vale numa área. O Angular não aceita redirectTo junto com canMatch
+ * na mesma rota, então o guard fica numa rota-mãe e o redirecionamento numa filha.
+ */
+function redirecionarSe(guard: CanMatchFn, path: string, destino: string, pathMatch?: 'full'): Route {
+  return {
+    path,
+    pathMatch,
+    canMatch: [guard],
+    children: [{ path: '**', redirectTo: destino }],
+  };
+}
+
 export const routes: Routes = [
   // No endereço da equipe, a raiz é o login. No do cliente (e no localhost), a raiz é o cardápio.
-  { path: '', pathMatch: 'full', canMatch: [soNoEnderecoDaEquipe], redirectTo: 'login' },
+  redirecionarSe(soNoEnderecoDaEquipe, '', '/login', 'full'),
   {
     path: 'login',
     canMatch: [naAreaDaEquipe],
     loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent),
   },
-  { path: 'garcom/login', canMatch: [naAreaDaEquipe], redirectTo: 'login' },
-  { path: 'cozinha/login', canMatch: [naAreaDaEquipe], redirectTo: 'login' },
+  redirecionarSe(naAreaDaEquipe, 'garcom/login', '/login'),
+  redirecionarSe(naAreaDaEquipe, 'cozinha/login', '/login'),
   {
     path: 'mockup-iphone',
     loadComponent: () => import('./features/mockup/mockup-iphone.component').then((m) => m.MockupIphoneComponent),
@@ -46,7 +59,7 @@ export const routes: Routes = [
     canMatch: [naAreaDoCliente],
     children: [{ path: '**', redirectTo: ({ url }) => '/' + url.map((segmento) => segmento.path).join('/') }],
   },
-  { path: 'delivery', canMatch: [naAreaDoCliente], redirectTo: '' },
+  redirecionarSe(naAreaDoCliente, 'delivery', '/'),
   {
     path: '',
     canMatch: [naAreaDoCliente],
