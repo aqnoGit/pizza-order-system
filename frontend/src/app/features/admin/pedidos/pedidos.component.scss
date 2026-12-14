@@ -23,7 +23,7 @@
   font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #7a1b22;
+  color: var(--vinho, #5c1616);
 }
 
 h1 {
@@ -69,7 +69,7 @@ h1 {
   background: #fff;
   font: inherit;
   font-size: 14px;
-  color: #7a1b22;
+  color: var(--vinho, #5c1616);
   cursor: pointer;
 }
 
@@ -114,7 +114,7 @@ h1 {
 
 .campo select:focus {
   outline: none;
-  border-color: #7a1b22;
+  border-color: var(--vinho, #5c1616);
 }
 
 .campo input {
@@ -131,7 +131,7 @@ h1 {
 
 .campo input:focus {
   outline: none;
-  border-color: #7a1b22;
+  border-color: var(--vinho, #5c1616);
 }
 
 .grade-duas {
@@ -174,17 +174,6 @@ tr.linha-vazia {
 }
 
 /* Pago já está finalizado: texto simples, sem selo. */
-/* Cabeçalho mais alto e fixo no topo: continua visível enquanto a lista rola. */
-.tabela thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 20px 8px;
-  background: #7a1b22;
-  color: #fff;
-  box-shadow: none;
-  box-shadow: inset 0 -1px 0 #e0d8cb;
-}
 
 /* A tabela ocupa o cartão de ponta a ponta, com o cabeçalho cobrindo toda a largura. */
 .cartao-tabela {
@@ -201,25 +190,62 @@ tr.linha-vazia {
   padding-right: 28px;
 }
 
-.selo.pago {
-  padding: 0;
-  background: none;
-  color: #6b6b6b;
+/* Status com cores semânticas suaves. */
+.selo {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
-.selo.pronto {
-  background: #c24a50;
-  color: #fff;
+.selo.entregue {
+  border-color: #d3e3d4;
+  background: #eef5ee;
+  color: #3f6b48;
 }
 
-.selo.preparo {
-  background: #f1ebe2;
-  color: #7a5a33;
+.selo.aguardando {
+  border-color: #efdcb4;
+  background: #fbf4e4;
+  color: #8a6219;
 }
 
 .selo.cancelado {
-  background: #f1f1f1;
-  color: #6b6b6b;
+  border-color: #f0d2c6;
+  background: #fbeee8;
+  color: #a2492f;
+}
+
+.selo.registrado,
+.selo.preparo {
+  border-color: #e5ddd3;
+  background: #f6f1ea;
+  color: #5f574c;
+}
+
+.selo.pronto {
+  border-color: #e9d3d3;
+  background: #f8ecec;
+  color: var(--vinho, #5c1616);
+}
+
+.numero-pedido {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vinho, #5c1616);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.numero-pedido:hover,
+.numero-pedido:focus-visible {
+  text-decoration-color: currentColor;
 }
 
 .vazio {

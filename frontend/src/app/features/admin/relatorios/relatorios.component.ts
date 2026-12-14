@@ -120,19 +120,34 @@ function rotuloDia(data: Date): string {
             <p class="vazio">Sem vendas no período.</p>
           }
         </div>
-        <span class="titulo-eixo-x">{{ rotuloEixoX() }}</span>
       </div>
     </section>
     <section class="card pizza-card" aria-label="Proporção de entradas e saídas">
       <header class="card-cabecalho">
         <h2>Entradas e saídas</h2>
       </header>
-      <div class="pizza-conteudo">
-        <div class="pizza" [style.background]="pizza()" role="img" [attr.aria-label]="'Entradas ' + percentualEntradas() + '%, saídas ' + (100 - percentualEntradas()) + '%'"></div>
-        <ul class="legenda-pizza">
-          <li><i class="ponto entrada"></i> Entradas <strong>{{ percentualEntradas() }}%</strong> · {{ formatar(totalEntradas()) }}</li>
-          <li><i class="ponto saida"></i> Saídas <strong>{{ 100 - percentualEntradas() }}%</strong> · {{ formatar(totalSaidas()) }}</li>
-        </ul>
+      <!-- Valores lado a lado e uma barra fina com a proporção entre eles. -->
+      <div class="proporcao">
+        <div class="valores">
+          <div>
+            <span class="rotulo-valor"><i class="ponto entrada"></i> Entradas</span>
+            <strong>{{ formatar(totalEntradas()) }}</strong>
+            <small>{{ percentualEntradas() }}% do movimento</small>
+          </div>
+          <div class="direita">
+            <span class="rotulo-valor"><i class="ponto saida"></i> Saídas</span>
+            <strong>{{ formatar(totalSaidas()) }}</strong>
+            <small>{{ 100 - percentualEntradas() }}% do movimento</small>
+          </div>
+        </div>
+        <div class="trilha" role="img" [attr.aria-label]="'Entradas ' + percentualEntradas() + '%, saídas ' + (100 - percentualEntradas()) + '%'">
+          <span class="parte entrada" [style.width.%]="percentualEntradas()"></span>
+          <span class="parte saida" [style.width.%]="100 - percentualEntradas()"></span>
+        </div>
+        <div class="saldo">
+          <span>Saldo líquido no período</span>
+          <strong [class.negativo]="totalLucro() < 0">{{ formatar(totalLucro()) }}</strong>
+        </div>
       </div>
     </section>
     </section>
@@ -155,7 +170,7 @@ function rotuloDia(data: Date): string {
       font-weight: 700;
       letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     h1 {
       margin: 0;
@@ -217,7 +232,7 @@ function rotuloDia(data: Date): string {
     }
     .campo input:focus {
       outline: none;
-      border-color: #7a1b22;
+      border-color: var(--vinho, #5c1616);
     }
     .grupo button {
       border: none;
@@ -230,7 +245,7 @@ function rotuloDia(data: Date): string {
       cursor: pointer;
     }
     .grupo button.ativo {
-      background: #7a1b22;
+      background: var(--vinho, #5c1616);
       color: #fff;
     }
     .kpis {
@@ -259,7 +274,7 @@ function rotuloDia(data: Date): string {
       color: #2e7d32;
     }
     .kpi.negativo strong {
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     .grade {
       display: grid;
@@ -297,7 +312,7 @@ function rotuloDia(data: Date): string {
     .total {
       font-size: 18px;
       font-weight: 700;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     .legenda-fluxo {
       display: flex;
@@ -314,11 +329,11 @@ function rotuloDia(data: Date): string {
     }
     .ponto.entrada,
     .barra-vertical.entrada {
-      background: linear-gradient(180deg, #a13337 0%, #7a1b22 100%);
+      background: var(--vinho, #5c1616);
     }
     .ponto.saida,
     .barra-vertical.saida {
-      background: linear-gradient(180deg, #cfc7bb 0%, #a9a196 100%);
+      background: #c9bfb2;
     }
     .colunas {
       display: grid;
@@ -349,8 +364,8 @@ function rotuloDia(data: Date): string {
       width: 100%;
       max-width: 48px;
       min-height: 4px;
-      border-radius: 10px 10px 4px 4px;
-      background: linear-gradient(180deg, #a13337 0%, #7a1b22 100%);
+      border-radius: 6px 6px 0 0;
+      background: var(--vinho, #5c1616);
       transition: opacity 0.2s ease;
     }
     .coluna:hover .barra-vertical,
@@ -440,7 +455,7 @@ function rotuloDia(data: Date): string {
       color: #2e7d32;
     }
     .lucro.negativo {
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     .grafico {
       position: relative;
@@ -482,13 +497,6 @@ function rotuloDia(data: Date): string {
       font-size: 12px;
       color: #6b6b6b;
     }
-    .titulo-eixo-x {
-      display: block;
-      margin-top: 6px;
-      text-align: center;
-      font-size: 12px;
-      color: #6b6b6b;
-    }
     .grafico .colunas {
       flex: 1;
     }
@@ -504,39 +512,91 @@ function rotuloDia(data: Date): string {
       }
     }
     .pizza-card {
-      min-width: 0;
-    }
-    .pizza-conteudo {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 20px;
+      min-width: 0;
     }
-    .pizza {
-      width: 60%;
-      max-width: 240px;
-      aspect-ratio: 1;
-      border-radius: 50%;
-    }
-    .legenda-pizza {
-      display: grid;
-      gap: 10px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      font-size: 14px;
-      color: #6b6b6b;
-      text-align: center;
-    }
-    .legenda-pizza li {
-      display: flex;
-      align-items: center;
+    .pizza-card .proporcao {
+      flex: 1;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 6px;
     }
-    .legenda-pizza strong {
-      color: #2a2a2a;
+    .proporcao {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-top: 4px;
+    }
+    .valores {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .valores > div {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .valores .direita {
+      align-items: flex-end;
+      text-align: right;
+    }
+    .rotulo-valor {
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #6b6259;
+    }
+    .valores strong {
+      font-family: var(--fonte-titulo);
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      color: #2a2320;
+    }
+    .valores small {
+      font-size: 12px;
+      color: #8a8178;
+    }
+    .trilha {
+      display: flex;
+      gap: 3px;
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--areia, #ede5da);
+    }
+    .parte {
+      display: block;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+    .parte.entrada {
+      background: var(--vinho, #5c1616);
+    }
+    .parte.saida {
+      background: #c9bfb2;
+    }
+    .saldo {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+      padding-top: 16px;
+      border-top: 1px solid var(--areia, #ede5da);
+      font-size: 14px;
+      color: #6b6259;
+    }
+    .saldo strong {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--vinho, #5c1616);
+    }
+    .saldo strong.negativo {
+      color: #a2492f;
     }
     .valor-compacto {
       display: none;
@@ -642,7 +702,6 @@ export class RelatoriosComponent {
     this.agrupamentoEscolhido.set(valor as Agrupamento);
   }
   protected readonly rotuloAgrupamento = computed(() => ({ dia: 'por dia', semana: 'por semana', mes: 'por mês' })[this.agrupamento()]);
-  protected readonly rotuloEixoX = computed(() => ({ dia: 'dias', semana: 'semanas', mes: 'meses' })[this.agrupamento()]);
   protected readonly dataDe = signal('');
   protected readonly dataAte = signal('');
 
@@ -709,7 +768,7 @@ export class RelatoriosComponent {
       indice++;
       const rotulo =
         agrupamento === 'dia'
-          ? `Dia ${indice}`
+          ? `${String(inicio.getDate()).padStart(2, '0')}/${String(inicio.getMonth() + 1).padStart(2, '0')}`
           : agrupamento === 'mes'
             ? NOMES_MESES[inicio.getMonth()]
             : `Semana ${indice}`;
@@ -726,10 +785,6 @@ export class RelatoriosComponent {
   protected readonly percentualEntradas = computed(() => {
     const total = this.totalEntradas() + this.totalSaidas();
     return total > 0 ? Math.round((this.totalEntradas() / total) * 100) : 0;
-  });
-  protected readonly pizza = computed(() => {
-    const entradas = this.percentualEntradas();
-    return `conic-gradient(#7a1b22 0% ${entradas}%, #cfc7bb ${entradas}% 100%)`;
   });
 
   protected readonly maiorEntrada = computed(() => Math.max(0, ...this.intervalos().map((b) => b.entradas)));

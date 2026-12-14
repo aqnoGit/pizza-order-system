@@ -1,6 +1,6 @@
 import { ROTAS } from '../../../core/config/caminhos';
 import { AvisosPushService } from '../../../core/notificacoes/avisos-push.service';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideConciergeBell } from '@ng-icons/lucide';
@@ -18,6 +18,8 @@ import { MesasService } from './mesas.service';
 
 export const MENSAGEM_ERRO_MESAS = 'Não foi possível carregar as mesas. Tente novamente.';
 export const MENSAGEM_ERRO_ABRIR_COMANDA = 'Não foi possível abrir a comanda. Tente novamente.';
+
+type FiltroMesas = 'todas' | 'ocupadas' | 'livres';
 
 interface EstadoMapa {
   carregando: boolean;
@@ -106,7 +108,30 @@ export class MapaMesasComponent {
 
   protected readonly mesasOcupadas = computed(() => this.estado().mesas.filter((m) => m.status === 'OCUPADA').length);
 
+  protected readonly opcoesFiltro: { valor: FiltroMesas; rotulo: string }[] = [
+    { valor: 'todas', rotulo: 'Todas' },
+    { valor: 'ocupadas', rotulo: 'Ocupadas' },
+    { valor: 'livres', rotulo: 'Livres' },
+  ];
+  protected readonly filtro = signal<FiltroMesas>('todas');
+  protected readonly mesasFiltradas = computed(() => {
+    const mesas = this.estado().mesas;
+    switch (this.filtro()) {
+      case 'ocupadas':
+        return mesas.filter((m) => m.status === 'OCUPADA');
+      case 'livres':
+        return mesas.filter((m) => m.status === 'LIVRE');
+      default:
+        return mesas;
+    }
+  });
+
+  /** Relógio de minuto em minuto para o tempo das mesas abertas andar sozinho. */
+  protected readonly agora = signal(Date.now());
+
   constructor() {
+    const relogio = setInterval(() => this.agora.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
     this.pedidoService
       .listarProntos()
       .pipe(takeUntilDestroyed())

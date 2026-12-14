@@ -62,7 +62,7 @@
       </button>
       <img class="logo-mobile" src="logo-branca.png" alt="Pede Pizza" />
     </div>
-    <main class="conteudo-admin" [class.cozinha]="ehCozinha()" [class.tela-cheia]="ehCozinha() && telaCheia()">
+    <main class="conteudo-admin" [class.cozinha]="ehCozinha()" [class.largura-total]="ehDelivery()" [class.tela-cheia]="ehCozinha() && telaCheia()">
       <router-outlet />
     </main>
     <app-snackbar />

@@ -9,14 +9,35 @@ import { EntregasService } from './entregas.service';
   imports: [CampoTempoComponent],
   template: `
     @if (tempos(); as atuais) {
-      <app-campo-tempo rotulo="Tempo de entrega" [minutos]="atuais.entregaMin" (alterado)="salvar({ entregaMin: $event })" />
-      <app-campo-tempo rotulo="Tempo de retirada" [minutos]="atuais.retiradaMin" (alterado)="salvar({ retiradaMin: $event })" />
+      <app-campo-tempo rotulo="Entrega" icone="lucideBike" [minutos]="atuais.entregaMin" (alterado)="salvar({ entregaMin: $event })" />
+      <app-campo-tempo rotulo="Retirada" icone="lucideStore" [minutos]="atuais.retiradaMin" (alterado)="salvar({ retiradaMin: $event })" />
     }
   `,
   styles: `
+    /* Um só container para os dois tempos, separados por uma linha vertical sutil. */
     :host {
-      display: flex;
-      gap: 20px;
+      display: inline-flex;
+      align-items: stretch;
+      align-items: center;
+      padding: 8px 4px;
+      border: 1px solid #e5ddd3;
+      border-radius: 12px;
+      background: #fff;
+    }
+    :host:empty {
+      display: none;
+    }
+    app-campo-tempo {
+      padding: 0 14px;
+    }
+    @media (max-width: 767px) {
+      :host {
+        flex-wrap: wrap;
+        row-gap: 8px;
+      }
+    }
+    app-campo-tempo + app-campo-tempo {
+      border-left: 1px solid var(--areia, #ede5da);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

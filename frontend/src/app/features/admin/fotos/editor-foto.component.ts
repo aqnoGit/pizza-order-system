@@ -129,7 +129,7 @@ const ZOOM_MAXIMO = 3;
     .erro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 16px; color: #a13337; font-size: 14px; text-align: center; }
     .zoom { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #6b6b6b; }
     .zoom span { width: 116px; flex: none; }
-    .zoom input { flex: 1; accent-color: #7a1b22; }
+    .zoom input { flex: 1; accent-color: var(--vinho, #5c1616); }
 
     .celular { flex: none; width: 216px; height: 440px; box-sizing: border-box; padding: 10px; border-radius: 32px; background: #1f1f1f; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2); }
     .tela { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 24px; background: #fff; }
@@ -148,7 +148,7 @@ const ZOOM_MAXIMO = 3;
     .linha b { width: 40px; height: 6px; border-radius: 3px; background: #e8c4c5; }
 
     .acoes { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
-    .botao { height: 48px; padding: 0 24px; border: none; border-radius: 10px; background: #7a1b22; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .botao { height: 48px; padding: 0 24px; border: none; border-radius: 10px; background: var(--vinho, #5c1616); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
     .botao:disabled { opacity: 0.6; cursor: default; }
     .botao.secundario { border: 1px solid #d9d0c2; background: #fff; color: #2a2a2a; }
     @media (max-width: 520px) {

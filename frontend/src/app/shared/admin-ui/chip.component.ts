@@ -19,8 +19,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       cursor: pointer;
     }
     .chip.ativo {
-      border-color: #7a1b22;
-      background: #7a1b22;
+      border-color: var(--vinho, #5c1616);
+      background: var(--vinho, #5c1616);
       color: #fff;
     }
   `,

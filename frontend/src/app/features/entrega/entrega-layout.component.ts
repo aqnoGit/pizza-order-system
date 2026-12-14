@@ -16,7 +16,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
   selector: 'app-entrega-layout',
   imports: [AbasComponent, AberturaEntregaComponent, NgIcon, RodapeEntregaComponent, RouterOutlet],
   viewProviders: [provideIcons({ lucideChevronLeft, ...ICONES_ABAS_ENTREGA })],
-  host: { '[class.com-abas]': 'mostrarAbas()' },
+  host: { class: 'tema-pizzaria', '[class.com-abas]': 'mostrarAbas()' },
   template: `
     <app-abertura-entrega />
     <header class="cabecalho">

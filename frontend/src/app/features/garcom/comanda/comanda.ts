@@ -16,6 +16,11 @@ export interface ItemComanda {
   quantidade: number;
   precoUnitario: number;
   subtotal: number;
+  /** Status do pedido do item (REGISTRADO, EM_PREPARO, NO_FORNO, PRONTO, ENTREGUE...). */
+  status?: string | null;
+  /** Categoria do produto (na pizza, a do primeiro sabor): "Pizza salgada", "Calzone"... */
+  categoria?: string | null;
+  tamanho?: 'MEDIA' | 'GRANDE' | null;
 }
 
 export interface ComandaDetalhes {

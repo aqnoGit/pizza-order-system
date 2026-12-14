@@ -10,6 +10,8 @@ export interface Mesa {
   valorComanda?: number | null;
   /** Nome do titular da mesa quando ocupada. Ainda não vem do servidor. */
   titular?: string | null;
+  /** Quando a comanda aberta começou (UTC, sem fuso). Null com a mesa livre. */
+  comandaAbertaEm?: string | null;
   /** Mesas inativas não recebem comanda. */
   ativa?: boolean;
 }

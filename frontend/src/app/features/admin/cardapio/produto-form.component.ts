@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBike, lucideCheck, lucideImagePlus, lucideStore } from '@ng-icons/lucide';
+import { lucideBike, lucideImagePlus, lucideStore } from '@ng-icons/lucide';
 import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.service';
 
 @Component({
@@ -10,13 +10,18 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
   template: `
     <form [formGroup]="form" (ngSubmit)="enviar()" class="form">
       <div class="topo-form">
-      <label class="foto" [attr.data-dica]="imagemUrl() ? 'Alterar foto' : 'Adicionar foto'">
+      <!-- Barra de upload: miniatura à esquerda e instruções ao lado. -->
+      <label class="foto">
         @if (imagemUrl()) {
           <img [src]="imagemUrl()" alt="Foto do produto" />
         } @else {
           <span class="foto-vazia"><ng-icon name="lucideImagePlus" /></span>
         }
-        <input type="file" accept="image/*" class="arquivo-oculto" (change)="escolherImagem($event)" />
+        <span class="foto-textos">
+          <strong>Foto do produto</strong>
+          <small>{{ imagemUrl() ? 'Clique para trocar (JPG ou PNG)' : 'Clique para enviar (JPG ou PNG)' }}</small>
+        </span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" class="arquivo-oculto" (change)="escolherImagem($event)" />
       </label>
       @if (erroImagem()) {
         <p style="margin: 0; color: #d32f2f; font-size: 14px">{{ erroImagem() }}</p>
@@ -65,19 +70,18 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
           <div class="linha-precos">
             <label class="campo-preco">
               <span>Média</span>
-              <input type="text" inputmode="decimal" placeholder="0,00" formControlName="media" (input)="digitar('media', $event)" />
+              <span class="com-prefixo"><i>R$</i><input type="text" inputmode="decimal" placeholder="0,00" formControlName="media" (input)="digitar('media', $event)" /></span>
             </label>
             <label class="campo-preco">
               <span>Grande</span>
-              <input type="text" inputmode="decimal" placeholder="0,00" formControlName="grande" (input)="digitar('grande', $event)" />
+              <span class="com-prefixo"><i>R$</i><input type="text" inputmode="decimal" placeholder="0,00" formControlName="grande" (input)="digitar('grande', $event)" /></span>
             </label>
           </div>
-          <small>Valores em reais (R$).</small>
         </fieldset>
       } @else {
         <label class="campo">
-          <span>Preço (R$)</span>
-          <input type="text" inputmode="decimal" placeholder="0,00" formControlName="unitario" (input)="digitar('unitario', $event)" />
+          <span>Preço</span>
+          <span class="com-prefixo caixa"><i>R$</i><input type="text" inputmode="decimal" placeholder="0,00" formControlName="unitario" (input)="digitar('unitario', $event)" /></span>
         </label>
       }
 
@@ -100,10 +104,12 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
         </label>
       </div>
 
-      <button type="submit" class="principal" [disabled]="!podeSalvar()">
-        <ng-icon name="lucideCheck" /> Salvar alterações
-      </button>
-      <button type="button" class="secundario" (click)="cancelar.emit()">Cancelar</button>
+      <div class="rodape">
+        <button type="button" class="secundario" (click)="cancelar.emit()">Cancelar</button>
+        <button type="submit" class="principal" [disabled]="!podeSalvar()">
+          {{ produto() ? 'Salvar alterações' : 'Salvar produto' }}
+        </button>
+      </div>
     </form>
   `,
   styles: `
@@ -113,42 +119,81 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       gap: 18px;
     }
     .foto {
-      position: relative;
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
+      flex: 1;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      padding: 10px 14px 10px 10px;
+      border: 1px solid #e5ddd3;
+      border-radius: 12px;
+      background: var(--creme, #f6f1ea);
       cursor: pointer;
+      transition: border-color 0.15s ease;
     }
-    /* Dica ao passar o mouse sobre a foto. */
-    .foto[data-dica]:hover::after {
-      content: attr(data-dica);
-      position: absolute;
-      top: -40px;
-      left: 0;
-      padding: 7px 12px;
-      border-radius: 8px;
-      background: #2a2a2a;
-      color: #fff;
-      font-size: 13px;
-      white-space: nowrap;
-      pointer-events: none;
-      z-index: 5;
+    .foto:hover {
+      border-color: #cdbfae;
     }
     .foto img,
     .foto-vazia {
-      width: 112px;
-      height: 112px;
-      border-radius: 10px;
+      flex: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 9px;
       object-fit: cover;
-      background: #f5f0e8;
+      background: #fff;
     }
     .foto-vazia {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #7a1b22;
-      font-size: 34px;
+      border: 1px solid #e5ddd3;
+      box-sizing: border-box;
+      color: var(--vinho, #5c1616);
+      font-size: 22px;
+    }
+    .foto-textos {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .foto-textos strong {
+      color: #2a2320;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .foto-textos small {
+      margin: 0;
+    }
+    /* Prefixo R$ fixo dentro dos campos de preço. */
+    .com-prefixo {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .com-prefixo i {
+      color: #8a8178;
+      font-size: 15px;
+      font-style: normal;
+      font-weight: 500;
+    }
+    .com-prefixo.caixa {
+      padding: 12px 16px;
+      border: 1px solid #e0d8cb;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .com-prefixo.caixa:focus-within {
+      border-color: var(--vinho, #5c1616);
+    }
+    .com-prefixo.caixa input {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      border: none;
+      outline: none;
+      color: #2a2a2a;
     }
     .foto {
       cursor: pointer;
@@ -167,7 +212,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
     }
     .alterar-foto {
       display: block;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
       font-size: 16px;
       font-weight: 600;
     }
@@ -222,9 +267,11 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       border-color: #e0d8cb;
     }
     .campo-preco:focus-within {
-      border-color: #7a1b22;
+      border-color: var(--vinho, #5c1616);
     }
     .campo-preco input {
+      flex: 1;
+      min-width: 0;
       width: 100%;
       padding: 0;
       border: none;
@@ -273,7 +320,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       transition: transform 0.15s ease;
     }
     .switch.ligado {
-      background: #7a1b22;
+      background: var(--vinho, #5c1616);
     }
     .switch.ligado span {
       transform: translateX(26px);
@@ -291,7 +338,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
     .topo-form {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 16px;
     }
     .canal {
@@ -308,7 +355,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       cursor: pointer;
     }
     .canal:has(input:checked) {
-      border-color: #7a1b22;
+      border-color: var(--vinho, #5c1616);
       background: #fdf6f6;
     }
     .canal ng-icon {
@@ -320,18 +367,27 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       border-radius: 10px;
       background: #f5ebdc;
       font-size: 24px;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     .canal input {
       width: 22px;
       height: 22px;
       margin: 0;
-      accent-color: #7a1b22;
+      accent-color: var(--vinho, #5c1616);
     }
     .canal.ativo {
       border-color: #b9dcc0;
       background: #e8f4ea;
       color: #2e7d32;
+    }
+    /* Rodapé: dois botões compactos lado a lado, alinhados à direita. */
+    .rodape {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+      padding-top: 16px;
+      border-top: 1px solid var(--areia, #ede5da);
     }
     .principal,
     .secundario {
@@ -339,15 +395,17 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       align-items: center;
       justify-content: center;
       gap: 8px;
-      height: 60px;
-      border-radius: 12px;
-      font-size: 18px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
     }
     .principal {
       border: none;
-      background: #7a1b22;
+      background: var(--vinho, #5c1616);
       color: #fff;
     }
     .principal:disabled {
@@ -358,8 +416,16 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       background: #fff;
       color: #2a2a2a;
     }
+    .secundario:hover {
+      background: var(--creme, #f6f1ea);
+    }
+    @media (max-width: 767px) {
+      .rodape > * {
+        flex: 1;
+      }
+    }
   `,
-  viewProviders: [provideIcons({ lucideBike, lucideCheck, lucideImagePlus, lucideStore })],
+  viewProviders: [provideIcons({ lucideBike, lucideImagePlus, lucideStore })],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProdutoFormComponent {

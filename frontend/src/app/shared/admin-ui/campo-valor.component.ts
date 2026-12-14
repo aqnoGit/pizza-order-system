@@ -23,7 +23,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       background: #fff;
     }
     .campo-valor:focus-within {
-      border-color: #7a1b22;
+      border-color: var(--vinho, #5c1616);
     }
     .campo-valor span {
       font-size: 12px;

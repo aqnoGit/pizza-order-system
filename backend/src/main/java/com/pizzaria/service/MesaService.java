@@ -1,11 +1,9 @@
 package com.pizzaria.service;
 
 import com.pizzaria.dto.response.MesaResponse;
-import com.pizzaria.entity.Comanda;
 import com.pizzaria.entity.Mesa;
 import com.pizzaria.entity.StatusComanda;
 import com.pizzaria.entity.StatusMesa;
-import java.math.BigDecimal;
 import com.pizzaria.exception.ConflitoException;
 import java.util.UUID;
 import com.pizzaria.mapper.MesaMapper;
@@ -61,13 +59,9 @@ public class MesaService {
     @Transactional(readOnly = true)
     public List<MesaResponse> listar() {
         return mesaRepository.findAllByOrderByNumeroAsc().stream()
-                .map(mesa -> mesaMapper.paraResponse(mesa, valorDaComandaAberta(mesa.getId())))
+                .map(mesa -> comandaRepository.findByMesaIdAndStatus(mesa.getId(), StatusComanda.ABERTA)
+                        .map(comanda -> mesaMapper.paraResponse(mesa, comanda.getValorTotal(), comanda.getAbertaEm()))
+                        .orElseGet(() -> mesaMapper.paraResponse(mesa)))
                 .toList();
-    }
-
-    private BigDecimal valorDaComandaAberta(UUID mesaId) {
-        return comandaRepository.findByMesaIdAndStatus(mesaId, StatusComanda.ABERTA)
-                .map(Comanda::getValorTotal)
-                .orElse(null);
     }
 }

@@ -350,3 +350,48 @@
 .pagina {
   padding-bottom: 120px;
 }
+
+
+/* Filtro em pílulas à direita do título "Mesas". */
+.direita-mesas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filtro-mesas {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #e5ddd3;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.filtro-mesas button {
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #6b6259;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.filtro-mesas button:hover:not(.ativo) {
+  color: var(--cor-marca);
+}
+
+.filtro-mesas button.ativo {
+  background: var(--cor-marca);
+  color: #fff;
+  font-weight: 600;
+}
+
+.grade .aviso {
+  grid-column: 1 / -1;
+}

@@ -11,6 +11,9 @@
 >
   <span class="topo">
     <span class="numero">{{ numeroFormatado() }}</span>
+  @if (tempoAberta(); as tempo) {
+    <span class="tempo" [title]="'Mesa aberta há ' + tempo">{{ tempo }}</span>
+  }
   @if (admin()) {
     <span class="area-admin" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
       <app-toggle
@@ -30,7 +33,9 @@
     <span class="lugares">{{ mesa().lugares }} lugares</span>
   }
 
-  @if (!livre()) {
+  @if (semPedidos()) {
+    <span class="valor sem-pedidos">Aberta • sem pedidos</span>
+  } @else if (!livre()) {
     <span class="valor">{{ (mesa().valorComanda ?? 0) | currency: 'BRL' : 'symbol' : '1.2-2' }}</span>
   }
 

@@ -16,13 +16,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       min-width: 0;
       min-height: 0;
     }
-    h2 {
+    /* Cabeçalho em bege areia com texto vinho em caixa alta, igual ao topo das tabelas. */
+    :host h2 {
       margin: 0;
       padding: 14px 20px;
-      background: #7a1b22;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
+      border-bottom: none;
+      background: var(--areia, #ede5da);
+      color: var(--vinho, #5c1616);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
       line-height: 1.3;
       text-transform: uppercase;
     }
@@ -31,9 +35,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       flex: 1;
       grid-template-rows: minmax(0, 1fr);
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+      gap: 14px;
       min-height: 0;
-      padding: 12px 18px;
+      padding: 12px 14px;
     }
     @media (max-width: 1100px) {
       :host,

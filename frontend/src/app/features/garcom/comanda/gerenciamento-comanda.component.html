@@ -34,17 +34,27 @@
         </header>
 
         @if (semItens()) {
-          <p class="aviso">Nenhum item na comanda.</p>
+          <div class="vazio-pedidos">
+            <ng-icon name="lucideClipboardList" aria-hidden="true" />
+            <p>Nenhum pedido lançado nesta mesa ainda</p>
+            <small>Toque em “Adicionar pedido” para começar.</small>
+          </div>
         } @else {
           <ul class="itens">
             @for (item of comandaAtual.itens; track $index) {
               <li class="item">
                 <span class="quantidade-badge">{{ item.quantidade }}x</span>
                 <div class="item-texto">
+                  @if (tipoDoItem(item); as tipo) {
+                    <span class="item-tipo">{{ tipo }}</span>
+                  }
                   <div class="item-linha">
                     <span class="item-nome">{{ item.nome }}</span>
                     <span class="item-subtotal">{{ item.subtotal | moeda }}</span>
                   </div>
+                  @if (statusDoItem(item.status); as status) {
+                    <span class="status-item {{ status.classe }}">{{ status.texto }}</span>
+                  }
                 </div>
               </li>
             }
@@ -73,11 +83,11 @@
                   <button type="button" class="tamanho" [class.ativo]="tamanhoMontagem() === 'GRANDE'"
                     (click)="escolherTamanhoMontagem('GRANDE')">Grande</button>
                 </div>
-                <label class="marca-borda">
-                  <input type="checkbox" [checked]="bordaMarcada()"
-                    (change)="alternarBordaMarcada($any($event.target).checked)" />
+                <button type="button" class="opcao-borda" role="checkbox" [attr.aria-checked]="bordaMarcada()"
+                  [class.ativo]="bordaMarcada()" (click)="alternarBordaMarcada(!bordaMarcada())">
+                  <span class="caixa-check" aria-hidden="true"><ng-icon name="lucideCheck" /></span>
                   Borda recheada
-                </label>
+                </button>
                 @if (bordaMarcada()) {
                   <ul class="sabores">
                     @for (borda of bordasDisponiveis(); track borda.id) {
@@ -118,7 +128,7 @@
                 <span class="rotulo-campo">Observação</span>
                 <input type="text" class="busca-sabor" placeholder="Ex.: sem cebola, borda recheada"
                   [value]="observacaoPizza()" (input)="observacaoPizza.set($any($event.target).value)" />
-                <button type="button" class="botao-contorno" [disabled]="saboresEscolhidos().length === 0 || (bordaMarcada() && !bordaSelecionada())" (click)="montarPizza()">
+                <button type="button" class="botao-contorno contorno-vinho" [disabled]="saboresEscolhidos().length === 0 || (bordaMarcada() && !bordaSelecionada())" (click)="montarPizza()">
                   Adicionar pizza ({{ precoMontagem() | moeda }})
                 </button>
               </div>
@@ -206,10 +216,12 @@
         </section>
       }
 
-      <button type="button" class="botao-contorno">
-        <ng-icon name="lucidePrinter" />
-        Imprimir pré-conta
-      </button>
+      @if (!semItens()) {
+        <button type="button" class="botao-contorno" (click)="imprimirPreConta()">
+          <ng-icon name="lucidePrinter" />
+          Imprimir recibo
+        </button>
+      }
 
       @if (!semItens()) {
       <section class="conta">
@@ -222,10 +234,23 @@
           <span>Total</span>
           <strong>{{ comandaAtual.valorTotal | moeda }}</strong>
         </p>
-        <button type="button" class="botao-contorno dividir">
-          <span>Dividir por 4 pessoas</span>
-          <span class="valor-dividir">{{ (comandaAtual.valorTotal / 4) | moeda }}</span>
-        </button>
+        <!-- Divisão da conta: bloco creme com − e + para ajustar o número de pessoas. -->
+        <div class="dividir">
+          <span class="dividir-texto">
+            Dividir por
+            <span class="dividir-controle" role="group" aria-label="Pessoas na divisão">
+              <button type="button" aria-label="Menos uma pessoa" [disabled]="pessoas() <= 2" (click)="mudarPessoas(-1)">
+                <ng-icon name="lucideMinus" />
+              </button>
+              <strong>{{ pessoas() }}</strong>
+              <button type="button" aria-label="Mais uma pessoa" [disabled]="pessoas() >= 20" (click)="mudarPessoas(1)">
+                <ng-icon name="lucidePlus" />
+              </button>
+            </span>
+            pessoas
+          </span>
+          <span class="valor-dividir">{{ (comandaAtual.valorTotal / pessoas()) | moeda }}</span>
+        </div>
         <button type="button" class="botao-contorno" (click)="abrirResumo()" [hidden]="resumoAberto()">
           <ng-icon name="lucideCheck" />
           Fechar comanda
@@ -241,20 +266,26 @@
       @if (resumoAberto()) {
         <div class="fundo-popup">
         <section class="cartao resumo popup-fechar" aria-label="Resumo do fechamento">
-          <h2>Fechar comanda</h2>
-          <p class="aviso">{{ comandaAtual.itens.length }} item(ns) — total {{ comandaAtual.valorTotal | moeda }}</p>
+          <h2 class="titulo-fechar">Fechar comanda</h2>
+          <p class="resumo-total">
+            {{ quantidadeItens() }} {{ quantidadeItens() === 1 ? 'item' : 'itens' }} • Total:
+            <strong>{{ comandaAtual.valorTotal | moeda }}</strong>
+          </p>
           <div class="campo">
             <span class="rotulo-campo">Forma de pagamento</span>
-            <div class="tamanhos">
+            <div class="formas-pagamento">
               @for (forma of formasPagamento; track forma.valor) {
-                <button type="button" class="tamanho" [class.ativo]="formaPagamento() === forma.valor"
-                  (click)="escolherForma(forma.valor)">{{ forma.rotulo }}</button>
+                <button type="button" class="forma" [class.ativo]="formaPagamento() === forma.valor"
+                  [attr.aria-pressed]="formaPagamento() === forma.valor" (click)="escolherForma(forma.valor)">
+                  <ng-icon [name]="forma.icone" aria-hidden="true" />
+                  {{ forma.rotulo }}
+                </button>
               }
             </div>
           </div>
           <div class="campo">
             <label for="observacao">Observação</label>
-            <textarea id="observacao" rows="3" [formControl]="observacao"></textarea>
+            <textarea id="observacao" rows="2" [formControl]="observacao"></textarea>
           </div>
           <div class="acoes">
             <button type="button" class="botao-contorno" [disabled]="fechando()" (click)="cancelarResumo()">

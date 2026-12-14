@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideChevronRight, lucideImagePlus, lucideImageUp, lucideSlidersHorizontal, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideChevronLeft, lucideChevronRight, lucideImagePlus, lucideImageUp, lucideLightbulb, lucideSlidersHorizontal, lucideTrash2 } from '@ng-icons/lucide';
 import {
   AjusteLogo,
   FotoVitrine,
@@ -23,7 +23,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
 @Component({
   selector: 'app-fotos-delivery',
   imports: [CabecalhoPaginaComponent, ControlesLogoComponent, EditorFotoComponent, ModalComponent, NgIcon, TelaAberturaComponent],
-  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideImagePlus, lucideImageUp, lucideSlidersHorizontal, lucideTrash2 })],
+  viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideImagePlus, lucideImageUp, lucideLightbulb, lucideSlidersHorizontal, lucideTrash2 })],
   template: `
     <app-cabecalho-pagina titulo="Gerenciador de fotos" subtitulo="Fotos que aparecem no app de delivery para gerar desejo ao cliente." />
 
@@ -39,32 +39,38 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
           @for (foto of servico.carrossel(); track foto.id; let i = $index, ultimo = $last) {
             <figure class="miniatura carrossel">
               <img [src]="servico.url(foto.id)" alt="" loading="lazy" />
-              <figcaption>
-                <span class="posicao">{{ i + 1 }}</span>
-                <span class="botoes">
-                  <button type="button" aria-label="Mover para a esquerda" [class.oculto]="i === 0" [disabled]="i === 0" (click)="mover(i, -1)">
+              <span class="posicao">{{ (i + 1).toString().padStart(2, '0') }}</span>
+              <!-- Ações aparecem só ao passar o mouse (no toque ficam sempre visíveis). -->
+              <figcaption class="barra-acoes">
+                <span class="ordem">
+                  <button type="button" aria-label="Mover para a esquerda" [disabled]="i === 0" (click)="mover(i, -1)">
                     <ng-icon name="lucideChevronLeft" />
                   </button>
-                  <button type="button" aria-label="Mover para a direita" [class.oculto]="ultimo" [disabled]="ultimo" (click)="mover(i, 1)">
+                  <button type="button" aria-label="Mover para a direita" [disabled]="ultimo" (click)="mover(i, 1)">
                     <ng-icon name="lucideChevronRight" />
                   </button>
-                  <button type="button" class="apagar" aria-label="Remover foto" (click)="fotoRemovendo.set(foto)">
-                    <ng-icon name="lucideTrash2" />
-                  </button>
                 </span>
+                <button type="button" class="apagar" aria-label="Remover foto" (click)="fotoRemovendo.set(foto)">
+                  <ng-icon name="lucideTrash2" />
+                </button>
               </figcaption>
             </figure>
           }
           @if (servico.carrossel().length < maximo) {
             <button type="button" class="adicionar carrossel" (click)="escolher('CARROSSEL', seletor)">
               <ng-icon name="lucideImagePlus" />
-              <span>Adicionar foto</span>
+              <strong>Adicionar foto</strong>
+              <small>Até {{ maximo }} imagens</small>
             </button>
           }
         </div>
         @if (!servico.carrossel().length) {
           <p class="vazio">Sem fotos, o carrossel não aparece no Início.</p>
         }
+        <p class="dica">
+          <ng-icon name="lucideLightbulb" />
+          <span><strong>Dica:</strong> prefira fotos horizontais, bem iluminadas e sem textos sobre a imagem.</span>
+        </p>
       </section>
 
       <section class="bloco bloco-abertura">
@@ -76,7 +82,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
         </div>
         @if (servico.abertura(); as foto) {
           <div class="abertura-conteudo">
-            <figure class="miniatura abertura">
+            <figure class="miniatura abertura celular-moldura">
               <app-tela-abertura
                 class="tela-miniatura"
                 [imagem]="servico.url(foto.id)"
@@ -99,7 +105,8 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
         } @else {
           <button type="button" class="adicionar abertura" (click)="escolher('ABERTURA', seletor)">
             <ng-icon name="lucideImagePlus" />
-            <span>Adicionar foto</span>
+            <strong>Adicionar foto</strong>
+            <small>Vertical, 9:16</small>
           </button>
         }
         @if (!servico.abertura()) {
@@ -146,38 +153,56 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
   `,
   styles: `
     :host { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
-    /* Carrossel e tela de abertura lado a lado; em telas estreitas um embaixo do outro. */
-    /* Os cartões ocupam a altura que sobra na tela, como nas outras páginas do admin. */
-    .area { flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; align-content: stretch; gap: 20px; padding: 0 32px 32px; }
-    .bloco-carrossel { flex: 1 1 520px; min-width: 0; }
-    .bloco-abertura { flex: 0 1 340px; display: flex; flex-direction: column; min-height: 0; }
-    /* Carrossel: até 5 colunas que crescem com a tela (nunca menores que 170px). */
-    .bloco-carrossel .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(170px, calc((100% - 48px) / 5)), 1fr)); gap: 12px; }
-    .bloco-carrossel .miniatura.carrossel, .bloco-carrossel .adicionar.carrossel { width: 100%; }
-    /* Tela de abertura: a prévia usa a altura do cartão e as ações ficam embaixo. */
-    .abertura-conteudo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-    .abertura-conteudo .miniatura.abertura { flex: 1 1 auto; min-height: 240px; max-height: 560px; width: auto; aspect-ratio: 9 / 16; }
-    .acoes-abertura { display: flex; justify-content: center; gap: 8px; }
-    .acao { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #d9d0c2; border-radius: 8px; background: #fff; color: #2a2a2a; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-    .acao:hover { background: #faf7f2; }
-    .acao.apagar { color: #a13337; }
-    .acao.so-icone { justify-content: center; width: 36px; padding: 0; font-size: 16px; }
-    .bloco { padding: 24px; border-radius: 12px; background: #fff; }
+    /* Carrossel e tela de abertura lado a lado, com a mesma altura; em telas estreitas um embaixo do outro. */
+    .area { flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px; padding: 0 32px 32px; }
+    .bloco { display: flex; flex-direction: column; min-height: 0; padding: 24px; box-sizing: border-box; border: 1px solid #e5ddd3; border-radius: 14px; background: #fff; }
+    .bloco-carrossel { flex: 1 1 560px; min-width: 0; }
+    .bloco-abertura { flex: 0 1 340px; }
     .titulo-bloco { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-    h2 { margin: 0 0 4px; font-family: var(--fonte-titulo); font-size: 22px; font-weight: 400; }
-    .titulo-bloco p { margin: 0; color: #6b6b6b; font-size: 14px; }
-    .contagem { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #f3ede4; color: #6b6b6b; font-family: inherit; font-size: 12px; font-weight: 600; vertical-align: middle; }
-    .adicionar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; border: 1.5px dashed #cfc3b2; border-radius: 10px; background: #faf7f2; color: #7a1b22; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .adicionar ng-icon { font-size: 22px; }
-    .adicionar:hover { border-color: #7a1b22; background: #f5eee5; }
-    .adicionar.carrossel { width: 180px; aspect-ratio: 4 / 3; }
-    .adicionar.abertura { width: 112px; aspect-ratio: 9 / 16; }
-    .galeria { display: flex; flex-wrap: wrap; gap: 12px; }
+    h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 20px; }
+    .titulo-bloco p { margin: 0; color: #6b6259; font-size: 14px; }
+    .contagem { padding: 2px 8px; border: 1px solid #e5ddd3; border-radius: 999px; background: var(--creme, #f6f1ea); color: #6b6259; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+
+    /* Carrossel: 3 fotos por linha, em 4:3. */
+    .galeria { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .miniatura { position: relative; margin: 0; overflow: hidden; border-radius: 10px; background: #f3ede4; }
     .miniatura > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .miniatura.carrossel { width: 180px; aspect-ratio: 4 / 3; }
-    .miniatura.abertura { width: 112px; aspect-ratio: 9 / 16; }
-    .tela-miniatura { width: 100%; height: 100%; }
+    .miniatura.carrossel { aspect-ratio: 4 / 3; }
+    .posicao { position: absolute; top: 8px; left: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.9); color: #2a2a2a; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
+    .barra-acoes { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: rgba(28, 14, 14, 0.62); backdrop-filter: blur(4px); opacity: 0; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease; }
+    .miniatura:hover .barra-acoes, .miniatura:focus-within .barra-acoes { opacity: 1; transform: none; }
+    @media (hover: none) { .barra-acoes { opacity: 1; transform: none; } }
+    .ordem { display: flex; gap: 2px; }
+    .barra-acoes button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: none; border-radius: 7px; background: transparent; color: #fff; font-size: 17px; cursor: pointer; }
+    .barra-acoes button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .barra-acoes button:disabled { opacity: 0.3; cursor: default; }
+    .barra-acoes .apagar:hover { color: #ffb3b3; }
+
+    .adicionar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; border: 1px solid #dfd5c9; border-radius: 10px; background: var(--creme, #f6f1ea); color: #6b6259; font: inherit; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+    .adicionar ng-icon { margin-bottom: 4px; color: var(--vinho, #5c1616); font-size: 22px; }
+    .adicionar strong { color: var(--vinho, #5c1616); font-size: 14px; font-weight: 600; }
+    .adicionar small { font-size: 12px; }
+    .adicionar:hover { border-color: #c9bba9; background: #f1eadf; }
+    .adicionar.carrossel { aspect-ratio: 4 / 3; }
+    .adicionar.abertura { align-self: center; width: 180px; aspect-ratio: 9 / 16; }
+
+    .vazio { margin: 12px 0 0; color: #8a8178; font-size: 14px; }
+    /* Faixa de dicas no pé do carrossel: ocupa o espaço que sobraria vazio. */
+    .dica { display: flex; align-items: center; gap: 10px; margin: auto 0 0; padding: 12px 14px; border: 1px solid #e5ddd3; border-radius: 10px; background: var(--creme, #f6f1ea); color: #5f574c; font-size: 13px; }
+    .bloco-carrossel .galeria { margin-bottom: 20px; }
+    .dica ng-icon { flex: none; color: var(--vinho, #5c1616); font-size: 18px; }
+    .dica strong { color: var(--vinho, #5c1616); }
+
+    /* Tela de abertura: prévia dentro de uma moldura de celular. */
+    .abertura-conteudo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .celular-moldura { flex: 1 1 auto; min-height: 260px; max-height: 560px; aspect-ratio: 9 / 16; padding: 8px; box-sizing: border-box; border-radius: 34px; background: #1d1717; box-shadow: 0 18px 40px rgba(60, 30, 20, 0.18), 0 2px 6px rgba(0, 0, 0, 0.12); }
+    .celular-moldura .tela-miniatura { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 27px; }
+    .acoes-abertura { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; width: 100%; max-width: 320px; }
+    .acao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #dfd5c9; border-radius: 9px; background: #fff; color: #2a2a2a; font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .acao:hover { border-color: #c9bba9; background: var(--creme, #f6f1ea); }
+    .acao.apagar { color: var(--vinho, #5c1616); }
+    .acao.so-icone { width: 38px; padding: 0; font-size: 16px; }
+
     .ajuste { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: center; }
     .ajuste .celular { flex: none; width: 196px; height: 400px; box-sizing: border-box; padding: 9px; border-radius: 30px; background: #1f1f1f; }
     .ajuste .celular app-tela-abertura { width: 100%; height: 100%; border-radius: 22px; }
@@ -189,22 +214,14 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
       .ajuste .celular app-tela-abertura { border-radius: 12px; }
       .ajuste app-controles-logo { width: 100%; }
     }
-    figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 6px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55)); }
-    .posicao { min-width: 22px; height: 22px; border-radius: 11px; background: #fff; color: #2a2a2a; font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; }
-    .botoes { display: flex; gap: 4px; }
-    .botoes button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: none; border-radius: 8px; background: rgba(255, 255, 255, 0.92); color: #2a2a2a; font-size: 16px; cursor: pointer; }
-    .botoes button.oculto { display: none; }
-    .botoes .apagar { color: #a13337; }
-    .vazio { margin: 12px 0 0; color: #8a8a8a; font-size: 14px; }
     .acoes-modal { display: flex; gap: 12px; margin-top: 16px; }
-    .acoes-modal .botao { flex: 1; height: 48px; border: none; border-radius: 10px; background: #7a1b22; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .acoes-modal .botao { flex: 1; height: 48px; border: none; border-radius: 10px; background: var(--vinho, #5c1616); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
     .acoes-modal .secundario { border: 1px solid #d9d0c2; background: #fff; color: #2a2a2a; }
     @media (max-width: 767px) {
-      .area { flex: none; align-content: flex-start; padding: 0 16px 24px; }
+      .area { flex: none; padding: 0 16px 24px; }
       .bloco { padding: 18px; }
-      .bloco-carrossel .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .abertura-conteudo .miniatura.abertura { flex: none; width: 160px; min-height: 0; }
-      .botoes button { width: 34px; height: 34px; }
+      .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .celular-moldura { flex: none; width: 200px; min-height: 0; }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

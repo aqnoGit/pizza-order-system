@@ -58,6 +58,6 @@ class ComandaMapperTest {
                 Map.of(refrigerante.getId(), "Refrigerante"));
 
         assertThat(resposta.itens()).containsExactly(
-                new ItemComandaResponse("Refrigerante", 2, new BigDecimal("8.00"), new BigDecimal("16.00")));
+                new ItemComandaResponse("Refrigerante", 2, new BigDecimal("8.00"), new BigDecimal("16.00"), null, null, null));
     }
 }

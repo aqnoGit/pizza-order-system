@@ -78,8 +78,8 @@ interface ItemPagina {
       cursor: pointer;
     }
     .paginas button.ativa {
-      border-color: #7a1b22;
-      background: #7a1b22;
+      border-color: var(--vinho, #5c1616);
+      background: var(--vinho, #5c1616);
       color: #fff;
     }
     .paginas button:disabled {

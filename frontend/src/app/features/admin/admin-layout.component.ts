@@ -61,6 +61,9 @@ export class AdminLayoutComponent {
   /** A barra de cima fica vermelha na tela da cozinha. */
   protected readonly ehCozinha = computed(() => this.url().startsWith(ROTAS.admin + '/cozinha'));
 
+  /** O quadro do delivery usa a tela toda, para as colunas caberem as informações dos pedidos. */
+  protected readonly ehDelivery = computed(() => this.url().startsWith(ROTAS.admin + '/delivery'));
+
   /** Em tela cheia (API do navegador ou F11) a barra de cima da cozinha some para ganhar espaço. */
   protected readonly telaCheia = signal(false);
 
@@ -97,7 +100,6 @@ export class AdminLayoutComponent {
 
   protected readonly perfis: ItemMenu[] = [
     { rota: ROTAS.admin + '/cozinha', rotulo: 'Cozinha', icone: 'lucideClipboardList' },
-    { rota: ROTAS.admin + '/delivery', rotulo: 'Delivery', icone: 'lucideBike' },
     { rota: ROTAS.admin + '/garcom', rotulo: 'Garçom', icone: 'lucideUsers' },
   ];
 

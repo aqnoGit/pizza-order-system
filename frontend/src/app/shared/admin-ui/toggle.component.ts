@@ -24,10 +24,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       align-items: center;
       gap: 4px;
     }
+    /* Tamanho ajustável por variável: --toggle-largura / --toggle-altura (padrão 54x30). */
     .toggle {
+      --bolinha: calc(var(--toggle-altura, 30px) - 8px);
       position: relative;
-      width: 54px;
-      height: 30px;
+      flex: none;
+      width: var(--toggle-largura, 54px);
+      height: var(--toggle-altura, 30px);
       padding: 0;
       border: none;
       border-radius: 999px;
@@ -35,27 +38,27 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       cursor: pointer;
     }
     .toggle.ligado {
-      background: #7a1b22;
+      background: var(--vinho, #5c1616);
     }
     .bolinha {
       position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 22px;
-      height: 22px;
+      top: 4px;
+      left: 4px;
+      width: var(--bolinha);
+      height: var(--bolinha);
       border-radius: 50%;
       background: #fff;
       transition: transform 0.15s ease;
     }
     .toggle.ligado .bolinha {
-      transform: translateX(24px);
+      transform: translateX(calc(var(--toggle-largura, 54px) - var(--bolinha) - 8px));
     }
     .rotulo {
       font-size: 13px;
       color: #8a8a8a;
     }
     .rotulo.ligado {
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

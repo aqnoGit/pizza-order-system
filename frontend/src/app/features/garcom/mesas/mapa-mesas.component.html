@@ -18,9 +18,24 @@
 
     <div class="cabecalho-mesas">
       <h1 class="titulo">Mesas</h1>
-      @if (ehAdmin) {
-        <button type="button" class="botao-adicionar" aria-label="Adicionar mesa" (click)="adicionarMesa()">+</button>
-      }
+      <div class="direita-mesas">
+        <div class="filtro-mesas" role="radiogroup" aria-label="Filtrar mesas">
+          @for (opcao of opcoesFiltro; track opcao.valor) {
+            <button
+              type="button"
+              role="radio"
+              [class.ativo]="filtro() === opcao.valor"
+              [attr.aria-checked]="filtro() === opcao.valor"
+              (click)="filtro.set(opcao.valor)"
+            >
+              {{ opcao.rotulo }}
+            </button>
+          }
+        </div>
+        @if (ehAdmin) {
+          <button type="button" class="botao-adicionar" aria-label="Adicionar mesa" (click)="adicionarMesa()">+</button>
+        }
+      </div>
     </div>
 
 
@@ -32,16 +47,19 @@
       <p class="aviso">Nenhuma mesa cadastrada.</p>
     } @else {
       <ul class="grade">
-        @for (mesa of estado().mesas; track mesa.id) {
+        @for (mesa of mesasFiltradas(); track mesa.id) {
           <li class="item-mesa">
             <app-mesa-card
               [mesa]="mesa"
               [admin]="ehAdmin"
+              [agora]="agora()"
               [desabilitada]="abrindo() || mesa.ativa === false"
               (selecionar)="selecionarMesa($event)"
               (alternarAtiva)="alternarAtiva($event)"
             />
           </li>
+        } @empty {
+          <li class="aviso">{{ filtro() === 'ocupadas' ? 'Nenhuma mesa ocupada.' : 'Nenhuma mesa livre.' }}</li>
         }
       </ul>
     }

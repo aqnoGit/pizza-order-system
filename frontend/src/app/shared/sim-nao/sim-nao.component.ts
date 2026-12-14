@@ -1,11 +1,31 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck, lucideX } from '@ng-icons/lucide';
 
 @Component({
   selector: 'app-sim-nao',
+  imports: [NgIcon],
+  viewProviders: [provideIcons({ lucideCheck, lucideX })],
   template: `
-    <div role="radiogroup" [attr.aria-label]="rotulo()">
-      <button type="button" role="radio" [class.ativo]="resposta() === true" [attr.aria-checked]="resposta() === true" (click)="resposta.set(true)">Sim</button>
-      <button type="button" role="radio" [class.ativo]="resposta() === false" [attr.aria-checked]="resposta() === false" (click)="resposta.set(false)">Não</button>
+    <div role="radiogroup" [attr.aria-label]="rotulo()" [class.tatil]="icones()" [class.secundario]="secundario()">
+      <button type="button" role="radio" [class.ativo]="resposta() === true" [attr.aria-checked]="resposta() === true" (click)="resposta.set(true)">
+        @if (icones()) {
+          <span class="marca" aria-hidden="true"><ng-icon name="lucideCheck" /></span>
+        }
+        @if (secundario() && resposta() === true) {
+          <ng-icon name="lucideCheck" aria-hidden="true" />
+        }
+        Sim
+      </button>
+      <button type="button" role="radio" [class.ativo]="resposta() === false" [attr.aria-checked]="resposta() === false" (click)="resposta.set(false)">
+        @if (icones()) {
+          <span class="marca" aria-hidden="true"><ng-icon name="lucideX" /></span>
+        }
+        @if (secundario() && resposta() === false) {
+          <ng-icon name="lucideCheck" aria-hidden="true" />
+        }
+        Não
+      </button>
     </div>
   `,
   styles: `
@@ -33,10 +53,68 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
       color: #fff;
       font-weight: 600;
     }
+    /* Versão secundária (sub-pergunta): escolhido em branco, borda vinho, negrito e check. */
+    .secundario button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-color: #e5ddd3;
+    }
+    .secundario button.ativo {
+      border: 1.5px solid var(--cor-marca, #5c1616);
+      background: #fff;
+      color: var(--cor-marca, #5c1616);
+      font-weight: 700;
+    }
+    .secundario ng-icon {
+      font-size: 16px;
+    }
+    /* Versão tátil (admin): ícone em círculo e destaque claro, sem fundo sólido. */
+    .tatil button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 52px;
+      border-color: #e5ddd3;
+      font-weight: 600;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .tatil button:hover:not(.ativo) {
+      border-color: #cdbfae;
+      background: var(--creme, #f6f1ea);
+    }
+    .tatil .marca {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border: 1px solid #ddd3c6;
+      border-radius: 50%;
+      background: #fff;
+      color: #a39889;
+      font-size: 14px;
+    }
+    .tatil button.ativo {
+      border: 1.5px solid var(--vinho, #5c1616);
+      background: #faf1f0;
+      color: var(--vinho, #5c1616);
+    }
+    .tatil button.ativo .marca {
+      border-color: var(--vinho, #5c1616);
+      background: var(--vinho, #5c1616);
+      color: #fff;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SimNaoComponent {
   readonly rotulo = input.required<string>();
+  /** Botões táteis com ícone (✓ / ✕) e destaque claro quando escolhidos. */
+  readonly icones = input(false);
+  /** Para sub-perguntas: o escolhido fica branco com borda vinho e check, em vez de vinho sólido. */
+  readonly secundario = input(false);
   readonly resposta = model<boolean | null>(null);
 }

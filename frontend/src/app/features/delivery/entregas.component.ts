@@ -76,21 +76,26 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
         [desde]="pedido.prontoEm"
         [observacao]="pedido.observacao"
       >
-        <button type="button" class="acao" (click)="abrirConfirmacao(pedido)">
+        <button type="button" class="acao contorno" (click)="abrirConfirmacao(pedido)">
           {{ pedido.retirada ? 'Retirado' : 'Entregue' }}
         </button>
       </app-cartao-pedido>
     </ng-template>
 
     @if (emConfirmacao(); as pedido) {
-      <app-modal [titulo]="pedido.retirada ? 'Confirmar retirada do pedido?' : 'Confirmar entrega do pedido?'" [pergunta]="true" (fechar)="fecharConfirmacao()">
+      <app-modal
+        [titulo]="pedido.retirada ? 'Confirmar retirada do pedido?' : 'Confirmar entrega do pedido?'"
+        [contexto]="contextoDe(pedido.id, pedido.cliente)"
+        [pergunta]="true"
+        (fechar)="fecharConfirmacao()"
+      >
         <div class="form-modal">
           @if (cobraNaEntrega(pedido)) {
             <p class="pergunta">Pagamento recebido?</p>
-            <app-sim-nao rotulo="Pagamento recebido?" [(resposta)]="pago" />
+            <app-sim-nao rotulo="Pagamento recebido?" [icones]="true" [(resposta)]="pago" />
           }
 
-          <app-campo-observacao [(valor)]="observacao" />
+          <app-campo-observacao [linhas]="2" [(valor)]="observacao" />
 
           @if (erroConfirmacao()) {
             <p class="erro" role="alert">{{ erroConfirmacao() }}</p>
@@ -107,6 +112,10 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     }
   `,
   styles: `
+    /* Controle de tempo centralizado na vertical com o título. */
+    app-cabecalho-pagina {
+      align-items: center;
+    }
     :host {
       display: flex;
       flex-direction: column;
@@ -128,7 +137,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
       flex: 1;
       grid-template-rows: minmax(0, 1fr);
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      gap: 16px;
       min-height: 0;
     }
     .paineis > * {
@@ -264,6 +273,12 @@ export class EntregasComponent implements OnInit {
 
   protected bebidas(pedido: EntregaParaSair): string[] {
     return pedido.outros.filter((item) => item.bebida).map((item) => item.descricao);
+  }
+
+  /** Selo do modal: "#029C22 • Carlos Pereira". */
+  protected contextoDe(id: string, cliente: string | null): string {
+    const numero = `#${id.slice(-6).toUpperCase()}`;
+    return cliente ? `${numero} • ${cliente}` : numero;
   }
 
   protected abrirConfirmacao(pedido: EntregaParaSair): void {

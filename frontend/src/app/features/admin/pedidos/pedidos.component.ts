@@ -6,6 +6,7 @@ import { CurrencyPipe } from '@angular/common';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { TabelaAdminComponent } from '../../../shared/admin-ui/tabela-admin.component';
 import { PaginacaoComponent } from '../../../shared/admin-ui/paginacao.component';
+import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 
 export type Periodo = 'hoje' | 'ontem' | '7dias' | '30dias' | 'todos' | 'personalizado';
 
@@ -49,15 +50,19 @@ function isoDeDias(diasAtras: number): string {
   return `${data.getFullYear()}-${mes}-${dia}`;
 }
 
-/** Cor do selo de status: vinho para pago, verde para pronto, bege para o que ainda está em produção. */
+/** Cor do selo pelo status: sálvia (entregue), âmbar (aguardando pagamento), terracota (cancelado), neutro (registrado). */
 function classeDe(status: string): string {
   switch (status) {
-    case 'Pago':
-      return 'pago';
-    case 'Pronto':
-      return 'pronto';
-    case 'Cancelado':
+    case 'ENTREGUE':
+      return 'entregue';
+    case 'AGUARDANDO_PAGAMENTO':
+      return 'aguardando';
+    case 'CANCELADO':
       return 'cancelado';
+    case 'REGISTRADO':
+      return 'registrado';
+    case 'PRONTO':
+      return 'pronto';
     default:
       return 'preparo';
   }
@@ -99,7 +104,7 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
     itens: api.descricao,
     valor: api.valorTotal,
     status,
-    classe: classeDe(status),
+    classe: classeDe(api.status),
     // O sistema ainda não registra pagamento; por enquanto, pedido entregue conta como pago.
     pago: api.status === 'ENTREGUE',
   };
@@ -113,7 +118,6 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
       <div>
         <h1>Histórico de pedidos</h1>
       </div>
-      <p class="resumo">{{ quantidade() }} pedidos · {{ total() | currency: 'BRL' : 'symbol' : '1.2-2' }}</p>
     </header>
 
     <section class="filtros" aria-label="Filtrar por período">
@@ -139,12 +143,14 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
     </section>
 
     <section class="grade-duas">
-      <app-tabela-admin [colunas]="colunas" [listaMobile]="true">
+      <app-tabela-admin [colunas]="colunas" [larguras]="larguras" [listaMobile]="true">
         @for (p of pedidosPaginados(); track p.id) {
           <tr>
             <td>{{ formatarData(p.data) }}</td>
             <td>{{ p.hora }}</td>
-            <td>{{ p.pedido }}</td>
+            <td>
+              <button type="button" class="numero-pedido" title="Copiar número do pedido" (click)="copiarNumero(p)">{{ p.pedido }}</button>
+            </td>
             <td>{{ p.origem }}</td>
             <td>{{ p.itens }}</td>
             <td><strong>{{ p.valor | currency: 'BRL' : 'symbol' : '1.2-2' }}</strong></td>
@@ -158,7 +164,7 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
         @for (_ of linhasVazias(); track $index) {
           <tr class="linha-vazia" aria-hidden="true">
             <td colspan="6">&nbsp;</td>
-            <td><span class="selo">Entregue</span></td>
+            <td><span class="selo entregue">Entregue</span></td>
           </tr>
         }
 
@@ -194,6 +200,7 @@ function paraPedido(api: PedidoHistoricoApi): Pedido {
 })
 export class PedidosComponent {
   private readonly http = inject(HttpClient);
+  private readonly snackbar = inject(SnackbarService);
   protected readonly pedidos = signal<Pedido[]>([]);
 
   constructor() {
@@ -205,6 +212,7 @@ export class PedidosComponent {
 
   protected readonly opcoes = ROTULOS_OPCOES;
   protected readonly colunas = ['Data', 'Hora', 'Pedido', 'Origem', 'Itens', 'Valor', 'Status'];
+  protected readonly larguras = ['10%', '7%', '10%', '12%', '31%', '11%', '19%'];
   protected readonly periodo = signal<Periodo>('7dias');
   protected readonly opcoesPagamento = OPCOES_PAGAMENTO;
   protected readonly pagamento = signal<FiltroPagamento>('todos');
@@ -239,8 +247,6 @@ export class PedidosComponent {
     );
   });
 
-  protected readonly quantidade = computed(() => this.pedidosFiltrados().length);
-  protected readonly total = computed(() => this.pedidosFiltrados().reduce((soma, p) => soma + (p.status === 'Cancelado' ? 0 : p.valor), 0));
 
   protected readonly tamanhoPagina = 8;
   protected readonly pagina = signal(1);
@@ -257,6 +263,14 @@ export class PedidosComponent {
   protected readonly linhasVazias = computed(() =>
     Array.from({ length: this.tamanhoPagina - Math.max(1, this.pedidosPaginados().length) }, (_, i) => i),
   );
+
+  /** Copia o número do pedido para buscar ou citar em outra tela (ex.: Delivery, WhatsApp). */
+  protected copiarNumero(pedido: Pedido): void {
+    navigator.clipboard?.writeText(pedido.pedido).then(
+      () => this.snackbar.mostrar(`Pedido ${pedido.pedido} copiado.`),
+      () => this.snackbar.mostrar('Não foi possível copiar o número.'),
+    );
+  }
 
   protected irPara(numero: number): void {
     this.pagina.set(Math.min(Math.max(1, numero), this.totalPaginas()));

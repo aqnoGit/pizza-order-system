@@ -99,3 +99,28 @@
 .mesa.ocupada .valor {
   color: #fff;
 }
+
+
+/* Tempo decorrido desde a abertura da comanda, discreto no canto. */
+.tempo {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #f6e9e0;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.area-admin {
+  margin-left: 10px;
+}
+
+/* Mesa aberta sem consumo: texto creme suave, diferente do valor em branco. */
+.mesa.ocupada .valor.sem-pedidos {
+  color: #ecd9cc;
+  font-size: 15px;
+  font-weight: 500;
+}

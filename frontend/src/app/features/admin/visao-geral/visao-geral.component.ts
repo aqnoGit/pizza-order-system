@@ -2,6 +2,7 @@ import { API } from '../../../core/config/caminhos';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
@@ -71,7 +72,7 @@ function ehDeHoje(registradoEm: string): boolean {
 
 @Component({
   selector: 'app-visao-geral',
-  imports: [CabecalhoPaginaComponent, KpiCardComponent, RelatoriosComponent, NgIcon, PaginacaoComponent],
+  imports: [RouterLink, CabecalhoPaginaComponent, KpiCardComponent, RelatoriosComponent, NgIcon, PaginacaoComponent],
   viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
   template: `
     <app-cabecalho-pagina titulo="Visão geral" subtitulo="Resumo do dia">
@@ -79,11 +80,10 @@ function ehDeHoje(registradoEm: string): boolean {
         type="button"
         class="botao-ocultar"
         [attr.aria-pressed]="ocultos()"
-        [attr.aria-label]="ocultos() ? 'Mostrar valores' : 'Ocultar valores'"
-        [title]="ocultos() ? 'Mostrar valores' : 'Ocultar valores'"
         (click)="alternarOcultos()"
       >
-        <ng-icon [name]="ocultos() ? 'lucideEyeOff' : 'lucideEye'" />
+        <ng-icon [name]="ocultos() ? 'lucideEye' : 'lucideEyeOff'" />
+        {{ ocultos() ? 'Mostrar valores' : 'Ocultar valores' }}
       </button>
     </app-cabecalho-pagina>
 
@@ -113,11 +113,15 @@ function ehDeHoje(registradoEm: string): boolean {
         @if (caixaAberto() === null) {
           <p class="vazio">Carregando...</p>
         } @else if (caixaAberto()) {
-          <p class="status-caixa aberto">Caixa aberto</p>
+          <h2>Caixa</h2>
+          <p class="status-caixa aberto"><span class="ponto-status" aria-hidden="true"></span> Aberto</p>
           <p class="detalhe">desde {{ caixaAbertoEm() }}</p>
+          <a class="link-rodape" routerLink="../caixa">Abrir detalhes do caixa →</a>
         } @else {
+          <h2>Caixa</h2>
           <p class="status-caixa fechado">Fechado</p>
           <p class="detalhe">Nenhum caixa aberto no momento.</p>
+          <a class="link-rodape" routerLink="../caixa">Abrir o caixa →</a>
         }
       </article>
     </section>
@@ -125,9 +129,32 @@ function ehDeHoje(registradoEm: string): boolean {
     <app-relatorios [ocultarValores]="ocultos()" />
   `,
   styleUrls: ['../shared/pagina-admin.scss'],
-  styles: [
-    ':host { display: block; } .botao-ocultar { margin-bottom: 26px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: transparent; color: #7a1b22; cursor: pointer; } .botao-ocultar:hover { background: rgba(122, 27, 34, 0.08); } .botao-ocultar ng-icon { font-size: 18px; } :host .grade-duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 16px; align-items: stretch; } .card.andamento { min-width: 0; } .card.caixa { min-width: 0; } .status-caixa { font-size: 28px; font-weight: 700; margin: 8px 0 4px; } .status-caixa.aberto { color: #2e7d32; } .status-caixa.fechado { color: #7a1b22; } .detalhe { margin: 0; color: #6b6b6b; font-size: 14px; }.linha-lista { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ece6da; font-size: 15px; color: #2a2a2a; } .linha-lista:last-of-type { border-bottom: 0; } .linha-lista strong { font-weight: 600; } .linha-lista .status { font-size: 13px; color: #7a1b22; background: #f5ebdc; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }',
-  ],
+  styles: `
+    :host { display: block; }
+    /* Botão discreto de mostrar/ocultar valores, com texto. */
+    .botao-ocultar { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid #e5ddd3; border-radius: 10px; background: #fff; color: #4a2a26; font: inherit; font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+    .botao-ocultar:hover { border-color: #d6c9b8; background: var(--creme, #f6f1ea); }
+    .botao-ocultar ng-icon { font-size: 16px; color: var(--vinho, #5c1616); }
+    /* Os dois cards com a altura do conteúdo, sem esticar até o maior. */
+    :host .grade-duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 16px; align-items: start; }
+    .card { border: 1px solid #e5ddd3; }
+    .card.andamento, .card.caixa { min-width: 0; }
+    .card.caixa { display: flex; flex-direction: column; }
+    .status-caixa { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 22px; font-weight: 600; }
+    .status-caixa.aberto { color: #3f6b48; }
+    .status-caixa.fechado { color: var(--vinho, #5c1616); }
+    .ponto-status { width: 9px; height: 9px; border-radius: 50%; background: #3a9b4f; box-shadow: 0 0 0 3px #e3f0e5; }
+    .detalhe { margin: 0; color: #6b6259; font-size: 14px; }
+    .link-rodape { align-self: flex-start; margin-top: 16px; padding-top: 12px; width: 100%; border-top: 1px solid var(--areia, #ede5da); color: var(--vinho, #5c1616); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+    .link-rodape:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .linha-lista { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--areia, #ede5da); font-size: 14.5px; color: #2a2a2a; }
+    .linha-lista:last-of-type { border-bottom: 0; }
+    .linha-lista strong { font-weight: 600; }
+    .linha-lista .status { padding: 3px 10px; border: 1px solid #e5ddd3; border-radius: 999px; background: var(--creme, #f6f1ea); color: #5f574c; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    @media (max-width: 767px) {
+      :host .grade-duas { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VisaoGeralComponent {

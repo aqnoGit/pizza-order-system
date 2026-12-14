@@ -40,7 +40,7 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
   viewProviders: [provideIcons({ lucideTriangleAlert })],
   template: `
     <app-quadro-pedidos titulo="Pagamentos">
-      <app-coluna-pedidos titulo="Aguardando confirmação de pagamento" [quantidade]="aguardando().length">
+      <app-coluna-pedidos titulo="Aguardando confirmação" [quantidade]="aguardando().length">
         @for (pagamento of aguardando(); track pagamento.pedido.id) {
           <ng-container [ngTemplateOutlet]="cartao" [ngTemplateOutletContext]="{ $implicit: pagamento }" />
         }
@@ -86,7 +86,7 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
           }
           <button type="button" class="acao" (click)="abrir(pagamento)">Confirmar</button>
         } @else if (conversaDeConfirmacao(pagamento); as link) {
-          <a class="acao" [href]="link" target="_blank" rel="noopener" (click)="registrarEnvio(pagamento)">
+          <a class="acao contorno" [href]="link" target="_blank" rel="noopener" (click)="registrarEnvio(pagamento)">
             <app-icone-whatsapp />
             Enviar confirmação
           </a>
@@ -97,9 +97,14 @@ const JA_RESOLVIDO = 'Este pedido já foi confirmado ou cancelado em outra tela.
     </ng-template>
 
     @if (emConfirmacao(); as pagamento) {
-      <app-modal titulo="Confirmar pagamento e enviar para cozinha?" [pergunta]="true" (fechar)="fechar()">
+      <app-modal
+        titulo="Confirmar pagamento e enviar para cozinha?"
+        [contexto]="'#' + numero(pagamento) + (pagamento.cliente ? ' • ' + pagamento.cliente : '')"
+        [pergunta]="true"
+        (fechar)="fechar()"
+      >
         <div class="conteudo-modal">
-          <app-campo-observacao [(valor)]="observacao" />
+          <app-campo-observacao [linhas]="2" [(valor)]="observacao" />
           @if (erro()) {
             <p class="erro" role="alert">{{ erro() }}</p>
           }

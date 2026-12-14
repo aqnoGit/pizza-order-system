@@ -14,7 +14,7 @@
   font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #7a1b22;
+  color: var(--vinho, #5c1616);
 }
 
 h1 {
@@ -81,15 +81,6 @@ h1 {
   font-size: 16px;
 }
 
-.tabela th {
-  padding: 8px 6px;
-  background: #f0ebe2;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  color: #6b6b6b;
-  text-transform: uppercase;
-}
 
 .tabela td {
   padding: 18px 8px;
@@ -101,7 +92,7 @@ h1 {
   padding: 3px 10px;
   border-radius: 999px;
   background: #f4e7e8;
-  color: #7a1b22;
+  color: var(--vinho, #5c1616);
   font-size: 14px;
   font-weight: 600;
 }

@@ -30,13 +30,15 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       font-weight: 700;
       letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     h1 {
       margin: 0;
       font-family: var(--fonte-titulo);
-      font-size: 36px;
-      font-weight: 400;
+      font-size: 34px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
     }
     .subtitulo {
       margin: 4px 0 0;

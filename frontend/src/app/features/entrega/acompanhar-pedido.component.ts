@@ -59,9 +59,12 @@ interface MensagemStatus {
           <ol class="etapas">
             @for (etapa of etapas(); track etapa.status; let i = $index) {
               <li [class.feita]="i <= indiceAtual()" [class.atual]="i === indiceAtual()">
-                <span class="marca">
-                  @if (i < indiceAtual() || pedido.status === 'ENTREGUE' || (etapa.status === 'AGUARDANDO_PAGAMENTO' && pedido.pagamentoConfirmadoEm)) {
+                @let concluida = i < indiceAtual() || pedido.status === 'ENTREGUE' || (etapa.status === 'AGUARDANDO_PAGAMENTO' && !!pedido.pagamentoConfirmadoEm);
+                <span class="marca" [class.em-andamento]="i === indiceAtual() && !concluida">
+                  @if (concluida) {
                     <ng-icon name="lucideCheck" />
+                  } @else if (i === indiceAtual()) {
+                    <span class="ponto" aria-hidden="true"></span>
                   } @else {
                     {{ i + 1 }}
                   }
@@ -88,7 +91,7 @@ interface MensagemStatus {
         <ng-template #botaoZap let-link>
           <a class="whatsapp" [href]="link" target="_blank" rel="noopener">
             <app-icone-whatsapp class="icone-whatsapp" />
-            {{ esperandoComprovante(pedido) ? 'Enviar comprovante' : 'Enviar mensagem no WhatsApp' }}
+            {{ esperandoComprovante(pedido) ? 'Enviar comprovante no WhatsApp' : 'Falar com a pizzaria no WhatsApp' }}
           </a>
         </ng-template>
       </section>
@@ -131,10 +134,10 @@ interface MensagemStatus {
           @if (!pedido.retirada) {
             <span>Taxa de entrega</span><span>{{ pedido.taxa | moeda }}</span>
           }
-          <strong>Total</strong><strong>{{ pedido.total | moeda }}</strong>
-          <span>Pagamento</span><span>{{ rotuloPagamento(pedido) }}</span>
+          <strong class="total">Total</strong><strong class="total">{{ pedido.total | moeda }}</strong>
+          <span class="menor">Pagamento</span><span class="menor">{{ rotuloPagamento(pedido) }}</span>
           @if (pedido.trocoPara) {
-            <span>Troco para</span><span>{{ pedido.trocoPara | moeda }}</span>
+            <span class="menor">Troco para</span><span class="menor">{{ pedido.trocoPara | moeda }}</span>
           }
         </div>
       </section>
@@ -217,13 +220,16 @@ interface MensagemStatus {
       gap: 12px;
       color: #9a9a9a;
     }
+    /* Linha até a próxima bolinha: sai da base do círculo (centro + 15px) e vai até a próxima,
+       mesmo quando a etapa tem a linha de previsão e fica mais alta. */
     .etapas li:not(:last-child)::after {
       content: '';
       position: absolute;
-      left: 14px;
-      top: 30px;
-      width: 2px;
-      height: 12px;
+      left: 13.5px;
+      top: calc(50% + 15px);
+      width: 3px;
+      border-radius: 2px;
+      height: calc(50% - 3px);
       background: #ece6da;
     }
     .etapas li.feita:not(.atual)::after {
@@ -383,20 +389,88 @@ interface MensagemStatus {
     .aviso-atual.centro {
       text-align: center;
     }
+    /* WhatsApp como botão secundário: creme, borda discreta, ícone no vinho da pizzaria. */
     .whatsapp {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 44px;
+      min-height: 42px;
       box-sizing: border-box;
       padding: 0 14px;
+      border: 1px solid #e5ddd3;
       border-radius: 10px;
-      background: #25d366;
-      color: #fff;
-      font-weight: 700;
+      background: #faf7f2;
+      color: #2c1d18;
+      font-size: 14.5px;
+      font-weight: 600;
       text-align: center;
       text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .whatsapp:hover {
+      border-color: #cfc3b2;
+      background: #f4eee5;
+    }
+    .whatsapp .icone-whatsapp {
+      width: 18px;
+      height: 18px;
+      color: var(--cor-marca, #5c1616);
+    }
+    /* Etapa em andamento: anel vinho com ponto pulsando e a previsão logo abaixo. */
+    .etapas li .marca.em-andamento {
+      border: 2px solid var(--cor-marca, #5c1616);
+      background: #fff;
+      box-sizing: border-box;
+    }
+    /* Etapas futuras: círculo branco com borda fina e número discreto. */
+    .etapas li:not(.feita) .marca {
+      border: 1.5px solid #e5ddd3;
+      background: #fff;
+      box-sizing: border-box;
+      color: #a39889;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .ponto {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cor-marca, #5c1616);
+    }
+    /* Da etapa atual para a próxima: um trecho vinho descendo pela linha, indicando o caminho. */
+    .etapas li.atual:not(:last-child)::after {
+      background: #ece6da linear-gradient(var(--cor-marca, #5c1616), var(--cor-marca, #5c1616)) no-repeat;
+      background-size: 100% 45%;
+      animation: fluxo 1.4s ease-in-out infinite;
+    }
+    @keyframes fluxo {
+      from { background-position: 0 -100%; }
+      to { background-position: 0 200%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .etapas li.atual:not(:last-child)::after { animation: none; background-position: 0 0; }
+    }
+    /* Resumo: Total em destaque; pagamento e troco menores, em tom neutro. */
+    .totais {
+      font-variant-numeric: tabular-nums;
+    }
+    .totais strong.total {
+      margin-top: 4px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--cor-marca, #5c1616);
+    }
+    .totais strong.total:last-of-type {
+      text-align: right;
+    }
+    .totais .menor {
+      font-size: 13px;
+      color: #8a8178;
+    }
+    .totais > :nth-child(even) {
+      text-align: right;
     }
     .voltar {
       display: block;

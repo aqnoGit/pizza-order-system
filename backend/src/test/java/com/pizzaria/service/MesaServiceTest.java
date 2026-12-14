@@ -42,8 +42,8 @@ class MesaServiceTest {
         List<MesaResponse> resposta = mesaService.listar();
 
         assertThat(resposta).containsExactly(
-                new MesaResponse(livre.getId(), 1, StatusMesa.LIVRE, true, null),
-                new MesaResponse(ocupada.getId(), 2, StatusMesa.OCUPADA, true, null));
+                new MesaResponse(livre.getId(), 1, StatusMesa.LIVRE, true, null, null),
+                new MesaResponse(ocupada.getId(), 2, StatusMesa.OCUPADA, true, null, null));
     }
 
     @Test

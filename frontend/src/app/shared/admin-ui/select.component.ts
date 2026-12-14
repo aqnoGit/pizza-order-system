@@ -79,16 +79,16 @@ export interface OpcaoSelect {
     }
     .gatilho:hover,
     .gatilho.aberto {
-      border-color: #7a1b22;
+      border-color: var(--vinho, #5c1616);
     }
     .gatilho:focus-visible {
-      outline: 2px solid #7a1b22;
+      outline: 2px solid var(--vinho, #5c1616);
       outline-offset: 2px;
     }
     .seta {
       flex-shrink: 0;
       font-size: 16px;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
       transition: transform 0.15s ease;
     }
     .seta.girada {
@@ -120,7 +120,7 @@ export interface OpcaoSelect {
       background: #f5f0e8;
     }
     .lista li.ativa {
-      background: #7a1b22;
+      background: var(--vinho, #5c1616);
       color: #fff;
     }
   `,

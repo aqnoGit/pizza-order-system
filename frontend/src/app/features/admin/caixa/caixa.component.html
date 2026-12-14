@@ -29,16 +29,12 @@
             <h2>Entradas por pagamento</h2>
             <span class="card-nota">Total bruto do turno</span>
           </header>
-          <div class="barra-pagamentos" aria-hidden="true">
-            @for (p of pagamentos(); track p.forma) {
-              <span [style.width.%]="p.percentual" [style.background]="p.cor"></span>
-            }
-          </div>
           <ul class="lista-pagamentos">
             @for (p of pagamentos(); track p.forma) {
               <li>
                 <span class="ponto" [style.background]="p.cor"></span>
                 <span class="nome">{{ p.nome }}</span>
+                <span class="progresso" aria-hidden="true"><span [style.width.%]="p.percentual" [style.background]="p.cor"></span></span>
                 <span class="percentual">{{ p.percentual }}%</span>
                 <strong>{{ formatar(p.valor) }}</strong>
               </li>
@@ -76,10 +72,13 @@
         }
 
         <label class="campo-rotulo" for="observacoes">Observação</label>
-        <textarea id="observacoes" class="campo" rows="2" [value]="observacao()" (input)="observacao.set($any($event.target).value)"></textarea>
+        <textarea id="observacoes" class="campo observacao" rows="2" placeholder="Opcional" [value]="observacao()" (input)="observacao.set($any($event.target).value)"></textarea>
 
-        <button type="button" class="botao-confirmar" (click)="abrirConfirmacao()">Fechar o caixa</button>
-        <p class="nota-final">O fechamento encerra os lançamentos deste turno e gera o relatório de conferência.</p>
+        <!-- Rodapé: aviso à esquerda e o botão principal à direita, na mesma linha. -->
+        <div class="rodape-fechamento">
+          <p class="nota-final">O fechamento encerra os lançamentos deste turno e gera o relatório de conferência.</p>
+          <button type="button" class="botao-confirmar" (click)="abrirConfirmacao()">Fechar o caixa</button>
+        </div>
       </aside>
     </section>
   } @else if (carregado()) {
@@ -94,7 +93,7 @@
 
 @if (visao() === 'historico') {
   <section class="historico">
-    <app-tabela-admin [colunas]="colunasHistorico">
+    <app-tabela-admin [colunas]="colunasHistorico" [larguras]="largurasHistorico">
       @for (c of historico(); track c.id) {
         <tr>
           <td>{{ formatarDia(c.abertoEm) }}</td>

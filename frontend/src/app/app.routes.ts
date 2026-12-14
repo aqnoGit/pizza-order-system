@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { perfilGuard } from './core/auth/perfil.guard';
 
 export const routes: Routes = [
+  // O endereço puro leva ao login da equipe (o cliente entra por /entrega).
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
     loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent),

@@ -11,6 +11,7 @@ import com.pizzaria.entity.Mesa;
 import com.pizzaria.entity.Produto;
 import com.pizzaria.entity.StatusCaixa;
 import com.pizzaria.entity.StatusComanda;
+import com.pizzaria.entity.StatusPedido;
 import com.pizzaria.exception.ConflitoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
 import com.pizzaria.mapper.ComandaMapper;
@@ -19,6 +20,7 @@ import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.MesaRepository;
 import com.pizzaria.repository.PedidoRepository;
 import com.pizzaria.repository.ProdutoRepository;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,16 +67,22 @@ public class ComandaService {
     public ComandaDetalhesResponse buscarPorId(UUID id) {
         Comanda comanda = comandaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_COMANDA_NAO_ENCONTRADA));
+        Map<ItemPedido, StatusPedido> statusPorItem = new IdentityHashMap<>();
         List<ItemPedido> itens = pedidoRepository.findByComandaId(id).stream()
-                .flatMap(pedido -> pedido.getItens().stream()).toList();
-        return comandaMapper.paraDetalhes(comanda, itens, nomesDosProdutos(itens));
+                .flatMap(pedido -> pedido.getItens().stream().peek(item -> statusPorItem.put(item, pedido.getStatus())))
+                .toList();
+        List<Produto> produtos = produtosEnvolvidos(itens);
+        Map<UUID, String> nomes = produtos.stream()
+                .collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
+        Map<UUID, String> categorias = produtos.stream().filter(produto -> produto.getCategoria() != null)
+                .collect(Collectors.toMap(Produto::getId, Produto::getCategoria, (primeiro, segundo) -> primeiro));
+        return comandaMapper.paraDetalhes(comanda, itens, nomes, categorias, statusPorItem);
     }
 
-    private Map<UUID, String> nomesDosProdutos(List<ItemPedido> itens) {
+    private List<Produto> produtosEnvolvidos(List<ItemPedido> itens) {
         Set<UUID> produtoIds = itens.stream().flatMap(item -> item.produtosEnvolvidos().stream())
                 .collect(Collectors.toSet());
-        return produtoRepository.findAllById(produtoIds).stream()
-                .collect(Collectors.toMap(Produto::getId, Produto::getNome, (primeiro, segundo) -> primeiro));
+        return produtoRepository.findAllById(produtoIds);
     }
 
     @Transactional(readOnly = true)

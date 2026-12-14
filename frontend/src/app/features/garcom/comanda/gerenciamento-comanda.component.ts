@@ -7,7 +7,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowLeft,
+  lucideBanknote,
   lucideCheck,
+  lucideClipboardList,
+  lucideClock,
   lucideCreditCard,
   lucideMinus,
   lucidePlus,
@@ -23,6 +26,8 @@ import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cab
 import { AuthService } from '../../../core/auth/auth.service';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 import { ModalComponent } from '../../../shared/admin-ui/modal.component';
+import { iconePix } from '../../../shared/icones/icone-pix';
+import { imprimirHtml, montarPreConta, tipoDoItem } from './pre-conta';
 import { Mesa } from '../mesas/mesa';
 import { MesasService } from '../mesas/mesas.service';
 import { ComandaDetalhes } from './comanda';
@@ -138,9 +143,13 @@ export const MENSAGEM_ERRO_FECHAR_COMANDA = 'Não foi possível fechar a comanda
   viewProviders: [
     provideIcons({
       lucideArrowLeft,
+      lucideBanknote,
       lucideCheck,
+      lucideClipboardList,
+      lucideClock,
       lucideCreditCard,
       lucideMinus,
+      iconePix,
       lucidePlus,
       lucidePrinter,
       lucideReceipt,
@@ -181,11 +190,11 @@ export class GerenciamentoComandaComponent {
   protected readonly fechando = signal(false);
   protected readonly observacao = new FormControl('', { nonNullable: true });
   protected readonly formaPagamento = signal<FormaPagamento | null>(null);
-  protected readonly formasPagamento: { valor: FormaPagamento; rotulo: string }[] = [
-    { valor: 'PIX', rotulo: 'Pix' },
-    { valor: 'CARTAO', rotulo: 'Cartão' },
-    { valor: 'EM_ABERTO', rotulo: 'Em aberto' },
-    { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
+  protected readonly formasPagamento: { valor: FormaPagamento; rotulo: string; icone: string }[] = [
+    { valor: 'PIX', rotulo: 'Pix', icone: 'iconePix' },
+    { valor: 'CARTAO', rotulo: 'Cartão', icone: 'lucideCreditCard' },
+    { valor: 'EM_ABERTO', rotulo: 'Em aberto', icone: 'lucideClock' },
+    { valor: 'DINHEIRO', rotulo: 'Dinheiro', icone: 'lucideBanknote' },
   ];
   protected readonly cardapio = signal<Produto[]>([]);
   protected readonly quantidades = signal<Record<string, number>>({});
@@ -351,6 +360,51 @@ export class GerenciamentoComandaComponent {
       + this.pizzasMontadas().reduce((total, pizza) => total + pizza.preco, 0),
   );
   protected readonly semItens = computed(() => (this.comanda()?.itens.length ?? 0) === 0);
+
+  /** Pessoas na divisão da conta (de 2 a 20). */
+  protected readonly pessoas = signal(4);
+
+  protected readonly tipoDoItem = tipoDoItem;
+
+  /** Abre a janela de impressão do aparelho com o recibo da mesa em formato de cupom. */
+  protected imprimirPreConta(): void {
+    const comanda = this.comanda();
+    if (!comanda || comanda.itens.length === 0) {
+      return;
+    }
+    imprimirHtml(
+      montarPreConta({
+        mesa: this.tituloMesa(),
+        itens: comanda.itens,
+        total: comanda.valorTotal,
+        pessoas: this.pessoas(),
+        emitidaEm: new Date(),
+        logoUrl: `${location.origin}/logo-pede-pizza.png`,
+      }),
+    );
+  }
+
+  protected mudarPessoas(delta: number): void {
+    this.pessoas.update((atual) => Math.min(20, Math.max(2, atual + delta)));
+  }
+
+  /** Selo do item: âmbar enquanto está na cozinha, vinho claro quando pronto, sálvia quando entregue. */
+  protected statusDoItem(status: string | null | undefined): { texto: string; classe: string } | null {
+    switch (status) {
+      case 'REGISTRADO':
+      case 'EM_PREPARO':
+      case 'NO_FORNO':
+        return { texto: 'Na cozinha', classe: 'cozinha' };
+      case 'PRONTO':
+        return { texto: 'Pronto para servir', classe: 'pronto' };
+      case 'ENTREGUE':
+        return { texto: 'Entregue', classe: 'entregue' };
+      case 'CANCELADO':
+        return { texto: 'Cancelado', classe: 'cancelado' };
+      default:
+        return null;
+    }
+  }
   protected readonly quantidadeItens = computed(() =>
     (this.comanda()?.itens ?? []).reduce((total, item) => total + item.quantidade, 0),
   );

@@ -10,8 +10,9 @@ import { EntregaService } from './entrega.service';
   template: `
     <section class="cartao">
         <h1>{{ criando() ? 'Criar conta' : 'Entrar' }}</h1>
-        <p class="subtitulo">
-          {{ criando() ? 'Cadastre seu telefone para acompanhar seus pedidos.' : 'Informe seu telefone para continuar.' }}
+        <!-- O aviso (ex.: telefone ainda sem conta) toma o lugar do subtítulo, sem caixa extra. -->
+        <p class="subtitulo" [class.destaque]="aviso()" [attr.role]="aviso() ? 'status' : null">
+          {{ aviso() ?? (criando() ? 'Cadastre seu telefone para acompanhar seus pedidos.' : 'Informe seu telefone para continuar.') }}
         </p>
 
         <div class="alternar" role="tablist">
@@ -31,9 +32,6 @@ import { EntregaService } from './entrega.service';
             <input type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" [value]="telefone()" (input)="telefone.set(formatarTelefone(valor($event)))" />
           </label>
 
-          @if (aviso()) {
-            <p class="aviso" role="status">{{ aviso() }}</p>
-          }
           @if (erro()) {
             <p class="erro" role="alert">{{ erro() }}</p>
           }
@@ -116,13 +114,9 @@ import { EntregaService } from './entrega.service';
       color: var(--cor-marca, #a13337);
       font-weight: 600;
     }
-    .aviso {
-      margin: 0;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #f5f0e8;
-      color: #2a2a2a;
-      font-size: 14px;
+    .subtitulo.destaque {
+      color: var(--cor-marca, #a13337);
+      font-weight: 500;
     }
     .botao {
       height: 48px;
@@ -192,7 +186,7 @@ export class EntrarEntregaComponent {
         if (!this.criando() && erro.status === 401) {
           // Telefone sem conta: leva para Criar conta com o número já preenchido.
           this.criando.set(true);
-          this.aviso.set('Ainda não há conta com este telefone. Informe seu nome para criar a sua.');
+          this.aviso.set('Primeira vez por aqui? Só falta o seu nome para criar a conta.');
           afterNextRender(() => this.elemento.nativeElement.querySelector<HTMLInputElement>('.campo-nome')?.focus(), {
             injector: this.injector,
           });
@@ -200,7 +194,7 @@ export class EntrarEntregaComponent {
         }
         if (this.criando() && erro.status === 409) {
           this.criando.set(false);
-          this.aviso.set('Este telefone já tem conta. Toque em Continuar para entrar.');
+          this.aviso.set('Esse telefone já tem conta. É só tocar em Continuar para entrar.');
           return;
         }
         this.erro.set(erro.status === 400 ? 'Confira os dados informados.' : 'Não foi possível entrar agora. Tente de novo.');

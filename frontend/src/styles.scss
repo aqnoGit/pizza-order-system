@@ -109,3 +109,36 @@ body {
   color: var(--cor-marca);
   font-size: 14px;
 }
+
+/* Painel administrativo, estética de pizzaria artesanal: Fraunces (serifada editorial) nos
+   títulos principais, DM Sans no resto, e uma paleta quente em camadas. */
+.admin {
+  --fonte-titulo: 'Fraunces', Georgia, serif;
+  --fonte-base: 'DM Sans', system-ui, sans-serif;
+  --vinho: #5c1616;
+  --creme: #f6f1ea;
+  --areia: #ede5da;
+  --cor-marca: var(--vinho);
+}
+
+/* App do cliente (delivery): mesmas cores e fonte de título do painel. */
+.tema-pizzaria {
+  --fonte-titulo: 'Fraunces', Georgia, serif;
+  --vinho: #5c1616;
+  --creme: #f6f1ea;
+  --areia: #ede5da;
+  --cor-marca: var(--vinho);
+}
+
+body .admin h1 {
+  font-family: var(--fonte-titulo);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* Subtítulos e títulos de seção na sans, para o H1 ser o único serifado. */
+body .admin h2 {
+  font-family: var(--fonte-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

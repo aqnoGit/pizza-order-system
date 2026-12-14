@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideMinus, lucidePlus } from '@ng-icons/lucide';
+import { lucideBike, lucideMinus, lucidePlus, lucideStore } from '@ng-icons/lucide';
 
 const PASSO_MIN = 5;
 const MINIMO_MIN = 5;
@@ -10,65 +10,100 @@ const LIMITE_MIN = 300;
 @Component({
   selector: 'app-campo-tempo',
   imports: [NgIcon],
-  viewProviders: [provideIcons({ lucideMinus, lucidePlus })],
+  viewProviders: [provideIcons({ lucideBike, lucideMinus, lucidePlus, lucideStore })],
   template: `
-    <span class="rotulo" [id]="idRotulo">{{ rotulo() }}</span>
+    <span class="rotulo" [id]="idRotulo">
+      @if (icone()) {
+        <ng-icon [name]="icone()" aria-hidden="true" />
+      }
+      {{ rotulo() }}:
+    </span>
     <div class="contador" role="group" [attr.aria-labelledby]="idRotulo">
-      <button type="button" [attr.aria-label]="'Diminuir ' + rotulo().toLowerCase()" [disabled]="minutos() <= minimo" (click)="mudar(-passo)">
+      <button type="button" [attr.aria-label]="'Diminuir tempo de ' + rotulo().toLowerCase()" [disabled]="minutos() <= minimo" (click)="mudar(-passo)">
         <ng-icon name="lucideMinus" />
       </button>
-      <output aria-live="polite">{{ texto(minutos()) }}</output>
-      <button type="button" [attr.aria-label]="'Aumentar ' + rotulo().toLowerCase()" [disabled]="minutos() >= limite" (click)="mudar(passo)">
+      <output aria-live="polite">
+        <span class="valor">{{ partes(minutos()).valor }}</span>
+        @if (partes(minutos()).unidade; as unidade) {
+          <span class="unidade">{{ unidade }}</span>
+        }
+      </output>
+      <button type="button" [attr.aria-label]="'Aumentar tempo de ' + rotulo().toLowerCase()" [disabled]="minutos() >= limite" (click)="mudar(passo)">
         <ng-icon name="lucidePlus" />
       </button>
     </div>
   `,
   styles: `
+    /* Em linha: ícone + rótulo ao lado de um grupo único [ − | 55 min | + ]. */
     :host {
-      display: block;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
     }
     .rotulo {
-      display: block;
-      margin-bottom: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
       white-space: nowrap;
-      color: #6b6b6b;
+      color: #4a2a26;
+    }
+    .rotulo ng-icon {
+      font-size: 15px;
+      color: var(--vinho, #5c1616);
     }
     .contador {
-      display: flex;
-      align-items: center;
-      height: 36px;
-      border: 1px solid #d9d0c2;
+      display: inline-flex;
+      align-items: stretch;
+      height: 34px;
+      overflow: hidden;
+      border: 1px solid #dfd5c9;
       border-radius: 8px;
       background: #fff;
-      overflow: hidden;
     }
     output {
-      flex: 1;
-      min-width: 64px;
-      text-align: center;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      align-self: center;
+      gap: 3px;
+      min-width: 68px;
+      padding: 0 10px;
+      white-space: nowrap;
+    }
+    .valor {
       font-size: 15px;
       font-weight: 600;
-      color: #2a2a2a;
-      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      color: #2a2320;
+    }
+    .unidade {
+      font-size: 12px;
+      color: #8a8178;
     }
     button {
       display: inline-flex;
+      flex: none;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 100%;
+      width: 32px;
+      padding: 0;
       border: none;
-      background: none;
-      font-size: 16px;
-      color: var(--cor-marca, #a13337);
+      background: var(--creme, #f6f1ea);
+      font-size: 14px;
+      color: var(--vinho, #5c1616);
       cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    button:first-child {
+      border-right: 1px solid #dfd5c9;
+    }
+    button:last-child {
+      border-left: 1px solid #dfd5c9;
     }
     button:hover:not(:disabled) {
-      background: #f5f0e8;
+      background: #f3e4e2;
     }
     button:disabled {
       color: #cfc6b8;
@@ -81,6 +116,8 @@ export class CampoTempoComponent {
   private static proximoId = 0;
 
   readonly rotulo = input.required<string>();
+  /** Ícone discreto ao lado do rótulo (ex.: lucideBike, lucideStore). */
+  readonly icone = input<string>('');
   readonly minutos = input.required<number>();
   readonly alterado = output<number>();
 
@@ -96,13 +133,13 @@ export class CampoTempoComponent {
     }
   }
 
-  /** 45 → "45 min"; 90 → "1h30"; 60 → "1h". */
-  protected texto(minutos: number): string {
+  /** 45 → "45" + "min"; 90 → "1h30"; 60 → "1h". */
+  protected partes(minutos: number): { valor: string; unidade: string } {
     if (minutos < 60) {
-      return `${minutos} min`;
+      return { valor: String(minutos), unidade: 'min' };
     }
     const horas = Math.floor(minutos / 60);
     const resto = minutos % 60;
-    return resto ? `${horas}h${String(resto).padStart(2, '0')}` : `${horas}h`;
+    return { valor: resto ? `${horas}h${String(resto).padStart(2, '0')}` : `${horas}h`, unidade: '' };
   }
 }

@@ -31,7 +31,7 @@ const OPCOES_EXPORT: { valor: PeriodoExport; rotulo: string }[] = [
 ];
 
 const FORMAS_PAGAMENTO: { forma: FormaPagamento; nome: string; cor: string }[] = [
-  { forma: 'PIX', nome: 'Pix', cor: '#7a1b22' },
+  { forma: 'PIX', nome: 'Pix', cor: 'var(--vinho, #5c1616)' },
   { forma: 'CARTAO', nome: 'Cartão', cor: '#a13337' },
   { forma: 'DINHEIRO', nome: 'Dinheiro', cor: '#c4696d' },
   { forma: 'EM_ABERTO', nome: 'Em aberto', cor: '#bdbdbd' },
@@ -87,6 +87,7 @@ export class CaixaComponent implements OnInit {
   protected readonly carregado = signal(false);
 
   protected readonly colunasHistorico = ['Data', 'Abertura', 'Fechamento', 'Entradas', 'Saídas', 'Saldo final', 'Responsável'];
+  protected readonly largurasHistorico = ['12%', '14%', '14%', '14%', '14%', '14%', '18%'];
 
   /** Valor de comandas fechadas sem pagamento: aparece na conferência, mas não entra no saldo. */
   protected emAberto(caixa: ResumoCaixa): number {

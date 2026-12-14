@@ -5,6 +5,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  * e rolagem interna. Ocupa a área toda disponível da tela.
  *
  * Uso: <app-tabela-admin [colunas]="..."> <tr>...</tr> </app-tabela-admin>
+ * Passe [larguras] (ex.: ['50%', '20%', ...]) para fixar a proporção das colunas:
+ * assim elas não mudam de lugar ao trocar de página conforme o conteúdo.
  * Para uma versão em lista no celular, passe um elemento com o atributo
  * cartao-mobile e ative [listaMobile] (a tabela some abaixo de 768px).
  */
@@ -13,7 +15,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <div class="cartao" [class.com-lista]="listaMobile()">
       <div class="rolagem">
-        <table>
+        <table [class.fixa]="larguras().length > 0">
+          @if (larguras().length) {
+            <colgroup>
+              @for (largura of larguras(); track $index) {
+                <col [style.width]="largura" />
+              }
+            </colgroup>
+          }
           <thead>
             <tr>
               @for (coluna of colunas(); track coluna) {
@@ -54,15 +63,20 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-collapse: collapse;
       font-size: 16px;
     }
+    table.fixa {
+      table-layout: fixed;
+    }
     thead th {
       position: sticky;
       top: 0;
       z-index: 2;
-      padding: 20px 8px;
-      background: #7a1b22;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
+      padding: 14px 8px;
+      background: var(--areia, #ede5da);
+      color: var(--vinho, #5c1616);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      box-shadow: none;
       text-align: left;
       text-transform: uppercase;
     }
@@ -74,7 +88,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
     :host ::ng-deep tbody td {
       padding: 18px 8px;
-      border-bottom: 1px solid #efe9df;
+      border-bottom: 1px solid var(--areia, #ede5da);
     }
     :host ::ng-deep tbody td:first-child {
       padding-left: 28px;
@@ -105,6 +119,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       table {
         min-width: 640px;
       }
+      /* No celular algumas colunas somem: volta ao layout automático. */
+      table.fixa {
+        table-layout: auto;
+      }
+      table.fixa col {
+        width: auto !important;
+      }
       .com-lista .rolagem {
         display: none;
       }
@@ -122,5 +143,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class TabelaAdminComponent {
   readonly colunas = input.required<string[]>();
+  /** Largura de cada coluna, na mesma ordem de `colunas`. Vazio = automático. */
+  readonly larguras = input<string[]>([]);
   readonly listaMobile = input(false);
 }

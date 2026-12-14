@@ -118,7 +118,7 @@ describe('GerenciamentoComandaComponent', () => {
   it('avisa quando a comanda nao tem itens', () => {
     buscarPorId.mockReturnValue(of({ ...detalhes, itens: [], valorTotal: 0 }));
     const html = criar();
-    expect(html.textContent).toContain('Nenhum item na comanda');
+    expect(html.textContent).toContain('Nenhum pedido lançado nesta mesa ainda');
   });
 
   it('mostra erro amigavel quando a comanda nao carrega', () => {

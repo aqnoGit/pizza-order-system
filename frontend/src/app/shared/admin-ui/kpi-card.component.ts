@@ -47,7 +47,7 @@ import {
     }
     .icone {
       font-size: 18px;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
     }
     .valor {
       margin: 0;

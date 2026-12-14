@@ -6,8 +6,10 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
     <label class="rotulo" [attr.for]="id">{{ rotulo() }}</label>
     <textarea
       [id]="id"
-      rows="3"
+      [rows]="linhas()"
+      [class.compacto]="linhas() <= 2"
       [attr.maxlength]="limite()"
+      [attr.placeholder]="placeholder() || null"
       [value]="valor()"
       (input)="valor.set(texto($event))"
     ></textarea>
@@ -37,6 +39,12 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
       font-size: 15px;
       resize: none;
     }
+    textarea.compacto {
+      min-height: 0;
+    }
+    textarea::placeholder {
+      color: #a39889;
+    }
     textarea:focus {
       outline: none;
       border-color: var(--cor-marca, #a13337);
@@ -56,6 +64,9 @@ export class CampoObservacaoComponent {
   readonly valor = model('');
   readonly rotulo = input('Observação');
   readonly limite = input(140);
+  /** Altura do campo em linhas (os modais do admin usam 2). */
+  readonly linhas = input(3);
+  readonly placeholder = input('');
 
   protected readonly id = `observacao-${CampoObservacaoComponent.proximoId++}`;
 

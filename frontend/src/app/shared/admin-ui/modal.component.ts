@@ -7,7 +7,7 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
   imports: [NgIcon],
   template: `
     <div class="fundo" (click)="fechar.emit()">
-      <div class="janela" [class.sem-rolagem]="!rolagem()" [class.quadrada]="pergunta() || aviso()" [class.aviso]="aviso()" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="janela" [style.width.px]="largura()" [class.sem-rolagem]="!rolagem()" [class.quadrada]="pergunta() || aviso()" [class.aviso]="aviso()" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         @if (aviso()) {
           <ng-icon class="atencao" name="lucideTriangleAlert" aria-hidden="true" />
         }
@@ -17,6 +17,9 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
             <ng-icon name="lucideX" />
           </button>
         </header>
+        @if (contexto()) {
+          <p class="contexto">{{ contexto() }}</p>
+        }
         <ng-content />
       </div>
     </div>
@@ -29,7 +32,7 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(28, 16, 14, 0.5);
     }
     .janela.sem-rolagem {
       overflow: visible;
@@ -40,8 +43,10 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       max-height: 90vh;
       overflow-y: auto;
       padding: 24px 28px;
-      border-radius: 12px;
+      border: 1px solid #e5ddd3;
+      border-radius: 16px;
       background: #fff;
+      box-shadow: 0 24px 60px rgba(40, 20, 15, 0.22);
       box-sizing: border-box;
     }
     header {
@@ -50,11 +55,29 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       align-items: center;
       margin-bottom: 16px;
     }
-    h2 {
+    /* Título na serifada editorial dos H1 (o :host vence a regra global dos h2 do admin). */
+    :host h2 {
       margin: 0;
       font-family: var(--fonte-titulo);
-      font-size: 32px;
-      font-weight: 400;
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+    }
+    /* Selo de contexto abaixo do título (ex.: "#029C22 • Carlos Pereira"). */
+    .contexto {
+      display: inline-flex;
+      margin: -8px 0 16px;
+      padding: 3px 10px;
+      border: 1px solid #e5ddd3;
+      border-radius: 999px;
+      background: var(--creme, #f6f1ea);
+      color: #5f574c;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .aviso .contexto {
+      margin-inline: auto;
     }
     @media (max-width: 767px) {
       .fundo {
@@ -69,15 +92,30 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
         padding: 20px 16px;
         border-radius: 16px;
       }
-      h2 {
+      :host h2 {
         font-size: 26px;
       }
     }
+    /* Modais de pergunta: a janela cresce para o título caber numa linha só. */
     .janela.quadrada {
-      width: 420px;
+      width: max-content;
+      min-width: 420px;
     }
-    .quadrada h2 {
-      font-size: 22px;
+    :host .quadrada h2 {
+      font-size: 23px;
+      white-space: nowrap;
+    }
+    .quadrada header {
+      gap: 20px;
+    }
+    @media (max-width: 767px) {
+      .janela.quadrada {
+        width: 100%;
+        min-width: 0;
+      }
+      :host .quadrada h2 {
+        white-space: normal;
+      }
     }
     .janela.aviso {
       position: relative;
@@ -92,8 +130,8 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
     .aviso header {
       justify-content: center;
     }
-    .aviso h2 {
-      text-wrap: balance;
+    :host .aviso h2 {
+      padding: 0 28px;
     }
     .aviso .fechar {
       position: absolute;
@@ -101,10 +139,21 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       right: 14px;
     }
     .fechar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
       border: none;
+      border-radius: 8px;
       background: transparent;
+      color: #6b6259;
       cursor: pointer;
-      font-size: 24px;
+      font-size: 20px;
+    }
+    .fechar:hover {
+      background: var(--creme, #f6f1ea);
+      color: var(--vinho, #5c1616);
     }
   `,
   viewProviders: [provideIcons({ lucideTriangleAlert, lucideX })],
@@ -112,6 +161,10 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 })
 export class ModalComponent {
   readonly titulo = input.required<string>();
+  /** Texto curto de contexto mostrado num selo abaixo do título. */
+  readonly contexto = input<string>('');
+  /** Largura da janela em px (padrão: 860). */
+  readonly largura = input<number | null>(null);
   /** Com rolagem desligada, conteúdo que sai da janela (ex.: lista suspensa) aparece por cima. */
   readonly rolagem = input(true);
   readonly pergunta = input(false);

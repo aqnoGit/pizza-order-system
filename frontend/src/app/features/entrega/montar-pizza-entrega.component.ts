@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck } from '@ng-icons/lucide';
 import { ROTAS } from '../../core/config/caminhos';
 import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
@@ -20,18 +22,23 @@ import { EntregaService } from './entrega.service';
     DiscoFatiasComponent,
     FaixaEscolhaComponent,
     ListaOpcoesComponent,
+    NgIcon,
     SimNaoComponent,
     TituloPaginaComponent,
   ],
+  viewProviders: [provideIcons({ lucideCheck })],
   template: `
     <app-titulo-pagina [comLinha]="true" [fixo]="true" [comFechar]="true" (fechar)="fechar()">{{ titulo }}</app-titulo-pagina>
 
     <div class="montador">
-      <span class="rotulo-campo">Qual será o tamanho?</span>
+      <span class="titulo-tamanho">Escolha o tamanho</span>
       <div class="tamanhos" role="radiogroup" aria-label="Tamanho da pizza">
         @for (opcao of tamanhos; track opcao.valor) {
           @let ativo = tamanho() === opcao.valor;
           <button type="button" role="radio" class="tamanho" [class.ativo]="ativo" [attr.aria-checked]="ativo" (click)="escolherTamanho(opcao.valor)">
+            @if (ativo) {
+              <ng-icon class="check" name="lucideCheck" aria-hidden="true" />
+            }
             <span class="disco">
               <app-disco-fatias [fatias]="opcao.fatias" [tamanho]="opcao.disco" />
             </span>
@@ -106,29 +113,47 @@ import { EntregaService } from './entrega.service';
       gap: 12px;
       margin-bottom: 16px;
     }
+    .titulo-tamanho {
+      font-size: 14px;
+      font-weight: 600;
+      color: #2c1d18;
+    }
+    /* Os dois cards têm a mesma estrutura; só a borda, o fundo e o check mudam no ativo. */
     .tamanho {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 2px;
       padding: 14px 8px 12px;
-      border: 1.5px solid transparent;
-      border-radius: 16px;
-      background: none;
+      border: 1px solid #e5ddd3;
+      border-radius: 14px;
+      background: #fff;
       font: inherit;
       color: #b9b2a8;
       cursor: pointer;
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .tamanho.ativo {
-      border-color: var(--cor-marca, #a13337);
-      background: #fbf1ee;
-      color: var(--cor-marca, #a13337);
+      /* 1.5px sem mexer no tamanho do card: 1px de borda + 0.5px de sombra interna. */
+      border-color: var(--cor-marca, #5c1616);
+      box-shadow: inset 0 0 0 0.5px var(--cor-marca, #5c1616);
+      background: #faf4f2;
+      color: var(--cor-marca, #5c1616);
     }
+    .check {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      color: var(--cor-marca, #5c1616);
+      font-size: 16px;
+    }
+    /* Altura fixa: o disco da Média (menor) fica alinhado pela base com o da Grande. */
     .disco {
       display: flex;
       align-items: flex-end;
       justify-content: center;
+      height: 54px;
       margin-bottom: 8px;
     }
     .nome-tamanho {
@@ -168,8 +193,8 @@ export class MontarPizzaEntregaComponent {
   private readonly tipo: TipoPizzaEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgada';
   protected readonly titulo = this.tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada';
   protected readonly tamanhos: { valor: TamanhoEntrega; nome: string; fatias: number; disco: number }[] = [
-    { valor: 'MEDIA', nome: 'Média', fatias: 6, disco: 56 },
-    { valor: 'GRANDE', nome: 'Grande', fatias: 8, disco: 56 },
+    { valor: 'MEDIA', nome: 'Média', fatias: 6, disco: 44 },
+    { valor: 'GRANDE', nome: 'Grande', fatias: 8, disco: 54 },
   ];
 
   protected readonly tamanho = signal<TamanhoEntrega>('MEDIA');

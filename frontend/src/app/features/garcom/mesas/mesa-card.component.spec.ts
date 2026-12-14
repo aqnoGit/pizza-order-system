@@ -20,11 +20,17 @@ describe('MesaCardComponent', () => {
     expect(html.textContent).not.toContain('R$');
   });
 
-  it('mostra mesa ocupada com a classe ocupada', () => {
-    const html = criar({ id: 'b', numero: 4, status: 'OCUPADA' });
+  it('mostra mesa ocupada com a classe ocupada e o valor da comanda', () => {
+    const html = criar({ id: 'b', numero: 4, status: 'OCUPADA', valorComanda: 42 });
     const cartao = html.querySelector('.mesa') as HTMLElement;
     expect(cartao.classList.contains('ocupada')).toBe(true);
     expect(html.textContent).toContain('R$');
+  });
+
+  it('mostra "Aberta • sem pedidos" na mesa ocupada ainda sem consumo', () => {
+    const html = criar({ id: 'd', numero: 6, status: 'OCUPADA', valorComanda: 0 });
+    expect(html.textContent).toContain('Aberta • sem pedidos');
+    expect(html.textContent).not.toContain('R$');
   });
 
   it('emite a mesa ao clicar', () => {

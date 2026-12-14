@@ -13,7 +13,6 @@ import { CurrencyPipe } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCupSoda,
-  lucidePencil,
   lucidePizza,
   lucidePlus,
   lucideSearch,
@@ -22,12 +21,12 @@ import {
   lucideChevronLeft,
   lucideChevronRight,
 } from '@ng-icons/lucide';
+import { ToggleComponent } from '../../../shared/admin-ui/toggle.component';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
 import { TabelaAdminComponent } from '../../../shared/admin-ui/tabela-admin.component';
 import { PaginacaoComponent } from '../../../shared/admin-ui/paginacao.component';
 import { ModalComponent } from '../../../shared/admin-ui/modal.component';
-import { ToggleComponent } from '../../../shared/admin-ui/toggle.component';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 import { CardapioService, CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.service';
 import { ProdutoFormComponent } from './produto-form.component';
@@ -55,27 +54,28 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       titulo="Gerenciador de cardápio"
       subtitulo="Produtos, preços e disponibilidade"
     >
-      <button type="button" class="novo" (click)="abrirNovo()">
-        <ng-icon name="lucidePlus" /> Novo produto
-      </button>
     </app-cabecalho-pagina>
 
     <section class="area">
-      <label class="busca">
-        <ng-icon name="lucideSearch" />
-        <input
-          type="search"
-          placeholder="Buscar produto no cardápio"
-          [value]="busca()"
-          (input)="buscar($event)"
-        />
-      </label>
-
+      <!-- Busca, filtro de categoria e "Novo produto" na mesma linha. -->
       <div class="filtros">
+        <label class="busca">
+          <ng-icon name="lucideSearch" />
+          <input
+            type="search"
+            placeholder="Buscar produto no cardápio"
+            aria-label="Buscar produto no cardápio"
+            [value]="busca()"
+            (input)="buscar($event)"
+          />
+        </label>
         <app-select rotulo="Categoria" [opcoes]="opcoesFiltro()" [valor]="filtro()" (alterado)="escolherFiltro($event)" />
+        <button type="button" class="novo" (click)="abrirNovo()">
+          <ng-icon name="lucidePlus" /> Novo produto
+        </button>
       </div>
 
-      <app-tabela-admin #tabela [colunas]="colunas" [style.height.px]="alturaTabela()">
+      <app-tabela-admin #tabela [colunas]="colunas" [larguras]="larguras" [style.height.px]="alturaTabela()">
         @for (p of produtosPaginados(); track p.id) {
           <tr [class.esgotado]="!p.disponivel">
             <td>
@@ -112,9 +112,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
             </td>
             <td><app-toggle [ligado]="p.disponivel" [rotuloLigado]="''" (alterado)="alternarDisponivel(p.id)" /></td>
             <td>
-              <button type="button" class="editar" aria-label="Editar produto" (click)="abrirEdicao(p)">
-                <ng-icon name="lucidePencil" />
-              </button>
+              <button type="button" class="editar" [attr.aria-label]="'Editar ' + p.nome" (click)="abrirEdicao(p)">Editar</button>
             </td>
           </tr>
         } @empty {
@@ -156,11 +154,12 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      height: 40px;
+      flex: none;
+      height: 44px;
       padding: 0 18px;
       border: none;
       border-radius: 10px;
-      background: #7a1b22;
+      background: var(--vinho, #5c1616);
       color: #fff;
       font-size: 14px;
       font-weight: 600;
@@ -188,14 +187,19 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
     }
     .busca {
       display: flex;
-      flex: none;
+      flex: 1 1 320px;
       align-items: center;
       gap: 10px;
-      padding: 0 16px;
-      height: 56px;
+      padding: 0 14px;
+      height: 44px;
+      box-sizing: border-box;
+      border: 1px solid #e5dccd;
       border-radius: 10px;
       background: #fff;
       color: #8a8a8a;
+    }
+    .busca:focus-within {
+      border-color: var(--vinho, #5c1616);
     }
     .busca input {
       flex: 1;
@@ -209,8 +213,9 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       display: flex;
       flex: none;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0;
+      align-items: flex-end;
+      gap: 12px;
+      margin: 0 0 18px;
     }
     .filtros app-select {
       width: 260px;
@@ -222,6 +227,8 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
     app-toggle {
       flex-direction: row;
       gap: 10px;
+      --toggle-largura: 38px;
+      --toggle-altura: 22px;
     }
     app-tabela-admin ::ng-deep tbody td {
       padding-top: 1vh;
@@ -260,7 +267,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       border-radius: 10px;
       background: #f5f0e8;
       font-size: 2.6vh;
-      color: #7a1b22;
+      color: var(--vinho, #5c1616);
       overflow: hidden;
     }
     .imagem img {
@@ -293,17 +300,20 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       color: #6b6b6b;
     }
     .editar {
-      width: 46px;
-      height: 46px;
-      border: none;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid transparent;
       border-radius: 8px;
       background: transparent;
-      color: #7a1b22;
-      font-size: 20px;
+      color: var(--vinho, #5c1616);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
     .editar:hover {
-      background: #f5f0e8;
+      border-color: var(--areia, #ede5da);
+      background: var(--creme, #f6f1ea);
     }
     .vazio {
       margin: 0;
@@ -350,7 +360,8 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
         padding: 0 16px;
       }
       .busca {
-        height: 56px;
+        flex-basis: 100%;
+        height: 48px;
       }
       .filtros app-select {
         width: 100%;
@@ -384,12 +395,13 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
     }
   `,
   viewProviders: [
-    provideIcons({ lucideCupSoda, lucidePencil, lucidePizza, lucidePlus, lucideSearch, lucideShoppingBag, lucideUtensils, lucideChevronLeft, lucideChevronRight }),
+    provideIcons({ lucideCupSoda, lucidePizza, lucidePlus, lucideSearch, lucideShoppingBag, lucideUtensils, lucideChevronLeft, lucideChevronRight }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardapioComponent {
   protected readonly colunas = ['Produto', 'Preço', 'Status', ''];
+  protected readonly larguras = ['58%', '20%', '12%', '10%'];
 
   private readonly service = inject(CardapioService);
   private readonly snackbar = inject(SnackbarService);

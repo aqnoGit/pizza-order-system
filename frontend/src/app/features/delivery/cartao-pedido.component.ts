@@ -11,10 +11,9 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
   template: `
     <header>
       <span class="quem">
-        <strong>{{ nome() }}</strong>
+        <strong [title]="nome()">{{ nome() }}</strong>
         @if (telefoneFormatado(); as numero) {
           <span class="tel">
-            -
             @if (whatsapp(); as link) {
               <a class="contato" [href]="link" target="_blank" rel="noopener" title="Conversar no WhatsApp">{{ numero }}</a>
             } @else {
@@ -45,27 +44,33 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
     }
 
     <footer>
-      @if (espera(); as tempo) {
-        <span class="espera" [class.demorando]="tempo.minutos >= alertaMin()">{{ tempo.texto }}</span>
-      }
-      <span class="numero">#{{ id().slice(-6).toUpperCase() }}</span>
-      @if (cobranca(); as c) {
-        <span class="selo" [class.pago]="c.pago" [class.cobrar]="!c.pago">{{ c.texto }}</span>
-      } @else if (pagamento()) {
-        <span class="pagamento">{{ pagamento() }}</span>
-      }
+      <div class="meta">
+        @if (espera(); as tempo) {
+          <span class="espera" [class.demorando]="tempo.minutos >= alertaMin()">{{ tempo.texto }}</span>
+        }
+        <span class="numero">#{{ id().slice(-6).toUpperCase() }}</span>
+        @if (cobranca(); as c) {
+          <span class="selo" [class.pago]="c.pago" [class.cobrar]="!c.pago">{{ c.texto }}</span>
+        } @else if (pagamento()) {
+          <span class="pagamento">{{ pagamento() }}</span>
+        }
+      </div>
       <div class="acoes" [class.embaixo]="acoesEmbaixo()">
         <ng-content />
       </div>
     </footer>
   `,
   styles: `
-    .quem { min-width: 0; }
-    .selo { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .selo.pago { background: #e3f1e5; color: #22632e; }
-    .selo.cobrar { background: #fde9b8; color: #6b4a00; }
-    .tel { font-size: 13px; color: #6b6b6b; }
+    /* Nome e telefone na mesma linha: o nome encurta com "…" se faltar espaço. */
+    .quem { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .quem strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tel { flex-shrink: 0; }
+    .selo { padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .selo.pago { border-color: #cfe5d3; background: #f1f8f2; color: #2e6b3a; }
+    .selo.cobrar { border-color: #ecdcb8; background: #fbf6ea; color: #7a5a14; }
+    .tel { font-size: 12.5px; color: #6b6b6b; }
     .contato { font-weight: 600; color: var(--cor-marca, #a13337); text-decoration: none; white-space: nowrap; }
+    .total { flex-shrink: 0; white-space: nowrap; }
     a.contato:hover { text-decoration: underline; }
     :host {
       display: flex;
@@ -85,7 +90,7 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
     }
     header {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
       font-size: 15px;
@@ -114,17 +119,24 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
       font-size: 14px;
       color: #2a2a2a;
     }
+    /* Bebidas e troco: badges neutros (antes um marca-texto amarelo). */
     mark {
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: #ffe08a;
-      color: #2a2a2a;
-      font-weight: 700;
-      box-decoration-break: clone;
-      -webkit-box-decoration-break: clone;
+      display: inline-block;
+      margin: 1px 0 1px 4px;
+      padding: 1px 7px;
+      border: 1px solid #e5dccd;
+      border-radius: 6px;
+      background: #f7f3ec;
+      color: #4a4037;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.5;
     }
     .troco mark {
-      font-size: 14px;
+      margin-left: 0;
+      border-color: #ecdcb8;
+      background: #fbf6ea;
+      color: #7a5a14;
     }
     .observacao {
       font-style: italic;
@@ -133,8 +145,18 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid #f1ebe1;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 6px;
-      margin-top: 5px;
+      min-width: 0;
     }
     .espera {
       font-size: 13px;
@@ -185,6 +207,16 @@ import { linkConversaWhatsApp } from '../entrega/whatsapp';
       text-align: center;
       text-decoration: none;
       cursor: pointer;
+    }
+    /* Ações do dia a dia (Entregue, Enviar confirmação): contorno vinho fino, sem fundo.
+       O botão sólido fica só para Confirmar pagamento. */
+    .acoes ::ng-deep .acao.contorno {
+      border-color: var(--cor-marca, #a13337);
+      background: transparent;
+      color: var(--cor-marca, #a13337);
+    }
+    .acoes ::ng-deep .acao.contorno:hover {
+      background: #f6f1ea;
     }
     .acoes ::ng-deep .acao.secundaria {
       border-color: #d9d0c2;
