@@ -5,7 +5,7 @@
 .pagina {
   display: flex;
   min-height: 100vh;
-  background: #fff;
+  background: var(--creme, #f6f1ea);
   color: #2a2a2a;
   font-family: var(--fonte-base);
 }
@@ -224,7 +224,7 @@ form {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: #a13337;
+    background: var(--vinho, #5c1616);
   }
 
   .chamada-rotulo {
@@ -235,9 +235,11 @@ form {
     opacity: 0.8;
   }
 
-  .chamada-titulo {
+  /* :host na frente para vencer a regra global de h2 do painel (que usa a fonte sem serifa). */
+  :host .chamada-titulo {
     margin: 0;
     font-family: var(--fonte-titulo);
+    letter-spacing: -0.015em;
     font-size: 44px;
     font-weight: 400;
     line-height: 1.15;

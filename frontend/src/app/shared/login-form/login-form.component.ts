@@ -18,6 +18,8 @@ export const VERSAO_APLICACAO = '1.0v';
   templateUrl: './login-form.component.html',
   styleUrl: './login-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Mesmas cores e fontes do painel (vinho, creme, Fraunces e DM Sans).
+  host: { class: 'admin' },
 })
 export class LoginFormComponent {
   private readonly formBuilder = inject(NonNullableFormBuilder);
