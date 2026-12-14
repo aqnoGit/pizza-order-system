@@ -22,7 +22,7 @@ import { EntregaService } from './entrega.service';
       <ul class="lista">
         @for (pedido of pedidos(); track pedido.id) {
           <li>
-            <a class="pedido" [routerLink]="['/entrega/pedido', pedido.id]">
+            <a class="pedido" [routerLink]="['/pedido', pedido.id]">
               <span class="texto">
                 <strong>Pedido #{{ pedido.id.slice(-6).toUpperCase() }}</strong>
                 <small>{{ quando(pedido.criadoEm) }}</small>

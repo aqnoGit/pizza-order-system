@@ -45,7 +45,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${cors.origens-permitidas:https://pedepizza.app,https://www.pedepizza.app,https://pizza-order-system.pages.dev,http://localhost:4200,http://localhost:4201}") List<String> origens) {
+            @Value("${cors.origens-permitidas:https://pedepizza.app,https://www.pedepizza.app,https://ipconfig.gestor.pedepizza.app,https://pizza-order-system.pages.dev,http://localhost:4200,http://localhost:4201}") List<String> origens) {
         CorsConfiguration configuracao = new CorsConfiguration();
         configuracao.setAllowedOrigins(origens);
         configuracao.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

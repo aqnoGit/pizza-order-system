@@ -520,7 +520,7 @@ export class FinalizarEntregaComponent {
         this.pagamento() === 'CARTAO',
       )
       .subscribe({
-        next: (pedido) => this.router.navigateByUrl(`/entrega/pedido/${pedido.id}`),
+        next: (pedido) => this.router.navigateByUrl(ROTAS.entrega.pedido(pedido.id)),
         error: (erro: HttpErrorResponse) => {
           this.enviando.set(false);
           if (erro.status === 401) {

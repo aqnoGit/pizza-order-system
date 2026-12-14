@@ -83,14 +83,15 @@ export const ROTAS = {
   cozinha: '/cozinha',
   delivery: '/delivery',
   admin: '/admin',
+  // App do cliente: na raiz do pedepizza.app (ver core/config/enderecos.ts).
   entrega: {
-    inicio: '/entrega',
-    entrar: '/entrega/entrar',
-    finalizar: '/entrega/finalizar',
-    pedidos: '/entrega/pedidos',
-    promocoes: '/entrega/promocoes',
-    pedido: (id: string) => `/entrega/pedido/${id}`,
-    pizza: (tipo: string) => `/entrega/pizza/${tipo}`,
-    calzone: (tipo: string) => `/entrega/calzone/${tipo}`,
+    inicio: '/',
+    entrar: '/entrar',
+    finalizar: '/finalizar',
+    pedidos: '/pedidos',
+    promocoes: '/promocoes',
+    pedido: (id: string) => `/pedido/${id}`,
+    pizza: (tipo: string) => `/pizza/${tipo}`,
+    calzone: (tipo: string) => `/calzone/${tipo}`,
   },
 };

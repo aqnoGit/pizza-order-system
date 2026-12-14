@@ -29,7 +29,7 @@ export class MockupIphoneComponent {
   /** Telas que podem aparecer no mockup: ?tela=garcom (padrão) ou ?tela=entrega. */
   private static readonly TELAS: Record<string, { caminho: string; titulo: string }> = {
     garcom: { caminho: '/garcom', titulo: 'Tela do garçom' },
-    entrega: { caminho: '/entrega', titulo: 'Delivery do cliente' },
+    entrega: { caminho: '/', titulo: 'Delivery do cliente' },
   };
 
   protected readonly titulo = this.escolherTela().titulo;

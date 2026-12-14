@@ -1,9 +1,9 @@
 {
-  "id": "/entrega",
+  "id": "/",
   "name": "Pede Pizza",
   "short_name": "Pede Pizza",
-  "start_url": "/entrega",
-  "scope": "/entrega",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#5c1616",
   "theme_color": "#5c1616",

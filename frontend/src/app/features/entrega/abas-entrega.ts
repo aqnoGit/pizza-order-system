@@ -17,12 +17,12 @@ const casaInicio = lucideHouse.replace(/(<svg[^>]*>)(<path[^>]*><\/path>)(<path[
 export const ICONES_ABAS_ENTREGA = { casaInicio, sacolaPedidos };
 
 export const ABAS_ENTREGA: Aba[] = [
-  { rotulo: 'Início', icone: 'casaInicio', rota: ROTAS.entrega.inicio, ativaEm: /^\/entrega\/?$/, detalhesVazados: true },
+  { rotulo: 'Início', icone: 'casaInicio', rota: ROTAS.entrega.inicio, ativaEm: /^\/?$/, detalhesVazados: true },
   {
     rotulo: 'Pedidos',
     icone: 'sacolaPedidos',
     rota: ROTAS.entrega.pedidos,
-    ativaEm: /^\/entrega\/pedidos?(\/|$)/,
+    ativaEm: /^\/pedidos?(\/|$)/,
     detalhesVazados: true,
   },
 ];

@@ -157,15 +157,15 @@ export class EntregaLayoutComponent {
   );
 
   protected readonly caminho = computed(() => this.url().split('?')[0]);
-  protected readonly naInicial = computed(() => [ROTAS.entrega.inicio, '/entrega/'].includes(this.caminho()));
-  protected readonly mostrarAbas = computed(() => !/^\/entrega\/(pizza|calzone)(\/|$)/.test(this.caminho()));
+  protected readonly naInicial = computed(() => [ROTAS.entrega.inicio, ''].includes(this.caminho()));
+  protected readonly mostrarAbas = computed(() => !/^\/(pizza|calzone)(\/|$)/.test(this.caminho()));
 
   protected readonly destinoVoltar = computed(() => {
     const caminho = this.caminho();
-    if ([ROTAS.entrega.inicio, '/entrega/', ROTAS.entrega.promocoes, ROTAS.entrega.pedidos].includes(caminho)) {
+    if ([ROTAS.entrega.inicio, '', ROTAS.entrega.promocoes, ROTAS.entrega.pedidos].includes(caminho)) {
       return null;
     }
-    if (/^\/entrega\/(pizza|calzone)\//.test(caminho)) {
+    if (/^\/(pizza|calzone)\//.test(caminho)) {
       return null;
     }
     if (caminho.startsWith(ROTAS.entrega.pedido(''))) {

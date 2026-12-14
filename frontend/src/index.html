@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>Pede Pizza</title>
-  <!-- Prévia ao compartilhar o link (WhatsApp etc.): a do Delivery. Nas páginas da equipe o
+  <!-- Prévia ao compartilhar o link (WhatsApp etc.): a do Delivery. No endereço da equipe o
        public/_worker.js troca para "Pede Pizza - Gestão" com o ícone da gestão. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pede Pizza">
@@ -16,10 +16,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#5c1616">
   <script>
-    // App do cliente (/entrega) e app da equipe (resto) instalam com ícones e início diferentes.
+    // App do cliente (pedepizza.app) e app da equipe (ipconfig.gestor.pedepizza.app) instalam com
+    // ícones e início diferentes. No localhost, vale o caminho: as telas da equipe têm prefixo próprio.
     // Os links são criados aqui, e não no HTML, para o navegador nunca ler o manifest errado.
     (function () {
-      var cliente = location.pathname.startsWith('/entrega');
+      var host = location.hostname;
+      var equipe = host === 'ipconfig.gestor.pedepizza.app'
+        || (host !== 'pedepizza.app' && host !== 'www.pedepizza.app'
+          && /^\/(login|admin|garcom|cozinha|delivery)(\/|$)/.test(location.pathname));
+      var cliente = !equipe;
       var manifest = document.createElement('link');
       manifest.rel = 'manifest';
       manifest.href = cliente ? 'manifest.webmanifest' : 'manifest-equipe.webmanifest';

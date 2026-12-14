@@ -3,6 +3,7 @@ import { formatarTelefone } from '../../shared/util/texto';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EntregaService } from './entrega.service';
+import { ROTAS } from '../../core/config/caminhos';
 
 /** Entrar ou criar conta: o telefone recebe um código de 6 dígitos, que é digitado nesta tela. */
 @Component({
@@ -179,7 +180,7 @@ export class EntrarEntregaComponent {
     acao.subscribe({
       next: () => {
         const retorno = this.rota.snapshot.queryParamMap.get('retorno');
-        this.router.navigateByUrl(retorno && retorno.startsWith('/entrega') ? retorno : '/entrega/finalizar');
+        this.router.navigateByUrl(retorno && retorno.startsWith('/') && !retorno.startsWith('//') ? retorno : ROTAS.entrega.finalizar);
       },
       error: (erro: HttpErrorResponse) => {
         this.enviando.set(false);
