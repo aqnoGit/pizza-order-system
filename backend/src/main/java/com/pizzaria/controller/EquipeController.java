@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -46,6 +47,12 @@ public class EquipeController {
     public IntegranteResponse alterarAtivo(@PathVariable UUID id,
             @Valid @RequestBody AlterarAtivoIntegranteRequest requisicao) {
         return equipeService.alterarAtivo(id, requisicao.ativo());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable UUID id) {
+        equipeService.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/desbloqueio")

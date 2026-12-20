@@ -1,3 +1,4 @@
+import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { ROTAS } from '../../core/config/caminhos';
 import { API } from '../../core/config/caminhos';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
@@ -12,7 +13,6 @@ import {
   LinhaCardapio,
   PedidoEntrega,
   ProdutoApi,
-  TAXA_ENTREGA,
   TemposDelivery,
   TamanhoEntrega,
   TipoCalzoneEntrega,
@@ -21,12 +21,38 @@ import {
   tipoDoCalzone,
   linhasDoCardapio,
 } from './dados';
+import { Promocao, nomeDoItemDaPromocao, promocaoTemComida, resumoDaPromocao } from '../../shared/promocoes/promocao';
 
 const CHAVE_CLIENTE = 'entrega.cliente';
 const CHAVE_TOKEN = 'entrega.token';
 const CHAVE_CARRINHO = 'entrega.carrinho';
 const CHAVE_PIZZAS = 'entrega.pizzas';
 const CHAVE_CALZONES = 'entrega.calzones';
+const CHAVE_PROMOCOES = 'entrega.promocoes';
+const PREFIXO_PROMOCAO = 'promo:';
+
+/** Sabores escolhidos para um item "à escolha" da promoção (posicao = qual item; um produto por unidade). */
+export interface EscolhaPromocao {
+  posicao: number;
+  produtoIds: string[];
+}
+
+interface PromocaoNaSacola {
+  promocaoId: string;
+  quantidade: number;
+  escolhas: EscolhaPromocao[];
+}
+
+/** Lê a sacola de promoções; aceita o formato antigo (id → quantidade). */
+function lerPromocoesDaSacola(): Record<string, PromocaoNaSacola> {
+  const salvo = ler<Record<string, number | PromocaoNaSacola>>(CHAVE_PROMOCOES, {});
+  return Object.fromEntries(
+    Object.entries(salvo).map(([chave, valor]) => [
+      chave,
+      typeof valor === 'number' ? { promocaoId: chave, quantidade: valor, escolhas: [] } : valor,
+    ]),
+  );
+}
 
 interface TokenResposta {
   token: string;
@@ -60,6 +86,10 @@ export interface ItemCarrinho {
   rotulo: string;
   preco: number;
   quantidade: number;
+  /** Item que é uma promoção inteira (combo ou desconto), com o preço fechado dela. */
+  promocaoId?: string;
+  /** Sabores escolhidos para os itens "à escolha" da promoção. */
+  escolhas?: EscolhaPromocao[];
 }
 
 export function chaveItem(produtoId: string, tamanho: TamanhoEntrega | null, bordaId: string | null): string {
@@ -95,7 +125,9 @@ function gravar(chave: string, valor: unknown): void {
 export class EntregaService {
   private readonly http = inject(HttpClient);
 
-  readonly taxa = TAXA_ENTREGA;
+  private readonly dadosPizzaria = inject(DadosPizzariaService);
+  /** Taxa de entrega configurada pela gestão. */
+  readonly taxa = computed(() => this.dadosPizzaria.dados().taxaEntrega);
   readonly cliente = signal<ClienteEntrega | null>(ler<ClienteEntrega | null>(CHAVE_CLIENTE, null));
   readonly linhas = signal<LinhaCardapio[]>([]);
   readonly bordas = signal<BordaEntrega[]>([]);
@@ -104,6 +136,17 @@ export class EntregaService {
   private readonly carrinhoSinal = signal<Record<string, number>>(ler<Record<string, number>>(CHAVE_CARRINHO, {}));
   readonly pizzasSinal = signal<PizzaMontada[]>(ler<PizzaMontada[]>(CHAVE_PIZZAS, []));
   readonly calzonesSinal = signal<CalzoneMontado[]>(ler<CalzoneMontado[]>(CHAVE_CALZONES, []));
+  /** Promoções ativas (o que a página Promoções mostra) e as que estão no carrinho, com a quantidade. */
+  readonly promocoes = signal<Promocao[]>([]);
+  readonly carregandoPromocoes = signal(false);
+  private promocoesCarregadas = false;
+  /**
+   * Promoções na sacola, por linha: a mesma promoção com sabores diferentes vira linhas separadas.
+   * A chave da linha é o id da promoção (sem escolhas) ou id + escolhas.
+   */
+  private readonly promocoesNoCarrinho = signal<Record<string, PromocaoNaSacola>>(lerPromocoesDaSacola());
+  /** Produtos disponíveis com a categoria, para escolher o sabor dos itens "à escolha" das promoções. */
+  readonly produtosDisponiveis = signal<ProdutoApi[]>([]);
 
   readonly itens = computed<ItemCarrinho[]>(() => {
     const carrinho = this.carrinhoSinal();
@@ -151,6 +194,26 @@ export class EntregaService {
         quantidade: calzone.quantidade,
       });
     }
+    for (const [chaveLinha, linha] of Object.entries(this.promocoesNoCarrinho())) {
+      const promocao = this.promocoes().find((item) => item.id === linha.promocaoId);
+      if (!promocao || linha.quantidade <= 0) {
+        continue;
+      }
+      itens.push({
+        chave: PREFIXO_PROMOCAO + chaveLinha,
+        produtoId: '',
+        tamanho: null,
+        bordaId: null,
+        saboresIds: null,
+        observacao: null,
+        nome: promocao.nome,
+        rotulo: this.resumoComEscolhas(promocao, linha.escolhas),
+        preco: promocao.preco,
+        quantidade: linha.quantidade,
+        promocaoId: promocao.id,
+        escolhas: linha.escolhas,
+      });
+    }
     for (const pizza of this.pizzasSinal()) {
       itens.push({
         chave: `pizza:${pizza.id}`,
@@ -168,14 +231,19 @@ export class EntregaService {
     return itens;
   });
   readonly temComida = computed(() =>
-    this.itens().some((item) => item.tamanho !== null || item.chave.startsWith('calzone:')),
+    this.itens().some(
+      (item) =>
+        item.tamanho !== null ||
+        item.chave.startsWith('calzone:') ||
+        (!!item.promocaoId && promocaoTemComida(this.promocoes().find((promocao) => promocao.id === item.promocaoId) ?? { itens: [] })),
+    ),
   );
   readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
   readonly subtotal = computed(() => this.itens().reduce((soma, item) => soma + item.preco * item.quantidade, 0));
   readonly tempos = signal<TemposDelivery | null>(null);
 
   readonly retirada = signal(false);
-  readonly taxaAtual = computed(() => (this.retirada() ? 0 : this.taxa));
+  readonly taxaAtual = computed(() => (this.retirada() ? 0 : this.taxa()));
   readonly total = computed(() => this.subtotal() + (this.itens().length > 0 ? this.taxaAtual() : 0));
 
   carregarTempos(): void {
@@ -219,6 +287,93 @@ export class EntregaService {
   rotuloPizza(pizza: PizzaMontada): string {
     const borda = pizza.bordaId ? this.bordas().find((item) => item.id === pizza.bordaId) : undefined;
     return borda ? `Borda ${borda.nome}` : '';
+  }
+
+  /** Carrega as promoções ativas uma vez (e de novo quando pedido), para a página e o carrinho. */
+  carregarPromocoes(forcar = false): void {
+    if (this.promocoesCarregadas && !forcar) {
+      return;
+    }
+    this.promocoesCarregadas = true;
+    this.carregandoPromocoes.set(true);
+    this.http.get<Promocao[]>(API.promocoes.ativas).subscribe({
+      next: (lista) => {
+        this.promocoes.set(lista);
+        this.carregandoPromocoes.set(false);
+        // Tira do carrinho promoção que foi pausada ou saiu.
+        this.promocoesNoCarrinho.update((atual) => {
+          const validas = Object.fromEntries(
+            Object.entries(atual).filter(([, linha]) => lista.some((item) => item.id === linha.promocaoId)),
+          );
+          gravar(CHAVE_PROMOCOES, validas);
+          return validas;
+        });
+      },
+      error: () => {
+        this.promocoesCarregadas = false;
+        this.carregandoPromocoes.set(false);
+      },
+    });
+  }
+
+  /** Quantas vezes a promoção está na sacola (somando sabores diferentes). */
+  quantidadePromocao(promocaoId: string): number {
+    return Object.values(this.promocoesNoCarrinho())
+      .filter((linha) => linha.promocaoId === promocaoId)
+      .reduce((soma, linha) => soma + linha.quantidade, 0);
+  }
+
+  /** Promoção sem itens à escolha: uma linha só, o contador soma e tira. */
+  alterarPromocao(promocaoId: string, delta: number): void {
+    this.alterarLinhaPromocao(promocaoId, delta, { promocaoId, quantidade: 0, escolhas: [] });
+  }
+
+  /** Promoção com itens à escolha: cada combinação de sabores é uma linha da sacola. */
+  adicionarPromocaoComEscolhas(promocaoId: string, escolhas: EscolhaPromocao[]): void {
+    const chave = `${promocaoId}|${escolhas.map((escolha) => `${escolha.posicao}=${escolha.produtoIds.join(',')}`).join(';')}`;
+    this.alterarLinhaPromocao(chave, 1, { promocaoId, quantidade: 0, escolhas });
+  }
+
+  private alterarLinhaPromocao(chave: string, delta: number, nova?: PromocaoNaSacola): void {
+    this.promocoesNoCarrinho.update((atual) => {
+      const linha = atual[chave] ?? nova;
+      if (!linha) {
+        return atual;
+      }
+      const quantidade = Math.min(Math.max(linha.quantidade + delta, 0), 20);
+      const proximo: Record<string, PromocaoNaSacola> = { ...atual, [chave]: { ...linha, quantidade } };
+      if (quantidade === 0) {
+        delete proximo[chave];
+      }
+      gravar(CHAVE_PROMOCOES, proximo);
+      return proximo;
+    });
+  }
+
+  /** Sabores disponíveis de uma categoria, por nome. */
+  opcoesDaCategoria(categoria: string | null): ProdutoApi[] {
+    return this.produtosDisponiveis()
+      .filter((produto) => produto.categoria === categoria)
+      .sort((a, b) => a.nome.localeCompare(b.nome));
+  }
+
+  /** "1x Pizza Calabresa M + 1x Refrigerante 2L", com os sabores escolhidos no lugar de "à escolha". */
+  private resumoComEscolhas(promocao: Promocao, escolhas: EscolhaPromocao[]): string {
+    if (escolhas.length === 0) {
+      return resumoDaPromocao(promocao);
+    }
+    return promocao.itens
+      .flatMap((item, posicao) => {
+        const escolhidos = escolhas.find((escolha) => escolha.posicao === posicao)?.produtoIds;
+        if (!item.generico || !escolhidos) {
+          return [`${item.quantidade}x ${nomeDoItemDaPromocao(item)}`];
+        }
+        return escolhidos.map((id) => {
+          const nome = this.produtosDisponiveis().find((produto) => produto.id === id)?.nome ?? 'Sabor escolhido';
+          return `1x ${nomeDoItemDaPromocao({ ...item, nome, generico: false })}`;
+        });
+      })
+      .join(' + ');
   }
 
   quantidade(chave: string): number {
@@ -309,7 +464,19 @@ export class EntregaService {
     if (this.linhas().length === 0) {
       this.carregarCardapio();
     }
+    this.carregarPromocoes();
+    const promocoesRepetidas = new Set<string>();
     for (const item of itens) {
+      if (item.promocaoId) {
+        // A promoção volta uma vez (se ainda estiver ativa); os itens dela não entram soltos.
+        // Promoção com sabor à escolha não volta sozinha: o cliente escolhe de novo na página Promoções.
+        const promocao = this.promocoes().find((atual) => atual.id === item.promocaoId);
+        if (!promocoesRepetidas.has(item.promocaoId) && !promocao?.itens.some((atual) => atual.generico)) {
+          promocoesRepetidas.add(item.promocaoId);
+          this.alterarPromocao(item.promocaoId, 1);
+        }
+        continue;
+      }
       for (let vez = 0; vez < item.quantidade; vez++) {
         if (item.tamanho && item.saboresIds?.length) {
           this.adicionarPizza({
@@ -328,6 +495,10 @@ export class EntregaService {
   }
 
   alterarQuantidadeItem(chave: string, delta: number): void {
+    if (chave.startsWith(PREFIXO_PROMOCAO)) {
+      this.alterarLinhaPromocao(chave.slice(PREFIXO_PROMOCAO.length), delta);
+      return;
+    }
     const [tipo, id] = chave.split(':');
     if (tipo === 'pizza' && id) {
       this.alterarQuantidadePizza(id, delta);
@@ -347,6 +518,10 @@ export class EntregaService {
   }
 
   removerItem(chave: string): void {
+    if (chave.startsWith(PREFIXO_PROMOCAO)) {
+      this.alterarLinhaPromocao(chave.slice(PREFIXO_PROMOCAO.length), -20);
+      return;
+    }
     const [tipo, id] = chave.split(':');
     if (tipo === 'pizza' && id) {
       this.pizzasSinal.update((lista) => {
@@ -389,11 +564,16 @@ export class EntregaService {
   readonly bordaSelecionada = signal<string | null>(null);
 
   carregarCardapio(): void {
+    // Várias telas pedem o cardápio ao abrir: uma requisição só por vez.
+    if (this.carregandoCardapio()) {
+      return;
+    }
     this.carregandoCardapio.set(true);
     this.erroCardapio.set(false);
     this.http.get<ProdutoApi[]>(API.produtos.base).subscribe({
       next: (produtos) => {
         this.linhas.set(linhasDoCardapio(produtos));
+        this.produtosDisponiveis.set(produtos.filter((produto) => produto.disponivel));
         this.bordas.set(bordasDoCardapio(produtos));
         this.preencherNomesDasPizzas();
         this.carregandoCardapio.set(false);
@@ -442,7 +622,10 @@ export class EntregaService {
     const corpo = {
       trocoPara,
       cartaoNaEntrega: pagamento === 'CARTAO' && cartaoNaEntrega,
-      itens: this.itens().map((item) => {
+      promocoes: this.itens()
+        .filter((item) => item.promocaoId)
+        .map((item) => ({ promocaoId: item.promocaoId, quantidade: item.quantidade, escolhas: item.escolhas ?? [] })),
+      itens: this.itens().filter((item) => !item.promocaoId).map((item) => {
         if (item.saboresIds) {
           return {
             produtoId: item.produtoId,
@@ -523,6 +706,7 @@ export class EntregaService {
 
   private descartarItensIndisponiveis(): void {
     const validos = new Set(this.itens().map((item) => item.chave));
+    this.carregarPromocoes();
     this.carrinhoSinal.update((atual) => {
       const limpo = Object.fromEntries(Object.entries(atual).filter(([chave]) => validos.has(chave)));
       gravar(CHAVE_CARRINHO, limpo);
@@ -542,6 +726,8 @@ export class EntregaService {
     this.carrinhoSinal.set({});
     this.pizzasSinal.set([]);
     this.calzonesSinal.set([]);
+    this.promocoesNoCarrinho.set({});
+    gravar(CHAVE_PROMOCOES, {});
     gravar(CHAVE_CALZONES, []);
     gravar(CHAVE_CARRINHO, {});
     gravar(CHAVE_PIZZAS, []);

@@ -1,3 +1,6 @@
+import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
+import { EntregaService } from './entrega.service';
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { ROTAS } from '../../core/config/caminhos';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
@@ -35,7 +38,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
       }
     </main>
     @if (mostrarAbas()) {
-      <app-abas class="abas" [abas]="abas" [caminho]="caminho()" />
+      <app-abas class="abas" [abas]="abas()" [caminho]="caminho()" />
     }
   `,
   styles: `
@@ -136,7 +139,11 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 })
 export class EntregaLayoutComponent {
   private readonly router = inject(Router);
-  protected readonly abas = ABAS_ENTREGA;
+  private readonly entrega = inject(EntregaService);
+  /** A aba Promoções só aparece quando há alguma promoção ativa. */
+  protected readonly abas = computed(() =>
+    this.entrega.promocoes().length > 0 ? ABAS_ENTREGA : ABAS_ENTREGA.filter((aba) => aba.rota !== ROTAS.entrega.promocoes),
+  );
 
   constructor() {
     // A área da barra de status do celular usa o fundo da página (no iPhone, o do body); no delivery
@@ -146,6 +153,27 @@ export class EntregaLayoutComponent {
     fundos.forEach((el) => (el.style.backgroundColor = '#5c1616'));
     inject(DestroyRef).onDestroy(() => fundos.forEach((el) => el.style.removeProperty('background-color')));
     inject(FotosVitrineService).carregar();
+    inject(EntregaService).carregarPromocoes();
+    // Aberto/fechado: confere ao abrir e a cada minuto, para o aviso aparecer sem recarregar.
+    const funcionamento = inject(FuncionamentoService);
+    funcionamento.carregar();
+    inject(DadosPizzariaService).carregar();
+    const relogio = setInterval(() => {
+      funcionamento.carregar();
+      this.entrega.carregarPromocoes(true);
+    }, 60_000);
+    // Ao voltar para o app (trocou de aba ou desbloqueou o celular), confere na hora.
+    const aoVoltar = () => {
+      if (documento.visibilityState === 'visible') {
+        funcionamento.carregar();
+        this.entrega.carregarPromocoes(true);
+      }
+    };
+    documento.addEventListener('visibilitychange', aoVoltar);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(relogio);
+      documento.removeEventListener('visibilitychange', aoVoltar);
+    });
   }
 
   private readonly url = toSignal(

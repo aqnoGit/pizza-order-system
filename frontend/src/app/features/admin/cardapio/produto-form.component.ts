@@ -18,7 +18,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
           <span class="foto-vazia"><ng-icon name="lucideImagePlus" /></span>
         }
         <span class="foto-textos">
-          <strong>Foto do produto</strong>
+          <strong>Foto</strong>
           <small>{{ imagemUrl() ? 'Clique para trocar (JPG ou PNG)' : 'Clique para enviar (JPG ou PNG)' }}</small>
         </span>
         <input type="file" accept="image/jpeg,image/png,image/webp" class="arquivo-oculto" (change)="escolherImagem($event)" />
@@ -43,7 +43,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       </div>
 
       <label class="campo">
-        <span>Nome do produto</span>
+        <span>Nome</span>
         <input formControlName="nome" />
       </label>
 
@@ -92,7 +92,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
         </label>
       }
 
-      <span class="canais-titulo">O produto será oferecido em</span>
+      <span class="canais-titulo">Oferecido em</span>
       <div class="canais">
         <label class="canal">
           <input type="checkbox" formControlName="salao" />
@@ -107,7 +107,7 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
       <div class="rodape">
         <button type="button" class="secundario" (click)="cancelar.emit()">Cancelar</button>
         <button type="submit" class="principal" [disabled]="!podeSalvar()">
-          {{ produto() ? 'Salvar alterações' : 'Salvar produto' }}
+          Salvar
         </button>
       </div>
     </form>

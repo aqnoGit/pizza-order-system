@@ -5,8 +5,8 @@ import { EntregaService } from './entrega.service';
 
 /** Tempo mínimo na tela: a foto fica pelo menos 5 s, mesmo que o cardápio carregue antes. */
 const MINIMO_MS = 5000;
-/** Mesmo que a API não responda, a abertura sai depois disso. */
-const MAXIMO_MS = 15000;
+/** Mesmo que a API não responda, a abertura sai depois disso (o servidor pode levar quase 1 min para acordar). */
+const MAXIMO_MS = 60000;
 const SAIDA_MS = 400;
 
 /**
@@ -58,6 +58,10 @@ export class AberturaEntregaComponent {
   constructor() {
     const timers: ReturnType<typeof setTimeout>[] = [setTimeout(() => this.fechar(), MAXIMO_MS)];
     inject(DestroyRef).onDestroy(() => timers.forEach(clearTimeout));
+    // A abertura não depende de a página aberta pedir o cardápio: pede ela mesma.
+    if (this.entrega.linhas().length === 0) {
+      this.entrega.carregarCardapio();
+    }
     let contando = false;
     effect(() => {
       // Os 5 s contam a partir de quando a foto aparece.
@@ -66,7 +70,8 @@ export class AberturaEntregaComponent {
         timers.push(setTimeout(() => this.tempoMinimo.set(true), MINIMO_MS));
       }
       const apiRespondeu = this.fotos.carregadas();
-      const cardapioPronto = !this.entrega.carregandoCardapio();
+      // Pronto de verdade: o cardápio chegou (ou deu erro, e a página mostra "Tentar de novo").
+      const cardapioPronto = this.entrega.linhas().length > 0 || this.entrega.erroCardapio();
       const semFoto = apiRespondeu && !this.imagem();
       if (apiRespondeu && cardapioPronto && (this.tempoMinimo() || semFoto)) {
         this.fechar();

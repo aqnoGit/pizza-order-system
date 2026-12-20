@@ -25,6 +25,8 @@ import { switchMap } from 'rxjs';
 import { MoedaPipe } from '../../../shared/moeda.pipe';
 import { ContadorQuantidadeComponent } from '../../../shared/contador-quantidade/contador-quantidade.component';
 import { SelectComponent } from '../../../shared/admin-ui/select.component';
+import { CampoBuscaComponent } from '../../../shared/escolha/campo-busca.component';
+import { SeletorTamanhoComponent } from '../../../shared/escolha/seletor-tamanho.component';
 import { CabecalhoInternoComponent } from '../../../shared/cabecalho-interno/cabecalho-interno.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
@@ -142,7 +144,7 @@ export const MENSAGEM_ERRO_FECHAR_COMANDA = 'Não foi possível fechar a comanda
 
 @Component({
   selector: 'app-gerenciamento-comanda',
-  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, CabecalhoInternoComponent, ModalComponent, ContadorQuantidadeComponent],
+  imports: [RouterLink, ReactiveFormsModule, NgIcon, MoedaPipe, SelectComponent, SeletorTamanhoComponent, CampoBuscaComponent, CabecalhoInternoComponent, ModalComponent, ContadorQuantidadeComponent],
   viewProviders: [
     provideIcons({
       lucideUsers,

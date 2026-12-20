@@ -16,6 +16,7 @@ public class ProdutoMapper {
                 produto.getPrecoMedia(),
                 produto.getPrecoGrande(),
                 produto.getCategoria(),
-                produto.isDisponivel());
+                produto.isDisponivel(),
+                produto.getCriadoEm());
     }
 }

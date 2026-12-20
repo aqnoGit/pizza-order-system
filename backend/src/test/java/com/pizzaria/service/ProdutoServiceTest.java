@@ -48,6 +48,7 @@ class ProdutoServiceTest {
         assertThat(resposta.precoGrande()).isEqualByComparingTo("78.00");
         assertThat(resposta.preco()).isNull();
         assertThat(resposta.disponivel()).isTrue();
+        assertThat(resposta.criadoEm()).isNotNull();
     }
 
     @Test

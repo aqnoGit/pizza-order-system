@@ -13,6 +13,7 @@ public record EntregaPedidoResponse(UUID id, LocalDateTime criadoEm, String stat
         boolean cartaoNaEntrega, LocalDateTime canceladoEm) {
 
     public record ItemEntregaResponse(String nome, int quantidade, BigDecimal subtotal, String tamanho,
-            String categoria, UUID produtoId, List<UUID> saboresIds, UUID bordaId, String observacao) {
+            String categoria, UUID produtoId, List<UUID> saboresIds, UUID bordaId, String observacao,
+            UUID promocaoId, String promocao) {
     }
 }

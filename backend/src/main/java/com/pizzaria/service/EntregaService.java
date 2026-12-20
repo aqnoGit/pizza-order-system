@@ -20,6 +20,7 @@ import com.pizzaria.repository.ComandaRepository;
 import com.pizzaria.repository.PedidoRepository;
 import com.pizzaria.repository.ProdutoRepository;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,8 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class EntregaService {
 
-    public static final BigDecimal TAXA_ENTREGA = new BigDecimal("5.00");
-
     public static final String MENSAGEM_PEDIDO_NAO_ENCONTRADO = "Pedido nao encontrado";
 
     public static final String MENSAGEM_SO_BEBIDAS = "O pedido precisa ter pelo menos uma pizza ou um calzone";
@@ -48,17 +47,22 @@ public class EntregaService {
     private final ProdutoRepository produtoRepository;
     private final CaixaRepository caixaRepository;
     private final PedidoService pedidoService;
+    private final PromocaoService promocaoService;
+    private final FuncionamentoService funcionamentoService;
+    private final DadosPizzariaService dadosPizzariaService;
     private final FilaPedidosService filaPedidosService;
     private final SimpMessagingTemplate mensageria;
     private final EntregaPedidoMapper entregaPedidoMapper;
 
     @Transactional
     public EntregaPedidoResponse criar(UUID clienteId, CriarPedidoEntregaRequest requisicao) {
-        List<ItemPedido> itens = pedidoService.montarItens(requisicao.itens());
+        funcionamentoService.exigirAberta();
+        List<ItemPedido> itens = new ArrayList<>(pedidoService.montarItens(requisicao.itensOuVazio()));
+        itens.addAll(promocaoService.montarItens(requisicao.promocoesOuVazio()));
         exigirPizzaOuCalzone(itens);
         boolean retirada = requisicao.ehRetirada();
         Comanda comanda = comandaRepository.save(Comanda.entrega(clienteId,
-                retirada ? null : requisicao.endereco().paraTexto(), retirada ? BigDecimal.ZERO : TAXA_ENTREGA,
+                retirada ? null : requisicao.endereco().paraTexto(), retirada ? BigDecimal.ZERO : dadosPizzariaService.taxaEntrega(),
                 requisicao.pagamento(), requisicao.observacao()));
         if (requisicao.pagaCartaoNaEntrega()) {
             comanda.cobrarCartaoNaEntrega();

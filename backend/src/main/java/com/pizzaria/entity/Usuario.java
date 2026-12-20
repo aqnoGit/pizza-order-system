@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -43,6 +44,10 @@ public class Usuario {
     @Column(nullable = false)
     private boolean bloqueado;
 
+    /** Preenchido quando a gestão exclui o membro (o registro fica pelo histórico). */
+    @Column(name = "excluido_em")
+    private OffsetDateTime excluidoEm;
+
     public static final int LIMITE_TENTATIVAS = 3;
 
     public Usuario(UUID id, String nome, String telefone, Perfil perfil, String credenciais) {
@@ -75,6 +80,14 @@ public class Usuario {
 
     public void alterarAtivo(boolean ativo) {
         this.ativo = ativo;
+    }
+
+    /** Tira da equipe sem apagar: não entra mais e o nome de usuário fica livre para outro cadastro. */
+    public void excluir() {
+        this.ativo = false;
+        this.credenciais = null;
+        this.nome = "excluido-" + id;
+        this.excluidoEm = OffsetDateTime.now();
     }
 
     public boolean estaBloqueado() {

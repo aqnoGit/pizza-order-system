@@ -33,9 +33,12 @@ const OPCOES_PERFIL: { valor: PerfilIntegrante; rotulo: string; icone: string }[
             <input
               [type]="senhaVisivel() ? 'text' : 'password'"
               formControlName="senha"
+              [class.senha-atual]="!!integrante()"
               autocomplete="new-password"
-              [placeholder]="integrante() ? 'Deixe vazio para manter' : 'Mínimo 6 caracteres'"
+              [placeholder]="integrante() ? '••••••••' : 'Mínimo 6 caracteres'"
             />
+            <!-- No editar, o olho só aparece depois de digitar uma senha nova: a atual não é guardada em texto. -->
+            @if (!integrante() || form.controls.senha.value) {
             <button
               type="button"
               class="olho"
@@ -45,6 +48,7 @@ const OPCOES_PERFIL: { valor: PerfilIntegrante; rotulo: string; icone: string }[
             >
               <ng-icon [name]="senhaVisivel() ? 'lucideEyeOff' : 'lucideEye'" />
             </button>
+            }
           </span>
         </label>
       </div>
@@ -217,6 +221,12 @@ const OPCOES_PERFIL: { valor: PerfilIntegrante; rotulo: string; icone: string }[
       .acoes button {
         flex: 1;
       }
+    }
+    /* No editar, os pontinhos parecem uma senha preenchida: sem mexer, ela continua a mesma. */
+    .senha-atual::placeholder {
+      color: #4a4038;
+      letter-spacing: 2px;
+      opacity: 1;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

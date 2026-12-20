@@ -14,6 +14,14 @@ export const API = {
     produto: (id: string) => `${base}/produtos/${id}`,
     disponibilidade: (id: string) => `${base}/produtos/${id}/disponibilidade`,
   },
+  funcionamento: `${base}/funcionamento`,
+  pizzaria: `${base}/pizzaria`,
+  promocoes: {
+    base: `${base}/promocoes`,
+    ativas: `${base}/promocoes/ativas`,
+    promocao: (id: string) => `${base}/promocoes/${id}`,
+    ativa: (id: string) => `${base}/promocoes/${id}/ativa`,
+  },
   mesas: {
     base: `${base}/mesas`,
     mesa: (id: string) => `${base}/mesas/${id}`,

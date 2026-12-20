@@ -1,3 +1,4 @@
+import { lojaAbertaGuard } from '../../core/funcionamento/funcionamento.service';
 import { Routes } from '@angular/router';
 
 export const entregaRoutes: Routes = [
@@ -11,10 +12,12 @@ export const entregaRoutes: Routes = [
       },
       {
         path: 'pizza/:tipo',
+        canActivate: [lojaAbertaGuard],
         loadComponent: () => import('./montar-pizza-entrega.component').then((m) => m.MontarPizzaEntregaComponent),
       },
       {
         path: 'calzone/:tipo',
+        canActivate: [lojaAbertaGuard],
         loadComponent: () => import('./montar-calzone-entrega.component').then((m) => m.MontarCalzoneEntregaComponent),
       },
       {
@@ -23,6 +26,7 @@ export const entregaRoutes: Routes = [
       },
       {
         path: 'finalizar',
+        canActivate: [lojaAbertaGuard],
         loadComponent: () => import('./finalizar-entrega.component').then((m) => m.FinalizarEntregaComponent),
       },
       {

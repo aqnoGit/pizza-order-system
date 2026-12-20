@@ -89,6 +89,12 @@ export class EquipeService {
       );
   }
 
+  excluir(id: string): Observable<void> {
+    return this.http.delete<void>(API.equipe.integrante(id)).pipe(
+      tap(() => this.integrantes.update((lista) => lista.filter((integrante) => integrante.id !== id))),
+    );
+  }
+
   salvar(id: string | null, dados: DadosIntegrante): Observable<void> {
     const corpo: IntegranteRequisicao = {
       nome: dados.nome,

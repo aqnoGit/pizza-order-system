@@ -57,6 +57,9 @@ export interface ItemPedidoEntrega {
   saboresIds?: string[] | null;
   bordaId?: string | null;
   observacao?: string | null;
+  promocaoId?: string | null;
+  /** Nome da promoção de onde o item veio. */
+  promocao?: string | null;
 }
 
 export interface PedidoEntrega {
@@ -81,7 +84,6 @@ export interface PedidoEntrega {
   retirada?: boolean;
 }
 
-export const TAXA_ENTREGA = 5;
 
 export interface TemposDelivery {
   entregaMin: number;

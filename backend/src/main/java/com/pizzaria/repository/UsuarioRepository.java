@@ -21,4 +21,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     boolean existsByNomeAndIdNot(String nome, UUID id);
 
     List<Usuario> findByPerfilIn(Collection<Perfil> perfis);
+
+    List<Usuario> findByPerfilInAndExcluidoEmIsNull(Collection<Perfil> perfis);
 }

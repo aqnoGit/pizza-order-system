@@ -1,22 +1,30 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsapp.component';
-import { PIZZARIA } from '../../core/config/pizzaria';
-import { formatarTelefone } from '../../shared/util/texto';
+import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 
 @Component({
   selector: 'app-rodape-entrega',
   imports: [IconeWhatsappComponent],
   template: `
     <footer class="rodape">
+      @if (funcionamento.gruposDeHorario().length > 0) {
+        <div class="bloco">
+          <p>Horário de funcionamento:</p>
+          @for (grupo of funcionamento.gruposDeHorario(); track grupo) {
+            <p class="horario">{{ grupo }}</p>
+          }
+        </div>
+      }
       <div class="bloco">
         <p>Onde estamos localizados:</p>
-        <p class="endereco">{{ pizzaria.endereco }}</p>
+        <p class="endereco">{{ dadosPizzaria.dados().endereco }}</p>
       </div>
       <div class="bloco">
         <p>Precisa de ajuda? Entre em contato:</p>
-        <a class="whatsapp" [href]="'https://wa.me/' + pizzaria.whatsapp" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
+        <a class="whatsapp" [href]="'https://wa.me/' + dadosPizzaria.dados().whatsapp" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
           <app-icone-whatsapp class="icone" />
-          {{ telefone }}
+          {{ dadosPizzaria.telefone() }}
         </a>
       </div>
     </footer>
@@ -63,6 +71,6 @@ import { formatarTelefone } from '../../shared/util/texto';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RodapeEntregaComponent {
-  protected readonly pizzaria = PIZZARIA;
-  protected readonly telefone = formatarTelefone(PIZZARIA.whatsapp.replace(/^55/, ''));
+  protected readonly dadosPizzaria = inject(DadosPizzariaService);
+  protected readonly funcionamento = inject(FuncionamentoService);
 }

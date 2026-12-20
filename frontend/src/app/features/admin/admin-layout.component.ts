@@ -1,3 +1,4 @@
+import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { ROTAS } from '../../core/config/caminhos';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, HostListener } from '@angular/core';
@@ -16,9 +17,11 @@ import {
   lucideLogOut,
   lucideLayoutDashboard,
   lucideUsers,
+  lucideSettings,
   lucideWallet,
 } from '@ng-icons/lucide';
 import { SnackbarComponent } from '../../shared/snackbar/snackbar.component';
+
 
 interface ItemMenu {
   rota: string;
@@ -42,6 +45,7 @@ interface ItemMenu {
       lucideLogOut,
       lucideLayoutDashboard,
       lucideUsers,
+      lucideSettings,
       lucideWallet,
     }),
   ],
@@ -49,6 +53,8 @@ interface ItemMenu {
 })
 export class AdminLayoutComponent {
   constructor() {
+    // Nome e WhatsApp da pizzaria entram nas mensagens que a gestão manda aos clientes.
+    inject(DadosPizzariaService).carregar();
     // No celular, as faixas de cima e de baixo (relógio e barra do navegador) usam o fundo da
     // página: deixa no vinho do topo. O conteúdo continua creme porque o layout tem fundo próprio.
     const documento = inject(DOCUMENT);
@@ -58,6 +64,7 @@ export class AdminLayoutComponent {
   }
 
   private readonly auth = inject(AuthService);
+
   protected readonly menuAberto = signal(false);
   private readonly router = inject(Router);
   private readonly url = toSignal(
@@ -70,7 +77,7 @@ export class AdminLayoutComponent {
   /** A barra de cima fica vermelha na tela da cozinha. */
   protected readonly ehCozinha = computed(() => this.url().startsWith(ROTAS.admin + '/cozinha'));
 
-  /** O quadro do delivery usa a tela toda, para as colunas caberem as informações dos pedidos. */
+  /** Telas do Delivery ocupam a largura toda. */
   protected readonly ehDelivery = computed(() => this.url().startsWith(ROTAS.admin + '/delivery'));
 
   /** Em tela cheia (API do navegador ou F11) a barra de cima da cozinha some para ganhar espaço. */
@@ -98,13 +105,13 @@ export class AdminLayoutComponent {
       rotulo: 'Delivery',
       icone: 'lucideBike',
       subitens: [
-        { rota: 'delivery', rotulo: 'Gerenciador' },
-        { rota: 'delivery/fotos', rotulo: 'Fotos' },
+        { rota: 'delivery', rotulo: 'Monitor' },
+        { rota: 'delivery/configuracoes', rotulo: 'Configurações' },
       ],
     },
-    { rota: 'equipe', rotulo: 'Equipe', icone: 'lucideUsers' },
     { rota: 'pedidos', rotulo: 'Pedidos', icone: 'lucideClipboardList' },
     { rota: 'visao-geral', rotulo: 'Visão geral', icone: 'lucideLayoutDashboard' },
+    { rota: 'configuracoes', rotulo: 'Configurações', icone: 'lucideSettings' },
   ];
 
   protected readonly perfis: ItemMenu[] = [

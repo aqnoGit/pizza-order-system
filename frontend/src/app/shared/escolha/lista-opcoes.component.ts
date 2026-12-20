@@ -5,7 +5,8 @@ export interface OpcaoLista {
   id: string;
   nome: string;
   descricao?: string | null;
-  preco: number;
+  /** Sem preço, a linha mostra só o nome. */
+  preco?: number;
 }
 
 @Component({
@@ -22,7 +23,9 @@ export interface OpcaoLista {
             @if (opcao.descricao) {
               <span class="descricao">{{ opcao.descricao }}</span>
             }
-            <span class="preco">{{ opcao.preco | moeda }}</span>
+            @if (opcao.preco !== undefined) {
+              <span class="preco">{{ opcao.preco | moeda }}</span>
+            }
           </button>
         </li>
       } @empty {

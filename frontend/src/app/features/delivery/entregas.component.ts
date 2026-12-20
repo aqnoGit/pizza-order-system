@@ -31,7 +31,7 @@ const INTERVALO_ATUALIZACAO_MS = 30000;
     TemposDeliveryComponent,
   ],
   template: `
-    <app-cabecalho-pagina titulo="Gerenciador de delivery" subtitulo="Confirme pagamentos, entregas e retiradas">
+    <app-cabecalho-pagina titulo="Monitor do delivery" subtitulo="Confirme pagamentos, entregas e retiradas">
       @if (ehAdmin) {
         <app-tempos-delivery />
       }

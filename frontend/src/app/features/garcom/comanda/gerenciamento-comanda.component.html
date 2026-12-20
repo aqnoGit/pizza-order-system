@@ -77,12 +77,7 @@
             @if (ehTipoPizza()) {
               <div class="montador">
                 <span class="rotulo-campo">Tamanho</span>
-                <div class="tamanhos">
-                  <button type="button" class="tamanho" [class.ativo]="tamanhoMontagem() === 'MEDIA'"
-                    (click)="escolherTamanhoMontagem('MEDIA')">Média</button>
-                  <button type="button" class="tamanho" [class.ativo]="tamanhoMontagem() === 'GRANDE'"
-                    (click)="escolherTamanhoMontagem('GRANDE')">Grande</button>
-                </div>
+                <app-seletor-tamanho [tamanho]="tamanhoMontagem()" (tamanhoChange)="escolherTamanhoMontagem($event)" />
                 <button type="button" class="opcao-borda" role="checkbox" [attr.aria-checked]="bordaMarcada()"
                   [class.ativo]="bordaMarcada()" (click)="alternarBordaMarcada(!bordaMarcada())">
                   <span class="caixa-check" aria-hidden="true"><ng-icon name="lucideCheck" /></span>
@@ -107,11 +102,7 @@
                   </ul>
                 }
                 <span class="rotulo-campo">Até 2 sabores</span>
-                <span class="campo-busca">
-                  <ng-icon name="lucideSearch" aria-hidden="true" />
-                  <input type="search" class="busca-sabor" placeholder="Buscar..." aria-label="Buscar sabor"
-                    [value]="buscaSabor()" (input)="buscaSabor.set($any($event.target).value)" />
-                </span>
+                <app-campo-busca rotulo="Buscar sabor" [(valor)]="buscaSabor" />
                 <ul class="sabores">
                   @for (sabor of saboresFiltrados(); track sabor.id) {
                     <li>

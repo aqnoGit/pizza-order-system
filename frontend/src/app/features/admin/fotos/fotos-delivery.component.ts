@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight, lucideImagePlus, lucideImageUp, lucideLightbulb, lucideSlidersHorizontal, lucideTrash2 } from '@ng-icons/lucide';
 import {
@@ -22,17 +22,20 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
 /** Admin › Delivery › Fotos: carrossel do Início e foto da tela de abertura. */
 @Component({
   selector: 'app-fotos-delivery',
+  host: { '[class.embutido]': 'embutido()' },
   imports: [CabecalhoPaginaComponent, ControlesLogoComponent, EditorFotoComponent, ModalComponent, NgIcon, TelaAberturaComponent],
   viewProviders: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideImagePlus, lucideImageUp, lucideLightbulb, lucideSlidersHorizontal, lucideTrash2 })],
   template: `
-    <app-cabecalho-pagina titulo="Gerenciador de fotos" subtitulo="Fotos que aparecem no app de delivery para gerar desejo ao cliente." />
+    @if (!embutido()) {
+      <app-cabecalho-pagina titulo="Gerenciador de imagens" subtitulo="Imagens que aparecem no app de delivery." />
+    }
 
     <div class="area">
       <section class="bloco bloco-carrossel">
         <div class="titulo-bloco">
           <div>
             <h2>Carrossel <span class="contagem">{{ servico.carrossel().length }}/{{ maximo }}</span></h2>
-            <p>Até {{ maximo }} fotos, seguindo a ordem escolhida abaixo.</p>
+            <p>Fotos para gerar desejo ao cliente.</p>
           </div>
         </div>
         <div class="galeria">
@@ -114,6 +117,9 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
         }
       </section>
     </div>
+    @if (!embutido()) {
+      <div class="espaco-final" aria-hidden="true"></div>
+    }
 
     <input #seletor type="file" hidden [accept]="tiposAceitos" (change)="aoEscolher($event)" />
 
@@ -152,9 +158,14 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
     }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+    /* Mesma altura das outras telas da gestão (como o cardápio): sem rolagem própria, blocos até o fim da tela. */
+    :host { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; box-sizing: border-box; }
     /* Carrossel e tela de abertura lado a lado, com a mesma altura; em telas estreitas um embaixo do outro. */
-    .area { flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px; padding: 0 32px 32px; }
+    .area { flex: 1 0 auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 20px; padding: 0 32px; }
+    .espaco-final { flex: none; height: 32px; }
+    /* Dentro de Configurações do delivery: só a altura do conteúdo. */
+    :host(.embutido) { flex: none; }
+    :host(.embutido) .area { flex: none; }
     .bloco { display: flex; flex-direction: column; min-height: 0; padding: 24px; box-sizing: border-box; border: 1px solid #e5ddd3; border-radius: 14px; background: #fff; }
     .bloco-carrossel { flex: 1 1 560px; min-width: 0; }
     .bloco-abertura { flex: 0 1 340px; }
@@ -164,7 +175,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
     .contagem { padding: 2px 8px; border: 1px solid #e5ddd3; border-radius: 999px; background: var(--creme, #f6f1ea); color: #6b6259; font-size: 12px; font-weight: 600; letter-spacing: 0; }
 
     /* Carrossel: 3 fotos por linha, em 4:3. */
-    .galeria { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .galeria { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .miniatura { position: relative; margin: 0; overflow: hidden; border-radius: 10px; background: #f3ede4; }
     .miniatura > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; }
     .miniatura.carrossel { aspect-ratio: 4 / 3; }
@@ -195,7 +206,7 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
 
     /* Tela de abertura: prévia dentro de uma moldura de celular. */
     .abertura-conteudo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-    .celular-moldura { flex: 1 1 auto; min-height: 260px; max-height: 560px; aspect-ratio: 9 / 16; padding: 8px; box-sizing: border-box; border-radius: 34px; background: #1d1717; box-shadow: 0 18px 40px rgba(60, 30, 20, 0.18), 0 2px 6px rgba(0, 0, 0, 0.12); }
+    .celular-moldura { flex: 1 1 0; min-height: 260px; max-height: 560px; aspect-ratio: 9 / 16; padding: 8px; box-sizing: border-box; border-radius: 34px; background: #1d1717; box-shadow: 0 18px 40px rgba(60, 30, 20, 0.18), 0 2px 6px rgba(0, 0, 0, 0.12); }
     .celular-moldura .tela-miniatura { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 27px; }
     .acoes-abertura { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; width: 100%; max-width: 320px; }
     .acao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #dfd5c9; border-radius: 9px; background: #fff; color: #2a2a2a; font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -218,7 +229,8 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
     .acoes-modal .botao { flex: 1; height: 48px; border: none; border-radius: 10px; background: var(--vinho, #5c1616); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
     .acoes-modal .secundario { border: 1px solid #d9d0c2; background: #fff; color: #2a2a2a; }
     @media (max-width: 767px) {
-      .area { flex: none; padding: 0 16px 24px; }
+      .area { flex: none; padding: 0 16px; }
+      .espaco-final { height: 24px; }
       .bloco { padding: 18px; }
       .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .celular-moldura { flex: none; width: 200px; min-height: 0; }
@@ -227,6 +239,8 @@ const TIPOS_ACEITOS = 'image/jpeg,image/png,image/webp';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FotosDeliveryComponent {
+  /** Dentro de Configurações do delivery: sem o cabeçalho da página. */
+  readonly embutido = input(false);
   protected readonly servico = inject(FotosVitrineService);
   private readonly snackbar = inject(SnackbarService);
 

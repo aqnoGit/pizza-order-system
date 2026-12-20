@@ -2,7 +2,8 @@ import { PIZZARIA } from '../../core/config/pizzaria';
 import { nomeDoItem } from '../../shared/util/texto';
 import { ItemPedidoEntrega, PedidoEntrega, rotuloPagamentoDoPedido } from './dados';
 
-export const WHATSAPP_PIZZARIA = PIZZARIA.whatsapp;
+/** Lido na hora: o número pode mudar em Configurações. */
+const whatsappDaPizzaria = () => PIZZARIA.whatsapp;
 
 const ENCERRAMENTO_PEDIDO = 'Aguardo a confirmação. Obrigado! 😊';
 const ENCERRAMENTO_LINK =
@@ -161,14 +162,14 @@ export function linkConversaWhatsApp(telefone: string | null, texto: string): st
 
 /** Conversa livre com a pizzaria sobre o pedido: a pessoa completa a mensagem. */
 export function linkMensagemWhatsApp(pedido: PedidoEntrega): string | null {
-  return WHATSAPP_PIZZARIA ? linkComTexto(WHATSAPP_PIZZARIA, `Olá! Sobre o meu pedido #${numeroDoPedido(pedido)}: `) : null;
+  return whatsappDaPizzaria() ? linkComTexto(whatsappDaPizzaria(), `Olá! Sobre o meu pedido #${numeroDoPedido(pedido)}: `) : null;
 }
 
 export function linkComprovanteWhatsApp(pedido: PedidoEntrega, nomeCliente?: string | null): string | null {
-  if (!WHATSAPP_PIZZARIA) {
+  if (!whatsappDaPizzaria()) {
     return null;
   }
   const quem = nomeCliente ? ` de ${nomeCliente}` : '';
   const texto = `Olá! Segue o comprovante do Pix${quem} do pedido #${numeroDoPedido(pedido)}.`;
-  return linkComTexto(WHATSAPP_PIZZARIA, texto);
+  return linkComTexto(whatsappDaPizzaria(), texto);
 }

@@ -172,3 +172,10 @@ body .admin h2 {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+
+/* Exportar do Cardápio: na impressão sai só o cardápio físico, sem a tela do sistema. */
+@media print {
+  body.imprimindo-cardapio > *:not(app-cardapio-impressao) {
+    display: none !important;
+  }
+}

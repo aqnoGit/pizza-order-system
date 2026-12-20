@@ -103,11 +103,12 @@ function ehDeHoje(registradoEm: string): boolean {
             <span class="status">{{ rotuloStatus(pedido.status) }}</span>
           </div>
         } @empty {
-          <p class="vazio">Nenhum pedido em andamento.</p>
+          <p class="vazio-card">Nenhum pedido em andamento.</p>
         }
-        @if (andamento().length > 0) {
+        @if (totalPaginas() > 1) {
           <app-paginacao [pagina]="pagina()" [totalPaginas]="totalPaginas()" (mudarPagina)="irPara($event)" />
         }
+        <a class="link-rodape" routerLink="../pedidos">Ver todos os pedidos →</a>
       </article>
       <article class="card caixa">
         @if (caixaAberto() === null) {
@@ -141,8 +142,11 @@ function ehDeHoje(registradoEm: string): boolean {
     .card.andamento, .card.caixa { min-width: 0; }
     /* As duas caixas com a mesma altura; o rodapé de cada uma vai para o fim. */
     .card.andamento, .card.caixa { display: flex; flex-direction: column; }
-    .card.andamento app-paginacao { margin-top: auto; }
-    .card.caixa .link-rodape { margin-top: auto; }
+    .card.andamento, .card.caixa { align-self: stretch; height: 100%; }
+    /* O rodapé (link) sempre no fim, alinhado entre as duas caixas. */
+    .card .link-rodape { margin-top: auto; }
+    .card.andamento app-paginacao { margin-top: 8px; }
+    .vazio-card { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 64px; margin: 0 0 16px; border: 1px dashed #e5ddd3; border-radius: 10px; background: var(--creme, #f6f1ea); color: #6b6259; font-size: 14px; }
     .card.caixa .detalhe { margin-bottom: 16px; }
     .status-caixa { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 22px; font-weight: 600; }
     .status-caixa.aberto { color: #3f6b48; }

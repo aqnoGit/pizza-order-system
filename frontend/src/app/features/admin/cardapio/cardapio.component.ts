@@ -1,20 +1,26 @@
+import { TaxaEntregaComponent } from './taxa-entrega.component';
 import {
   afterNextRender,
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   ElementRef,
+  EnvironmentInjector,
+  createComponent,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { CardapioImpressaoComponent } from './impressao/cardapio-impressao.component';
 import {
   lucideCupSoda,
   lucidePizza,
   lucidePlus,
+  lucidePrinter,
   lucideSearch,
   lucideShoppingBag,
   lucideUtensils,
@@ -38,7 +44,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
 
 @Component({
   selector: 'app-cardapio',
-  imports: [
+  imports: [TaxaEntregaComponent, 
     CurrencyPipe,
     NgIcon,
     CabecalhoPaginaComponent,
@@ -54,6 +60,10 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       titulo="Gerenciador de cardápio"
       subtitulo="Produtos, preços e disponibilidade"
     >
+      <app-taxa-entrega />
+      <button type="button" class="exportar" [disabled]="exportando()" (click)="exportar()">
+        <ng-icon name="lucidePrinter" aria-hidden="true" /> Exportar
+      </button>
     </app-cabecalho-pagina>
 
     <section class="area">
@@ -150,6 +160,13 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
     }
   `,
   styles: `
+    .exportar {
+      display: inline-flex; align-items: center; gap: 8px; flex: none; height: 44px; padding: 0 18px;
+      border: 1px solid #d9d0c2; border-radius: 10px; background: #fff; color: #2a2a2a; font: inherit;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .exportar:disabled { opacity: 0.6; cursor: wait; }
+    .exportar:hover:not(:disabled) { border-color: #c9bba9; background: var(--creme, #f6f1ea); }
     .novo {
       display: inline-flex;
       align-items: center;
@@ -395,7 +412,7 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
     }
   `,
   viewProviders: [
-    provideIcons({ lucideCupSoda, lucidePizza, lucidePlus, lucideSearch, lucideShoppingBag, lucideUtensils, lucideChevronLeft, lucideChevronRight }),
+    provideIcons({ lucideCupSoda, lucidePizza, lucidePlus, lucidePrinter, lucideSearch, lucideShoppingBag, lucideUtensils, lucideChevronLeft, lucideChevronRight }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -404,7 +421,38 @@ export class CardapioComponent {
   protected readonly larguras = ['58%', '20%', '12%', '10%'];
 
   private readonly service = inject(CardapioService);
+
+  protected readonly exportando = signal(false);
+
+  /**
+   * Monta o cardápio físico (A4) fora da vista e abre a impressão do navegador por cima desta tela.
+   * Cancelando ou salvando, a pessoa continua aqui no Cardápio.
+   */
+  protected exportar(): void {
+    if (this.exportando()) {
+      return;
+    }
+    this.exportando.set(true);
+    const impressao = createComponent(CardapioImpressaoComponent, { environmentInjector: this.injetor });
+    this.aplicacao.attachView(impressao.hostView);
+    document.body.appendChild(impressao.location.nativeElement);
+    // Na impressão, só o cardápio aparece (regra em styles.scss).
+    document.body.classList.add('imprimindo-cardapio');
+    impressao.instance.naoCouberam.subscribe((paginas) => {
+      if (paginas.length > 0) {
+        this.snackbar.mostrar(`Não coube tudo na página ${paginas.join(' e ')} do cardápio: a parte de baixo sai cortada.`);
+      }
+    });
+    impressao.instance.terminou.subscribe(() => {
+      document.body.classList.remove('imprimindo-cardapio');
+      this.aplicacao.detachView(impressao.hostView);
+      impressao.destroy();
+      this.exportando.set(false);
+    });
+  }
   private readonly snackbar = inject(SnackbarService);
+  private readonly aplicacao = inject(ApplicationRef);
+  private readonly injetor = inject(EnvironmentInjector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly tabela = viewChild.required<ElementRef<HTMLElement>>('tabela');
 

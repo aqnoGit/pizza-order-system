@@ -43,7 +43,8 @@ public class EntregaPedidoMapper {
         return new ItemEntregaResponse(produto == null ? "Item" : produto.getNome(), item.getQuantidade(),
                 item.subtotal(), item.getTamanho() == null ? null : item.getTamanho().name(),
                 produto == null ? null : produto.getCategoria(), item.getProdutoId(),
-                List.copyOf(item.getSaboresIds()), item.getBordaId(), item.getObservacao());
+                List.copyOf(item.getSaboresIds()), item.getBordaId(), item.getObservacao(), item.getPromocaoId(),
+                item.getPromocaoNome());
     }
 
     private static String statusDoCliente(StatusPedido status) {

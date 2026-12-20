@@ -61,6 +61,15 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       align-items: center;
       margin-bottom: 16px;
     }
+    /* Título fixo no topo enquanto a janela rola (os avisos têm o ícone em cima e ficam como estão). */
+    .janela:not(.aviso) header {
+      position: sticky;
+      top: -24px;
+      z-index: 2;
+      margin: -24px -28px 16px;
+      padding: 24px 28px 12px;
+      background: #fff;
+    }
     /* Título na serifada editorial dos H1 (o :host vence a regra global dos h2 do admin). */
     :host h2 {
       margin: 0;
@@ -100,6 +109,11 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       }
       :host h2 {
         font-size: 26px;
+      }
+      .janela:not(.aviso) header {
+        top: -20px;
+        margin: -20px -16px 16px;
+        padding: 20px 16px 12px;
       }
     }
     /* Modais de pergunta: a janela cresce para o título caber numa linha só. */

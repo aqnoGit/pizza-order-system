@@ -66,6 +66,14 @@ public class ItemPedido {
     @Column(name = "borda_id")
     private UUID bordaId;
 
+    /** Promoção de onde o item veio (o preço dele é a parte da promoção que coube a ele). */
+    @Column(name = "promocao_id")
+    private UUID promocaoId;
+
+    /** Nome da promoção na hora do pedido, para continuar aparecendo mesmo se ela mudar depois. */
+    @Column(name = "promocao_nome")
+    private String promocaoNome;
+
     private ItemPedido(UUID id, UUID produtoId, int quantidade, BigDecimal precoUnitario, String observacao,
             TamanhoPizza tamanho, List<UUID> saboresIds, UUID bordaId) {
         this.id = id;
@@ -101,6 +109,16 @@ public class ItemPedido {
         return new ItemPedido(UUID.randomUUID(), sabores.get(0).getId(), quantidade, precoDoSabor.add(precoDaBorda),
                 observacao, tamanho, sabores.stream().map(Produto::getId).toList(),
                 borda == null ? null : borda.getId());
+    }
+
+    /** Cópia deste item como parte de uma promoção, com outra quantidade e o preço que coube a ele. */
+    public ItemPedido comoParteDaPromocao(int quantidade, BigDecimal precoUnitario, UUID promocaoId,
+            String promocaoNome) {
+        ItemPedido parte = new ItemPedido(UUID.randomUUID(), produtoId, quantidade, precoUnitario, observacao, tamanho,
+                saboresIds, bordaId);
+        parte.promocaoId = promocaoId;
+        parte.promocaoNome = promocaoNome;
+        return parte;
     }
 
     public BigDecimal subtotal() {

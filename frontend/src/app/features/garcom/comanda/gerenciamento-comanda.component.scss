@@ -150,28 +150,8 @@
   color: #6b6b6b;
 }
 
-.tamanhos {
-  display: flex;
-  gap: 8px;
-}
 
-.tamanho {
-  flex: 1;
-  height: 44px;
-  border: 1px solid #d9d0c2;
-  border-radius: 10px;
-  background: #fff;
-  font: inherit;
-  font-size: 15px;
-  color: #2a2a2a;
-  cursor: pointer;
-}
 
-.tamanho.ativo {
-  border-color: var(--cor-marca);
-  background: var(--cor-marca);
-  color: #fff;
-}
 
 .fundo-popup {
   position: fixed;
@@ -226,26 +206,8 @@
   font-size: 15px;
 }
 
-/* Busca de sabor com a lupa dentro do campo. */
-.campo-busca {
-  position: relative;
-  display: flex;
-}
 
-.campo-busca ng-icon {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  transform: translateY(-50%);
-  font-size: 17px;
-  color: #8a8178;
-  pointer-events: none;
-}
 
-.campo-busca .busca-sabor {
-  width: 100%;
-  padding-left: 38px;
-}
 
 .busca-sabor:focus {
   outline: none;

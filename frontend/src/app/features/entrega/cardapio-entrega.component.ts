@@ -1,3 +1,4 @@
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { semAcento } from '../../shared/util/texto';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
@@ -38,10 +39,19 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
   template: `
     <section class="apresentacao fixo">
       <h1>{{ saudacao }}{{ servico.cliente() ? ', ' + servico.cliente()!.nome.split(' ')[0] : '' }}</h1>
-      <p>O que vai querer hoje?</p>
+      @if (fechada()) {
+        <p class="fechado">
+          No momento estamos fechados.
+          @if (funcionamento.proximaAbertura(); as proxima) {
+            <span>{{ proxima }}.</span>
+          }
+        </p>
+      } @else {
+        <p>O que vai querer hoje?</p>
+      }
     </section>
 
-    <div class="rolagem" [class.com-sacola]="servico.quantidadeTotal() > 0">
+    <div class="rolagem" [class.com-sacola]="servico.quantidadeTotal() > 0 && !fechada()">
       <app-vitrine-fotos />
 
       @if (servico.carregandoCardapio()) {
@@ -64,7 +74,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
             <ul class="lista">
               @for (tipo of secao.tipos; track tipo.tipo) {
                 <li>
-                  <button type="button" class="item" (click)="abrirPagina(tipo.rota, tipo.tipo)">
+                  <button type="button" class="item" [disabled]="fechada()" (click)="abrirPagina(tipo.rota, tipo.tipo)">
                     <span class="texto">
                       <strong>{{ tipo.rotulo }}</strong>
                     </span>
@@ -94,7 +104,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
                       <ng-icon name="lucideMinus" />
                     </button>
                     <span>{{ servico.quantidade(linha.chave) }}</span>
-                    <button type="button" [attr.aria-label]="'Adicionar ' + linha.nome" (click)="servico.adicionar(linha.chave)">
+                    <button type="button" [attr.aria-label]="'Adicionar ' + linha.nome" [disabled]="fechada()" (click)="servico.adicionar(linha.chave)">
                       <ng-icon name="lucidePlus" />
                     </button>
                   </div>
@@ -111,7 +121,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       <app-rodape-entrega />
     </div>
 
-    @if (servico.quantidadeTotal() > 0) {
+    @if (servico.quantidadeTotal() > 0 && !fechada()) {
       <app-barra-acao rotulo="Ver sacola" (acionar)="continuar()">
         <span class="sacola">
           <span class="sacola-icone">
@@ -225,6 +235,13 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       font-weight: 600;
       cursor: pointer;
     }
+    .apresentacao p.fechado span {
+      display: block;
+    }
+    button.item:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
     .secao {
       margin-bottom: 24px;
       padding-top: 20px;
@@ -317,6 +334,9 @@ export class CardapioEntregaComponent {
   protected readonly saudacao = saudacaoPorHora(new Date().getHours());
   protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
+  protected readonly funcionamento = inject(FuncionamentoService);
+  /** Fechada: o cliente só olha o cardápio; nada entra na sacola. */
+  protected readonly fechada = computed(() => this.funcionamento.aberta() === false);
 
   protected readonly busca = signal('');
 
@@ -364,7 +384,7 @@ export class CardapioEntregaComponent {
   }
 
   protected abrirPagina(rota: string, tipo: string): void {
-    this.router.navigateByUrl(`${ROTAS.entrega.inicio}/${rota}/${tipo}`);
+    this.router.navigateByUrl(`/${rota}/${tipo}`);
   }
 
   protected abrirPizza(tipo: TipoPizzaEntrega): void {

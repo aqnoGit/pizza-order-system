@@ -1,3 +1,4 @@
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
@@ -143,11 +144,13 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       <app-campo-observacao [(valor)]="observacao" [linhas]="2" />
     </section>
 
-    @if (erro()) {
+    @if (funcionamento.aberta() === false) {
+      <p class="erro" role="alert">Estamos fechados agora. Os pedidos voltam quando abrirmos.</p>
+    } @else if (erro()) {
       <p class="erro" role="alert">{{ erro() }}</p>
     }
 
-    <app-barra-acao [clara]="true" [desabilitado]="enviando() || !servico.temComida()" (acionar)="confirmar()">
+    <app-barra-acao [clara]="true" [desabilitado]="enviando() || !servico.temComida() || funcionamento.aberta() === false" (acionar)="confirmar()">
       <span class="acao">
         <span>{{ enviando() ? 'Enviando...' : 'Confirmar' }}</span>
         <span>{{ servico.total() | moeda }}</span>
@@ -416,6 +419,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 })
 export class FinalizarEntregaComponent {
   protected readonly servico = inject(EntregaService);
+  protected readonly funcionamento = inject(FuncionamentoService);
   private readonly router = inject(Router);
 
   protected readonly formas = FORMAS;
@@ -492,7 +496,7 @@ export class FinalizarEntregaComponent {
       this.router.navigateByUrl(ROTAS.entrega.inicio);
       return;
     }
-    if (!this.servico.temComida()) {
+    if (!this.servico.temComida() || this.funcionamento.aberta() === false) {
       return;
     }
     const retirada = this.servico.retirada();
@@ -525,6 +529,11 @@ export class FinalizarEntregaComponent {
           this.enviando.set(false);
           if (erro.status === 401) {
             this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.finalizar } });
+            return;
+          }
+          if (erro.status === 409) {
+            // A pizzaria fechou enquanto o cliente montava o pedido.
+            this.funcionamento.carregar();
             return;
           }
           this.erro.set('Não foi possível enviar o pedido. Tente de novo.');

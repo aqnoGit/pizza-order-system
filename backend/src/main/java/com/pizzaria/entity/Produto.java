@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -51,6 +52,10 @@ public class Produto {
     @Column(nullable = false)
     private boolean disponivel;
 
+    /** Quando foi cadastrado; nulo para os produtos de antes desse controle. */
+    @Column(name = "criado_em")
+    private OffsetDateTime criadoEm;
+
     public Produto(UUID id, String nome, String descricao, BigDecimal preco, String categoria, boolean disponivel) {
         this(id, nome, descricao, new Precos(preco, null, null), categoria, disponivel);
     }
@@ -65,7 +70,9 @@ public class Produto {
     }
 
     public static Produto criar(String nome, String descricao, Precos precos, String categoria, boolean disponivel) {
-        return new Produto(UUID.randomUUID(), nome, descricao, precos, categoria, disponivel);
+        Produto produto = new Produto(UUID.randomUUID(), nome, descricao, precos, categoria, disponivel);
+        produto.criadoEm = OffsetDateTime.now();
+        return produto;
     }
 
     public void atualizar(String nome, String descricao, Precos precos, String categoria, boolean disponivel) {

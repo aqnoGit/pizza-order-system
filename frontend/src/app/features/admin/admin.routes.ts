@@ -34,14 +34,18 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('../delivery/entregas.component').then((m) => m.EntregasComponent),
       },
       {
-        path: 'delivery/fotos',
-        loadComponent: () => import('./fotos/fotos-delivery.component').then((m) => m.FotosDeliveryComponent),
+        path: 'delivery/configuracoes',
+        loadComponent: () =>
+          import('./configuracoes-delivery/configuracoes-delivery.component').then((m) => m.ConfiguracoesDeliveryComponent),
+      },
+      { path: 'delivery/fotos', redirectTo: 'delivery/configuracoes' },
+      { path: 'delivery/promocoes', redirectTo: 'delivery/configuracoes' },
+      {
+        path: 'configuracoes',
+        loadComponent: () => import('./configuracoes/configuracoes.component').then((m) => m.ConfiguracoesComponent),
       },
       { path: 'entregas', redirectTo: 'delivery' },
-      {
-        path: 'equipe',
-        loadComponent: () => import('./equipe/equipe.component').then((m) => m.EquipeComponent),
-      },
+      { path: 'equipe', redirectTo: 'configuracoes' },
       {
         path: 'garcom',
         loadChildren: () => import('../garcom/garcom.routes').then((m) => m.garcomRoutes),

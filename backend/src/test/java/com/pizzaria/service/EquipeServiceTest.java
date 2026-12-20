@@ -70,6 +70,30 @@ class EquipeServiceTest {
     }
 
     @Test
+    void excluiIntegranteSemApagarDoBanco() {
+        Usuario usuario = Usuario.funcionario("Maria", "maria", Perfil.COZINHA, "hash");
+        when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
+
+        equipeService.excluir(usuario.getId());
+
+        assertThat(usuario.getExcluidoEm()).isNotNull();
+        assertThat(usuario.isAtivo()).isFalse();
+        assertThat(usuario.getCredenciais()).isNull();
+        assertThat(usuario.getNome()).isNotEqualTo("maria");
+    }
+
+    @Test
+    void naoExcluiAdministrador() {
+        Usuario admin = Usuario.funcionario("Dona", "dona", Perfil.ADMIN, "hash");
+        when(usuarioRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> equipeService.excluir(admin.getId()))
+                .isInstanceOf(ConflitoException.class)
+                .hasMessage(EquipeService.MENSAGEM_EXCLUIR_ADMIN);
+        assertThat(admin.getExcluidoEm()).isNull();
+    }
+
+    @Test
     void desativaIntegranteExistente() {
         Usuario usuario = Usuario.funcionario("Maria", "maria", Perfil.COZINHA, "hash");
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));

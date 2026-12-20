@@ -34,6 +34,8 @@ export interface Produto {
   disponivel: boolean;
   /** Controle de estoque existe só para bebidas. Ainda não é salvo no servidor. */
   estoque?: number | null;
+  /** Quando foi cadastrado (ISO); nulo nos produtos de antes desse controle. */
+  criadoEm?: string | null;
 }
 
 export type DadosProduto = Omit<Produto, 'id'>;
@@ -47,6 +49,7 @@ interface ProdutoApi {
   precoGrande: number | null;
   categoria: CategoriaProduto;
   disponivel: boolean;
+  criadoEm?: string | null;
 }
 
 interface ProdutoRequisicao {
@@ -77,6 +80,7 @@ function paraProduto(api: ProdutoApi): Produto {
     imagemUrl: null,
     disponivel: api.disponivel,
     estoque: null,
+    criadoEm: api.criadoEm ?? null,
   };
 }
 

@@ -1,6 +1,7 @@
 package com.pizzaria.dto.response;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record ProdutoResponse(
@@ -11,5 +12,6 @@ public record ProdutoResponse(
         BigDecimal precoMedia,
         BigDecimal precoGrande,
         String categoria,
-        boolean disponivel) {
+        boolean disponivel,
+        OffsetDateTime criadoEm) {
 }

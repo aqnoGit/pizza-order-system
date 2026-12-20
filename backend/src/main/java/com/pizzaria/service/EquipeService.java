@@ -23,6 +23,7 @@ public class EquipeService {
 
     public static final String MENSAGEM_USUARIO_JA_EXISTE = "Ja existe um integrante com este usuario";
 
+    public static final String MENSAGEM_EXCLUIR_ADMIN = "O administrador não pode ser excluído";
     public static final String MENSAGEM_SENHA_OBRIGATORIA = "Informe a senha do novo integrante";
 
     private static final List<Perfil> PERFIS_DA_EQUIPE =
@@ -34,7 +35,7 @@ public class EquipeService {
 
     @Transactional(readOnly = true)
     public List<IntegranteResponse> listar() {
-        return usuarioRepository.findByPerfilIn(PERFIS_DA_EQUIPE).stream()
+        return usuarioRepository.findByPerfilInAndExcluidoEmIsNull(PERFIS_DA_EQUIPE).stream()
                 .map(equipeMapper::paraResponse)
                 .toList();
     }
@@ -76,6 +77,15 @@ public class EquipeService {
     }
 
     @Transactional
+    public void excluir(UUID id) {
+        Usuario usuario = buscar(id);
+        if (usuario.getPerfil() == Perfil.ADMIN) {
+            throw new ConflitoException(MENSAGEM_EXCLUIR_ADMIN);
+        }
+        usuario.excluir();
+    }
+
+    @Transactional
     public IntegranteResponse desbloquear(UUID id) {
         Usuario usuario = buscar(id);
         usuario.desbloquear();
@@ -84,7 +94,7 @@ public class EquipeService {
 
     private Usuario buscar(UUID id) {
         return usuarioRepository.findById(id)
-                .filter(usuario -> PERFIS_DA_EQUIPE.contains(usuario.getPerfil()))
+                .filter(usuario -> PERFIS_DA_EQUIPE.contains(usuario.getPerfil()) && usuario.getExcluidoEm() == null)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_INTEGRANTE_NAO_ENCONTRADO));
     }
 }

@@ -27,7 +27,8 @@ class ProdutosMigrationTest extends PostgresIntegrationTest {
                         + "where table_name = 'produtos' order by column_name");
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
-                .containsExactlyInAnyOrder("id", "nome", "descricao", "preco", "preco_media", "preco_grande", "categoria", "disponivel");
+                .containsExactlyInAnyOrder("id", "nome", "descricao", "preco", "preco_media", "preco_grande", "categoria", "disponivel",
+                        "criado_em");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "nome")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "descricao")).isEqualTo("character varying");
@@ -43,7 +44,7 @@ class ProdutosMigrationTest extends PostgresIntegrationTest {
                         + "where table_name = 'produtos' and is_nullable = 'YES'",
                 String.class);
 
-        assertThat(opcionais).containsExactlyInAnyOrder("descricao", "preco", "preco_media", "preco_grande");
+        assertThat(opcionais).containsExactlyInAnyOrder("descricao", "preco", "preco_media", "preco_grande", "criado_em");
     }
 
     @Test
