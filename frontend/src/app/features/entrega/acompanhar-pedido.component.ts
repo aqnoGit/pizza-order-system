@@ -20,6 +20,7 @@ import {
   ItemPedidoEntrega,
   PedidoEntrega,
   StatusEntrega,
+  formatarPontos,
   pagaNoAtoDoPedido,
   rotuloPagamentoDoPedido,
 } from './dados';
@@ -63,8 +64,6 @@ interface MensagemStatus {
                 <span class="marca" [class.em-andamento]="i === indiceAtual() && !concluida">
                   @if (concluida) {
                     <ng-icon name="lucideCheck" />
-                  } @else if (i === indiceAtual()) {
-                    <span class="ponto" aria-hidden="true"></span>
                   } @else {
                     {{ i + 1 }}
                   }
@@ -124,7 +123,13 @@ interface MensagemStatus {
               @for (item of secao.itens; track $index) {
                 <li>
                   <span>{{ item.quantidade }}x {{ rotuloItem(item) }}</span>
-                  <strong>{{ item.subtotal | moeda }}</strong>
+                  @if (item.pontos) {
+                    <strong>{{ pontosTexto(item.pontos) }} pontos</strong>
+                  } @else if (item.pontosBorda) {
+                    <strong>{{ item.subtotal | moeda }} + {{ pontosTexto(item.pontosBorda) }} pontos</strong>
+                  } @else {
+                    <strong>{{ item.subtotal | moeda }}</strong>
+                  }
                 </li>
               }
             </ul>
@@ -135,7 +140,19 @@ interface MensagemStatus {
             <span>Taxa de entrega</span><span>{{ pedido.taxa | moeda }}</span>
           }
           <strong class="total">Total</strong><strong class="total">{{ pedido.total | moeda }}</strong>
-          <span class="menor">Pagamento</span><span class="menor">{{ rotuloPagamento(pedido) }}</span>
+          @if (pedido.pontosUsados || textoPontosGanhos(pedido)) {
+            <div class="bloco-pontos">
+              @if (pedido.pontosUsados) {
+                <span>Pontos usados</span><span>-{{ pontosTexto(pedido.pontosUsados) }} pts</span>
+              }
+              @if (textoPontosGanhos(pedido); as ganhos) {
+                <span>Pontos ganhos</span><strong>{{ ganhos }}</strong>
+              }
+            </div>
+          }
+          @if (pedido.total > 0) {
+            <span class="menor">Pagamento</span><span class="menor">{{ rotuloPagamento(pedido) }}</span>
+          }
           @if (pedido.trocoPara) {
             <span class="menor">Troco para</span><span class="menor">{{ pedido.trocoPara | moeda }}</span>
           }
@@ -345,15 +362,41 @@ interface MensagemStatus {
     }
     .cancelar-pedido {
       display: block;
-      width: 100%;
-      min-height: 44px;
-      border: none;
-      background: none;
+      margin: 0 auto;
+      padding: 10px 20px;
+      border: 1px solid #e6d5d5;
+      border-radius: 8px;
+      background: #fff;
       font: inherit;
       font-size: 15px;
       font-weight: 600;
-      color: var(--cor-marca, #5c1616);
+      color: #8a2b2b;
       cursor: pointer;
+    }
+    .cancelar-pedido:hover {
+      border-color: #d9bcbc;
+      background: #fbf6f6;
+    }
+    /* Pontos do pedido num box separado, entre o total e a forma de pagamento. */
+    .bloco-pontos {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      margin: 4px 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #f7f5f2;
+      font-size: 13.5px;
+      color: #5c5752;
+    }
+    .bloco-pontos > :nth-child(even) {
+      text-align: right;
+    }
+    .totais .bloco-pontos strong {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #6b1d1d;
     }
     .erro-cancelamento {
       margin: 0 0 12px;
@@ -417,11 +460,15 @@ interface MensagemStatus {
       height: 18px;
       color: var(--cor-marca, #5c1616);
     }
-    /* Etapa em andamento: anel vinho com ponto pulsando e a previsão logo abaixo. */
+    /* Etapa em andamento: anel vinho com o número dela e a previsão logo abaixo. */
     .etapas li .marca.em-andamento {
       border: 2px solid var(--cor-marca, #5c1616);
       background: #fff;
       box-sizing: border-box;
+      color: var(--cor-marca, #5c1616);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
     /* Etapas futuras: círculo branco com borda fina e número discreto. */
     .etapas li:not(.feita) .marca {
@@ -432,12 +479,6 @@ interface MensagemStatus {
       font-size: 12.5px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-    }
-    .ponto {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--cor-marca, #5c1616);
     }
     /* Da etapa atual para a próxima: um trecho vinho descendo pela linha, indicando o caminho. */
     .etapas li.atual:not(:last-child)::after {
@@ -503,6 +544,18 @@ export class AcompanharPedidoComponent {
   });
 
   protected readonly carregando = signal(true);
+  protected readonly pontosTexto = formatarPontos;
+
+  /** "+65 pontos" depois de entregue e pago; "+65 pontos ao receber" antes; vazio se não rende. */
+  protected textoPontosGanhos(pedido: PedidoEntrega): string {
+    if (pedido.pontosGanhos) {
+      return `+${formatarPontos(pedido.pontosGanhos)} pontos`;
+    }
+    if (pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO' || !pedido.pontosQueRende) {
+      return '';
+    }
+    return `+${formatarPontos(pedido.pontosQueRende)} pontos ao receber`;
+  }
   protected readonly linkWhatsApp = computed(() => {
     const pedido = this.pedido();
     // Pedido finalizado ou cancelado: não há mais o que conversar sobre ele.
@@ -531,7 +584,8 @@ export class AcompanharPedidoComponent {
   });
   protected readonly codigoPix = computed(() => {
     const pedido = this.pedido();
-    return pedido && pedido.pagamento === 'PIX' && !['ENTREGUE', 'CANCELADO'].includes(pedido.status) && !pedido.pagamentoConfirmadoEm
+    // Pedido de R$ 0 (tudo com pontos, sem taxa): não tem o que pagar.
+    return pedido && pedido.total > 0 && pedido.pagamento === 'PIX' && !['ENTREGUE', 'CANCELADO'].includes(pedido.status) && !pedido.pagamentoConfirmadoEm
       ? pixCopiaECola(pedido.total, pedido.id)
       : null;
   });

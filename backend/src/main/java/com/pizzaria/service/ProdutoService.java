@@ -37,6 +37,7 @@ public class ProdutoService {
                 precosDe(requisicao),
                 requisicao.categoria(),
                 requisicao.disponivel()));
+        produto.colocarNoCardapioDePontos(Boolean.TRUE.equals(requisicao.cardapioDePontos()));
         return produtoMapper.paraResponse(produto);
     }
 
@@ -49,6 +50,9 @@ public class ProdutoService {
                 precosDe(requisicao),
                 requisicao.categoria(),
                 requisicao.disponivel());
+        if (requisicao.cardapioDePontos() != null) {
+            produto.colocarNoCardapioDePontos(requisicao.cardapioDePontos());
+        }
         return produtoMapper.paraResponse(produto);
     }
 

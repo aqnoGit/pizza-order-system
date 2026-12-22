@@ -13,5 +13,10 @@ public record ProdutoResponse(
         BigDecimal precoGrande,
         String categoria,
         boolean disponivel,
-        OffsetDateTime criadoEm) {
+        OffsetDateTime criadoEm,
+        boolean cardapioDePontos,
+        /* Valor em pontos (null fora do cardápio de pontos). */
+        Integer pontos,
+        Integer pontosMedia,
+        Integer pontosGrande) {
 }

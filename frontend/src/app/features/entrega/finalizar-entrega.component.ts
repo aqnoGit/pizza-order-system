@@ -13,7 +13,7 @@ import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
 import { descreverDuracao } from '../../shared/util/data';
 import { formatarValorDigitado, lerValorEmReais } from '../../shared/util/texto';
 import { MoedaPipe } from '../../shared/moeda.pipe';
-import { FormaPagamentoEntrega, ROTULO_PAGAMENTO } from './dados';
+import { FormaPagamentoEntrega, ROTULO_PAGAMENTO, formatarPontos } from './dados';
 import { EntregaService, ItemCarrinho } from './entrega.service';
 
 const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
@@ -24,12 +24,20 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
   viewProviders: [provideIcons({ lucideBanknote, lucideBike, lucideClock, lucideCreditCard, iconePix, lucideStore })],
   template: `
     <section class="bloco">
-      <h1>Seu pedido</h1>
+      <div class="cabecalho-sacola">
+        <h1>Seu pedido</h1>
+      </div>
       <ul class="itens">
         @for (item of servico.itens(); track item.chave) {
           <li class="item">
             <span class="titulo-item">{{ tituloItem(item) }}</span>
-            <strong class="preco-item">{{ item.preco * item.quantidade | moeda }}</strong>
+            <strong class="preco-item">
+              @if (item.porPontos) {
+                {{ pontosTexto((item.pontos ?? 0) * item.quantidade) }} <small>pts</small>
+              } @else {
+                {{ item.preco * item.quantidade | moeda }}
+              }
+            </strong>
             @if (descricaoItem(item); as descricao) {
               <span class="descricao-item">{{ descricao }}</span>
             }
@@ -37,15 +45,27 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
               @if (servico.rotaDeEdicao(item.chave); as rota) {
                 <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
               }
-              <app-contador-quantidade
-                class="contador-item"
-                [capsula]="true"
-                [quantidade]="item.quantidade"
-                [lixeiraNoMinimo]="true"
-                (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
-                (remover)="servico.removerItem(item.chave)"
-              />
+              <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só dá para tirar. -->
+              @if (item.porPontos || item.pontosBorda !== null) {
+                <button type="button" class="alterar-item" (click)="servico.removerItem(item.chave)">Remover</button>
+              } @else {
+                <app-contador-quantidade
+                  class="contador-item"
+                  [capsula]="true"
+                  [quantidade]="item.quantidade"
+                  [lixeiraNoMinimo]="true"
+                  (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
+                  (remover)="servico.removerItem(item.chave)"
+                />
+              }
             </span>
+            @if (item.pontosBorda !== null) {
+              <span class="pontos-item">
+                <button type="button" class="pilula-pontos ativa" (click)="servico.tirarBordaPorPontos(item.chave)">
+                  ✓ Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts) · Remover
+                </button>
+              </span>
+            }
           </li>
         } @empty {
           <li class="vazio">Seu carrinho está vazio.</li>
@@ -53,6 +73,9 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       </ul>
       <div class="totais">
         <span>Subtotal</span><span>{{ servico.subtotal() | moeda }}</span>
+        @if (servico.pontosUsados() > 0) {
+          <span>Pontos usados</span><span>-{{ pontosTexto(servico.pontosUsados()) }} pts</span>
+        }
         @if (!servico.retirada()) {
           <span>Taxa de entrega</span><span>{{ servico.taxaAtual() | moeda }}</span>
         }
@@ -84,7 +107,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
           </p>
         }
         <p class="somente-delivery">
-          Pedidos aqui são só para entrega ou retirada. Para comer no salão, peça direto ao atendente.
+          Pedidos aqui são só para entrega ou retirada. Para comer no salão, o pedido deve ser feito direto ao atendente.
         </p>
       </div>
     </section>
@@ -107,12 +130,14 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
         </label>
         <label class="larga">
           <span>Ponto de referência</span>
-          <input type="text" placeholder="Ex.: ao lado da igreja" [value]="complemento()" (input)="complemento.set(valor($event))" />
+          <input type="text" [value]="complemento()" (input)="complemento.set(valor($event))" />
         </label>
       </div>
     </section>
     }
 
+    <!-- Tudo pago com pontos e sem taxa: não há o que pagar. -->
+    @if (!semPagamento()) {
     <section class="bloco">
       <h2>Qual vai ser a forma de pagamento?</h2>
       <div class="formas" role="radiogroup" aria-label="Forma de pagamento">
@@ -126,7 +151,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       @if (pagamento() === 'DINHEIRO') {
         <div class="sub-pergunta">
         <p class="pergunta">Precisa de troco?</p>
-        <app-sim-nao rotulo="Precisa de troco?" [secundario]="true" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
+        <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
         @if (querTroco()) {
           <label class="larga">
             <span>Troco para quanto? (R$) *</span>
@@ -139,6 +164,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
         </div>
       }
     </section>
+    }
 
     <section class="bloco">
       <app-campo-observacao [(valor)]="observacao" [linhas]="2" />
@@ -233,6 +259,45 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     .contador-item {
       margin-left: auto;
     }
+    .pontos-item {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .pilula-pontos {
+      padding: 6px 12px;
+      border: 1px solid #e2dcd5;
+      border-radius: 999px;
+      background: #f7f5f2;
+      color: #6b1d1d;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    /* Pontos já aplicados: a pílula fica preenchida e tocar nela remove a troca. */
+    .pilula-pontos.ativa {
+      border-color: #6b1d1d;
+      background: #6b1d1d;
+      color: #fff;
+    }
+    .pilula-pontos.ativa:hover {
+      background: #5a1717;
+    }
+    .preco-item small {
+      font-size: 12px;
+      font-weight: 500;
+      color: #9a948d;
+    }
+    .cabecalho-sacola {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
     .descricao-item {
       grid-column: 1;
       min-width: 0;
@@ -303,10 +368,6 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       flex-direction: column;
       gap: 6px;
       margin-top: 12px;
-      padding: 12px 14px;
-      border: 1px solid #eae2d6;
-      border-radius: 12px;
-      background: #faf7f2;
     }
     .tempo-medio {
       display: flex;
@@ -386,11 +447,7 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-top: 12px;
-      padding: 14px;
-      border: 1px solid #e5ddd3;
-      border-radius: 12px;
-      background: #faf7f2;
+      margin-top: 16px;
     }
     .sub-pergunta .pergunta {
       margin: 0;
@@ -434,6 +491,7 @@ export class FinalizarEntregaComponent {
   protected readonly bairro = signal('');
   protected readonly complemento = signal('');
   protected readonly pagamento = signal<FormaPagamentoEntrega>('PIX');
+  protected readonly semPagamento = computed(() => this.servico.itens().length > 0 && this.servico.total() === 0);
   protected readonly observacao = signal('');
   protected readonly querTroco = signal<boolean | null>(null);
   protected readonly trocoTexto = signal('');
@@ -459,10 +517,13 @@ export class FinalizarEntregaComponent {
       return;
     }
     this.servico.carregarTempos();
+    this.servico.carregarPontos();
     if (this.servico.linhas().length === 0) {
       this.servico.carregarCardapio();
     }
   }
+
+  protected readonly pontosTexto = formatarPontos;
 
   protected tituloItem(item: ItemCarrinho): string {
     if (item.tamanho) {
@@ -504,11 +565,11 @@ export class FinalizarEntregaComponent {
       this.erro.set('Preencha rua e bairro para a entrega.');
       return;
     }
-    if (this.pagamento() === 'DINHEIRO' && this.querTroco() === null) {
+    if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() === null) {
       this.erro.set('Diga se você precisa de troco.');
       return;
     }
-    if (this.pagamento() === 'DINHEIRO' && this.querTroco() && this.troco() === 0) {
+    if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() && this.troco() === 0) {
       this.erro.set('O valor para troco precisa ser maior que o total do pedido.');
       return;
     }
@@ -517,11 +578,12 @@ export class FinalizarEntregaComponent {
     this.servico
       .criarPedido(
         retirada ? null : { rua: this.rua(), numero: this.numero(), bairro: this.bairro(), complemento: this.complemento() },
-        this.pagamento(),
+        // Sem nada a pagar, vai como Pix (o servidor manda direto para a cozinha, sem esperar pagamento).
+        this.semPagamento() ? 'PIX' : this.pagamento(),
         this.observacao(),
-        this.trocoPara(),
+        this.semPagamento() ? null : this.trocoPara(),
         // Cartão agora é sempre na maquininha, na entrega ou retirada.
-        this.pagamento() === 'CARTAO',
+        !this.semPagamento() && this.pagamento() === 'CARTAO',
       )
       .subscribe({
         next: (pedido) => this.router.navigateByUrl(ROTAS.entrega.pedido(pedido.id)),

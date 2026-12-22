@@ -24,6 +24,10 @@ public class Produto {
 
     public static final String CATEGORIA_BORDAS = "Bordas Recheadas";
 
+    public static final String CATEGORIA_CALZONE = "Calzone";
+
+    public static final String CATEGORIA_BEBIDAS = "Bebidas";
+
     public static final String MENSAGEM_PRECO_OBRIGATORIO = "Informe o preco do produto";
 
     public static final String MENSAGEM_PRECO_PIZZA_OBRIGATORIO = "Pizzas precisam de preco media e grande";
@@ -51,6 +55,10 @@ public class Produto {
 
     @Column(nullable = false)
     private boolean disponivel;
+
+    /** Aparece no cardápio de pontos do delivery (o cliente pode trocar por pontos). */
+    @Column(name = "cardapio_de_pontos", nullable = false)
+    private boolean cardapioDePontos;
 
     /** Quando foi cadastrado; nulo para os produtos de antes desse controle. */
     @Column(name = "criado_em")
@@ -87,8 +95,20 @@ public class Produto {
         this.disponivel = disponivel;
     }
 
+    public void colocarNoCardapioDePontos(boolean cardapioDePontos) {
+        this.cardapioDePontos = cardapioDePontos;
+    }
+
     public boolean ehPizza() {
         return CATEGORIA_PIZZA_SALGADA.equals(categoria) || CATEGORIA_PIZZA_DOCE.equals(categoria);
+    }
+
+    public boolean ehCalzone() {
+        return CATEGORIA_CALZONE.equals(categoria);
+    }
+
+    public boolean ehBebida() {
+        return CATEGORIA_BEBIDAS.equals(categoria);
     }
 
     public boolean ehBorda() {

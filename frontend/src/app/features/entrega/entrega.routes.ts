@@ -38,6 +38,10 @@ export const entregaRoutes: Routes = [
         loadComponent: () => import('./promocoes-entrega.component').then((m) => m.PromocoesEntregaComponent),
       },
       {
+        path: 'pontos',
+        loadComponent: () => import('./pontos-entrega.component').then((m) => m.PontosEntregaComponent),
+      },
+      {
         path: 'pedido/:id',
         loadComponent: () => import('./acompanhar-pedido.component').then((m) => m.AcompanharPedidoComponent),
       },

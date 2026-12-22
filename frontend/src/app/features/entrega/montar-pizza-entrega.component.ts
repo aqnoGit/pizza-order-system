@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck } from '@ng-icons/lucide';
 import { ROTAS } from '../../core/config/caminhos';
+import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { DiscoFatiasComponent } from '../../shared/disco-fatias/disco-fatias.component';
@@ -17,6 +18,7 @@ import { EntregaService } from './entrega.service';
 @Component({
   selector: 'app-montar-pizza-entrega',
   imports: [
+    BarraAcaoComponent,
     BarraAdicionarComponent,
     CampoObservacaoComponent,
     DiscoFatiasComponent,
@@ -31,6 +33,7 @@ import { EntregaService } from './entrega.service';
     <app-titulo-pagina [comLinha]="true" [fixo]="true" [comFechar]="true" (fechar)="fechar()">{{ titulo }}</app-titulo-pagina>
 
     <div class="montador">
+      @if (!tamanhoDePontos) {
       <span class="titulo-tamanho">Escolha o tamanho</span>
       <div class="tamanhos" role="radiogroup" aria-label="Tamanho da pizza">
         @for (opcao of tamanhos; track opcao.valor) {
@@ -47,6 +50,7 @@ import { EntregaService } from './entrega.service';
           </button>
         }
       </div>
+      }
 
       <section class="secao-escolha">
         <app-faixa-escolha
@@ -68,7 +72,8 @@ import { EntregaService } from './entrega.service';
 
       <div #depoisDosSabores class="depois-dos-sabores"></div>
 
-      @if (servico.bordas().length > 0) {
+      <!-- Na troca por pontos a borda é outro item do cardápio de pontos. -->
+      @if (servico.bordas().length > 0 && !tamanhoDePontos) {
         <span class="rotulo-campo">Vai querer borda recheada?</span>
         <app-sim-nao class="resposta-borda" rotulo="Borda recheada" [resposta]="querBorda()" (respostaChange)="responderBorda($event === true)" />
         @if (querBorda()) {
@@ -84,16 +89,32 @@ import { EntregaService } from './entrega.service';
 
       <app-campo-observacao [(valor)]="observacao" />
 
-      <app-barra-adicionar
-        [rotulo]="editando ? 'Salvar' : 'Adicionar'"
-        [precoUnitario]="precoMontagem()"
-        [desabilitado]="saboresIds().length === 0 || !bordaResolvida()"
-        [(quantidade)]="quantidade"
-        (acionar)="adicionar()"
-      />
+      @if (tamanhoDePontos) {
+        <app-barra-acao [clara]="true" [desabilitado]="saboresIds().length === 0 || !cabeNoSaldo()" (acionar)="adicionar()">
+          <span class="acao-pontos">
+            @if (saboresIds().length > 0 && !cabeNoSaldo()) {
+              Pontos insuficientes
+            } @else {
+              Adicionar
+            }
+          </span>
+        </app-barra-acao>
+      } @else {
+        <app-barra-adicionar
+          [rotulo]="editando ? 'Salvar' : 'Adicionar'"
+          [precoUnitario]="precoMontagem()"
+          [desabilitado]="saboresIds().length === 0 || !bordaResolvida()"
+          [(quantidade)]="quantidade"
+          (acionar)="adicionar()"
+        />
+      }
     </div>
   `,
   styles: `
+    .acao-pontos {
+      width: 100%;
+      text-align: center;
+    }
     .montador {
       display: flex;
       flex-direction: column;
@@ -191,7 +212,11 @@ export class MontarPizzaEntregaComponent {
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoPizzaEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgada';
-  protected readonly titulo = this.tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada';
+  /** Troca por pontos (vem da aba Pontos): o tamanho já vem escolhido e só entram os sabores do cardápio de pontos. */
+  protected readonly tamanhoDePontos = tamanhoDaQuery(this.rota.snapshot.queryParamMap.get('pontos'));
+  protected readonly titulo = this.tamanhoDePontos
+    ? this.tamanhoDePontos === 'GRANDE' ? 'Pizza Grande' : 'Pizza Média'
+    : this.tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada';
   protected readonly tamanhos: { valor: TamanhoEntrega; nome: string; fatias: number; disco: number }[] = [
     { valor: 'MEDIA', nome: 'Média', fatias: 6, disco: 44 },
     { valor: 'GRANDE', nome: 'Grande', fatias: 8, disco: 54 },
@@ -212,6 +237,13 @@ export class MontarPizzaEntregaComponent {
 
   protected readonly sabores = computed<OpcaoLista[]>(() => {
     const termo = semAcento(this.buscaSabor().trim());
+    if (this.tamanhoDePontos) {
+      return this.servico
+        .linhas()
+        .filter((linha) => linha.grupo === 'Pizza' && linha.tamanho === this.tamanhoDePontos && linha.pontos !== null)
+        .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo))
+        .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, pontos: sabor.pontos ?? 0 }));
+    }
     return this.servico
       .saboresDoTipo(this.tipo, this.tamanho())
       .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo))
@@ -226,11 +258,25 @@ export class MontarPizzaEntregaComponent {
     this.saboresIds().length ? this.servico.precoPizza(this.tamanho(), this.saboresIds(), this.bordaId()) : 0,
   );
 
+  /** Pontos da pizza montada (o sabor mais caro); antes de escolher, o menor valor do tamanho. */
+  protected readonly pontosMontagem = computed(() => {
+    if (this.saboresIds().length > 0) {
+      return this.servico.pontosDaPizza(this.tamanho(), this.saboresIds()) ?? 0;
+    }
+    const valores = this.sabores().map((sabor) => sabor.pontos ?? 0);
+    return valores.length ? Math.min(...valores) : 0;
+  });
+  protected readonly cabeNoSaldo = computed(() => this.pontosMontagem() <= this.servico.pontosRestantes());
+
   protected readonly editando = this.servico.pizzaPorId(this.rota.snapshot.queryParamMap.get('editar') ?? '') ?? null;
 
   constructor() {
     if (this.servico.linhas().length === 0) {
       this.servico.carregarCardapio();
+    }
+    if (this.tamanhoDePontos) {
+      this.tamanho.set(this.tamanhoDePontos);
+      this.servico.carregarPontos();
     }
     if (this.editando) {
       this.tamanho.set(this.editando.tamanho);
@@ -270,11 +316,19 @@ export class MontarPizzaEntregaComponent {
   }
 
   protected fechar(): void {
-    this.router.navigateByUrl(this.editando ? ROTAS.entrega.finalizar : ROTAS.entrega.inicio);
+    this.router.navigateByUrl(
+      this.editando ? ROTAS.entrega.finalizar : this.tamanhoDePontos ? ROTAS.entrega.pontos : ROTAS.entrega.inicio,
+    );
   }
 
   protected adicionar(): void {
     if (this.saboresIds().length === 0) {
+      return;
+    }
+    if (this.tamanhoDePontos) {
+      if (this.servico.trocarPizzaPorPontos(this.saboresIds(), this.tamanhoDePontos, this.observacao().trim() || null)) {
+        this.router.navigateByUrl(ROTAS.entrega.pontos);
+      }
       return;
     }
     const montagem = {
@@ -294,4 +348,8 @@ export class MontarPizzaEntregaComponent {
     this.servico.adicionarPizza(montagem, this.quantidade());
     this.router.navigateByUrl(ROTAS.entrega.inicio);
   }
+}
+
+function tamanhoDaQuery(valor: string | null): TamanhoEntrega | null {
+  return valor === 'MEDIA' || valor === 'GRANDE' ? valor : null;
 }

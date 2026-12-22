@@ -1,4 +1,4 @@
-import { lucideHouse, lucideShoppingBag, lucideBadgePercent } from '@ng-icons/lucide';
+import { lucideHouse, lucideShoppingBag, lucideBadgePercent, lucideStar } from '@ng-icons/lucide';
 import { ROTAS } from '../../core/config/caminhos';
 import { Aba } from '../../shared/abas/abas.component';
 
@@ -17,7 +17,10 @@ const casaInicio = lucideHouse.replace(/(<svg[^>]*>)(<path[^>]*><\/path>)(<path[
 /** Selo com %: o contorno vem primeiro, então a aba ativa preenche o selo e deixa o % em branco. */
 const seloPromocoes = lucideBadgePercent;
 
-export const ICONES_ABAS_ENTREGA = { casaInicio, seloPromocoes, sacolaPedidos };
+/** Estrela dos pontos: a aba ativa preenche a estrela. */
+const estrelaPontos = lucideStar;
+
+export const ICONES_ABAS_ENTREGA = { casaInicio, seloPromocoes, estrelaPontos, sacolaPedidos };
 
 export const ABAS_ENTREGA: Aba[] = [
   { rotulo: 'Início', icone: 'casaInicio', rota: ROTAS.entrega.inicio, ativaEm: /^\/?$/, detalhesVazados: true },
@@ -26,6 +29,13 @@ export const ABAS_ENTREGA: Aba[] = [
     icone: 'seloPromocoes',
     rota: ROTAS.entrega.promocoes,
     ativaEm: /^\/promocoes(\/|$)/,
+    detalhesVazados: true,
+  },
+  {
+    rotulo: 'Pontos',
+    icone: 'estrelaPontos',
+    rota: ROTAS.entrega.pontos,
+    ativaEm: /^\/pontos(\/|$)/,
     detalhesVazados: true,
   },
   {

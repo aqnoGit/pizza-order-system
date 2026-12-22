@@ -12,6 +12,7 @@ import {
   ItemPedidoEntrega,
   LinhaCardapio,
   PedidoEntrega,
+  PontosEntrega,
   ProdutoApi,
   TemposDelivery,
   TamanhoEntrega,
@@ -29,6 +30,8 @@ const CHAVE_CARRINHO = 'entrega.carrinho';
 const CHAVE_PIZZAS = 'entrega.pizzas';
 const CHAVE_CALZONES = 'entrega.calzones';
 const CHAVE_PROMOCOES = 'entrega.promocoes';
+/** Fim da chave de uma bebida da sacola trocada por pontos. */
+const SUFIXO_PONTOS = '|pontos';
 const PREFIXO_PROMOCAO = 'promo:';
 
 /** Sabores escolhidos para um item "à escolha" da promoção (posicao = qual item; um produto por unidade). */
@@ -66,6 +69,10 @@ export interface PizzaMontada {
   bordaId: string | null;
   observacao: string | null;
   quantidade: number;
+  /** Pizza trocada por pontos no cardápio de pontos. */
+  porPontos?: boolean;
+  /** A borda desta pizza foi trocada por pontos (a pizza é paga). */
+  bordaPorPontos?: boolean;
 }
 
 export interface CalzoneMontado {
@@ -73,6 +80,7 @@ export interface CalzoneMontado {
   produtoId: string;
   observacao: string | null;
   quantidade: number;
+  porPontos?: boolean;
 }
 
 export interface ItemCarrinho {
@@ -90,6 +98,12 @@ export interface ItemCarrinho {
   promocaoId?: string;
   /** Sabores escolhidos para os itens "à escolha" da promoção. */
   escolhas?: EscolhaPromocao[];
+  /** Item trocado por pontos no cardápio de pontos (não é pago em dinheiro). */
+  porPontos: boolean;
+  /** Pontos de uma unidade, quando o item é trocado por pontos. */
+  pontos: number | null;
+  /** Pontos da borda trocada por pontos numa pizza paga. */
+  pontosBorda: number | null;
 }
 
 export function chaveItem(produtoId: string, tamanho: TamanhoEntrega | null, bordaId: string | null): string {
@@ -147,6 +161,16 @@ export class EntregaService {
   private readonly promocoesNoCarrinho = signal<Record<string, PromocaoNaSacola>>(lerPromocoesDaSacola());
   /** Produtos disponíveis com a categoria, para escolher o sabor dos itens "à escolha" das promoções. */
   readonly produtosDisponiveis = signal<ProdutoApi[]>([]);
+  /** Saldo de pontos do cliente logado (null enquanto não carregou). */
+  readonly pontos = signal<PontosEntrega | null>(null);
+  /** Pontos que a sacola está usando e quantos sobram do saldo. */
+  readonly pontosUsados = computed(() =>
+    this.itens().reduce(
+      (soma, item) => soma + (item.porPontos ? (item.pontos ?? 0) * item.quantidade : 0) + (item.pontosBorda ?? 0),
+      0,
+    ),
+  );
+  readonly pontosRestantes = computed(() => (this.pontos()?.saldo ?? 0) - this.pontosUsados());
 
   readonly itens = computed<ItemCarrinho[]>(() => {
     const carrinho = this.carrinhoSinal();
@@ -160,7 +184,8 @@ export class EntregaService {
       const { produtoId, tamanho, bordaId } = partirChave(chave);
       const base = linhas.find((linha) => linha.produtoId === produtoId && linha.tamanho === tamanho);
       const borda = bordaId ? bordas.find((item) => item.id === bordaId) : undefined;
-      if (!base || (bordaId && !borda)) {
+      const porPontos = chave.endsWith(SUFIXO_PONTOS);
+      if (!base || (bordaId && !borda) || (porPontos && base.pontos === null)) {
         continue;
       }
       itens.push({
@@ -174,11 +199,15 @@ export class EntregaService {
         rotulo: [base.rotulo, borda ? `Borda ${borda.nome}` : ''].filter((texto) => texto !== '').join(' · '),
         preco: base.preco + (borda?.preco ?? 0),
         quantidade,
+        porPontos,
+        pontos: porPontos ? base.pontos : null,
+        pontosBorda: null,
       });
     }
     for (const calzone of this.calzonesSinal()) {
       const base = linhas.find((linha) => linha.grupo === 'Calzone' && linha.produtoId === calzone.produtoId);
-      if (!base) {
+      const porPontos = !!calzone.porPontos;
+      if (!base || (porPontos && base.pontos === null)) {
         continue;
       }
       itens.push({
@@ -192,6 +221,9 @@ export class EntregaService {
         rotulo: '',
         preco: base.preco,
         quantidade: calzone.quantidade,
+        porPontos,
+        pontos: porPontos ? base.pontos : null,
+        pontosBorda: null,
       });
     }
     for (const [chaveLinha, linha] of Object.entries(this.promocoesNoCarrinho())) {
@@ -212,9 +244,19 @@ export class EntregaService {
         quantidade: linha.quantidade,
         promocaoId: promocao.id,
         escolhas: linha.escolhas,
+        porPontos: false,
+        pontos: null,
+        pontosBorda: null,
       });
     }
     for (const pizza of this.pizzasSinal()) {
+      const porPontos = !!pizza.porPontos;
+      const bordaPorPontos = !!pizza.bordaPorPontos && !!pizza.bordaId;
+      const pontosBorda = bordaPorPontos ? this.pontosDaBorda(pizza.bordaId) : null;
+      const pontosPizza = porPontos ? this.pontosDaPizza(pizza.tamanho, pizza.saboresIds) : null;
+      if ((porPontos && pontosPizza === null) || (bordaPorPontos && pontosBorda === null)) {
+        continue;
+      }
       itens.push({
         chave: `pizza:${pizza.id}`,
         produtoId: pizza.saboresIds[0],
@@ -224,8 +266,12 @@ export class EntregaService {
         observacao: pizza.observacao,
         nome: pizza.nomesSabores.join(' + '),
         rotulo: this.rotuloPizza(pizza),
-        preco: this.precoPizza(pizza.tamanho, pizza.saboresIds, pizza.bordaId),
+        preco: this.precoPizza(pizza.tamanho, pizza.saboresIds, bordaPorPontos ? null : pizza.bordaId),
         quantidade: pizza.quantidade,
+        porPontos,
+        // Pizza de pontos com borda de pontos: a borda soma nos pontos da pizza.
+        pontos: pontosPizza === null ? null : pontosPizza + (porPontos && pontosBorda !== null ? pontosBorda : 0),
+        pontosBorda: porPontos ? null : pontosBorda,
       });
     }
     return itens;
@@ -239,12 +285,105 @@ export class EntregaService {
     ),
   );
   readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
-  readonly subtotal = computed(() => this.itens().reduce((soma, item) => soma + item.preco * item.quantidade, 0));
+  /** Só o que é pago em dinheiro: os itens trocados por pontos não entram. */
+  readonly subtotal = computed(() =>
+    this.itens().reduce((soma, item) => soma + (item.porPontos ? 0 : item.preco * item.quantidade), 0),
+  );
   readonly tempos = signal<TemposDelivery | null>(null);
 
   readonly retirada = signal(false);
   readonly taxaAtual = computed(() => (this.retirada() ? 0 : this.taxa()));
   readonly total = computed(() => this.subtotal() + (this.itens().length > 0 ? this.taxaAtual() : 0));
+
+  carregarPontos(): void {
+    if (!this.cliente()) {
+      return;
+    }
+    this.http
+      .get<PontosEntrega>(API.entrega.pontos, { headers: this.cabecalhos() })
+      .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)))
+      .subscribe({ next: (pontos) => this.pontos.set(pontos), error: () => undefined });
+  }
+
+  /** Pontos de uma pizza do cardápio de pontos (o sabor mais caro); null se algum sabor não está nele. */
+  pontosDaPizza(tamanho: TamanhoEntrega, saboresIds: string[]): number | null {
+    const pontos = saboresIds.map(
+      (id) => this.linhas().find((linha) => linha.produtoId === id && linha.tamanho === tamanho)?.pontos ?? null,
+    );
+    return pontos.length === 0 || pontos.includes(null) ? null : Math.max(...(pontos as number[]));
+  }
+
+  private pontosDaBorda(bordaId: string | null): number | null {
+    return this.bordas().find((borda) => borda.id === bordaId)?.pontos ?? null;
+  }
+
+  /** Coloca na sacola uma pizza (1 ou 2 sabores do cardápio de pontos) trocada por pontos. */
+  trocarPizzaPorPontos(saboresIds: string[], tamanho: TamanhoEntrega, observacao: string | null = null): boolean {
+    const pontos = this.pontosDaPizza(tamanho, saboresIds);
+    if (pontos === null || pontos > this.pontosRestantes()) {
+      return false;
+    }
+    this.adicionarPizza({ tamanho, saboresIds, bordaId: null, observacao, porPontos: true });
+    return true;
+  }
+
+  trocarCalzonePorPontos(produtoId: string, observacao: string | null = null): boolean {
+    const pontos = this.linhas().find((linha) => linha.grupo === 'Calzone' && linha.produtoId === produtoId)?.pontos;
+    if (pontos == null || pontos > this.pontosRestantes()) {
+      return false;
+    }
+    const calzone: CalzoneMontado = { id: novoId(), produtoId, observacao, quantidade: 1, porPontos: true };
+    this.calzonesSinal.update((lista) => {
+      const proxima = [...lista, calzone];
+      gravar(CHAVE_CALZONES, proxima);
+      return proxima;
+    });
+    return true;
+  }
+
+  trocarBebidaPorPontos(produtoId: string): boolean {
+    const pontos = this.linhas().find((linha) => linha.produtoId === produtoId && linha.tamanho === null)?.pontos;
+    if (pontos == null || pontos > this.pontosRestantes()) {
+      return false;
+    }
+    this.alterarCarrinho(chaveItem(produtoId, null, null) + SUFIXO_PONTOS, 1);
+    return true;
+  }
+
+  /** Pizzas da sacola que ainda não têm borda (onde a borda de pontos pode ir). */
+  readonly pizzasSemBorda = computed(() =>
+    this.itens().filter((item) => item.chave.startsWith('pizza:') && item.bordaId === null),
+  );
+
+  /** Põe a borda, trocada por pontos, numa pizza da sacola (uma unidade; se a linha tem mais, ela se divide). */
+  colocarBordaPorPontos(chavePizza: string, bordaId: string): boolean {
+    const id = chavePizza.slice('pizza:'.length);
+    const pizza = this.pizzaPorId(id);
+    const pontos = this.pontosDaBorda(bordaId);
+    if (!pizza || pizza.bordaId || pontos === null || pontos > this.pontosRestantes()) {
+      return false;
+    }
+    this.pizzasSinal.update((lista) => {
+      const comBorda: PizzaMontada = { ...pizza, quantidade: 1, bordaId, bordaPorPontos: true };
+      const proxima =
+        pizza.quantidade > 1
+          ? [...lista.map((item) => (item.id === id ? { ...item, quantidade: item.quantidade - 1 } : item)), { ...comBorda, id: novoId() }]
+          : lista.map((item) => (item.id === id ? comBorda : item));
+      gravar(CHAVE_PIZZAS, proxima);
+      return proxima;
+    });
+    return true;
+  }
+
+  /** Tira a borda de pontos da pizza (a pizza continua na sacola). */
+  tirarBordaPorPontos(chavePizza: string): void {
+    const id = chavePizza.slice('pizza:'.length);
+    this.pizzasSinal.update((lista) => {
+      const proxima = lista.map((item) => (item.id === id ? { ...item, bordaId: null, bordaPorPontos: false } : item));
+      gravar(CHAVE_PIZZAS, proxima);
+      return proxima;
+    });
+  }
 
   carregarTempos(): void {
     this.http.get<TemposDelivery>(API.entrega.tempos).subscribe({
@@ -259,7 +398,7 @@ export class EntregaService {
 
   adicionarCalzone(produtoId: string, observacao: string | null, quantidade = 1): void {
     const calzone: CalzoneMontado = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: novoId(),
       produtoId,
       observacao,
       quantidade,
@@ -286,7 +425,7 @@ export class EntregaService {
 
   rotuloPizza(pizza: PizzaMontada): string {
     const borda = pizza.bordaId ? this.bordas().find((item) => item.id === pizza.bordaId) : undefined;
-    return borda ? `Borda ${borda.nome}` : '';
+    return borda ? `Borda ${borda.nome}${pizza.bordaPorPontos ? ' com pontos' : ''}` : '';
   }
 
   /** Carrega as promoções ativas uma vez (e de novo quando pedido), para a página e o carrinho. */
@@ -394,7 +533,7 @@ export class EntregaService {
     );
     const pizza: PizzaMontada = {
       ...montagem,
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: novoId(),
       nomesSabores: nomes,
       quantidade,
     };
@@ -436,11 +575,18 @@ export class EntregaService {
     const [tipo, id] = chave.split(':');
     if (tipo === 'pizza') {
       const pizza = this.pizzaPorId(id);
+      // Pizza de pontos (ou com borda de pontos) não se altera: tira e troca de novo.
+      if (pizza?.porPontos || pizza?.bordaPorPontos) {
+        return null;
+      }
       const sabor = pizza && this.linhas().find((linha) => linha.produtoId === pizza.saboresIds[0]);
       return pizza ? `${ROTAS.entrega.pizza(sabor?.tipoPizza ?? 'salgada')}?editar=${id}` : null;
     }
     if (tipo === 'calzone') {
       const calzone = this.calzonePorId(id);
+      if (calzone?.porPontos) {
+        return null;
+      }
       const base = calzone && this.linhas().find((linha) => linha.produtoId === calzone.produtoId);
       return calzone ? `${ROTAS.entrega.calzone(base ? tipoDoCalzone(base.nome) : 'salgado')}?editar=${id}` : null;
     }
@@ -605,6 +751,7 @@ export class EntregaService {
 
   sair(): void {
     this.cliente.set(null);
+    this.pontos.set(null);
     try {
       localStorage.removeItem(CHAVE_CLIENTE);
       localStorage.removeItem(CHAVE_TOKEN);
@@ -625,26 +772,14 @@ export class EntregaService {
       promocoes: this.itens()
         .filter((item) => item.promocaoId)
         .map((item) => ({ promocaoId: item.promocaoId, quantidade: item.quantidade, escolhas: item.escolhas ?? [] })),
-      itens: this.itens().filter((item) => !item.promocaoId).map((item) => {
-        if (item.saboresIds) {
-          return {
-            produtoId: item.produtoId,
-            quantidade: item.quantidade,
-            tamanho: item.tamanho,
-            sabores: item.saboresIds,
-            bordaId: item.bordaId,
-            observacao: item.observacao,
-          };
-        }
-        return {
-          produtoId: item.produtoId,
-          quantidade: item.quantidade,
-          tamanho: item.tamanho,
-          sabores: item.tamanho ? [item.produtoId] : null,
-          bordaId: item.bordaId,
-          observacao: item.observacao,
-        };
-      }),
+      // Item de pontos vai uma unidade por vez (a troca vale para uma unidade).
+      itens: this.itens()
+        .filter((item) => !item.promocaoId)
+        .flatMap((item) =>
+          item.porPontos
+            ? Array.from({ length: item.quantidade }, () => this.itemDoPedido(item, 1))
+            : [this.itemDoPedido(item, item.quantidade)],
+        ),
       endereco: endereco
         ? {
             rua: endereco.rua.trim(),
@@ -660,9 +795,25 @@ export class EntregaService {
     return this.http
       .post<PedidoEntrega>(API.entrega.pedidos, corpo, { headers: this.cabecalhos() })
       .pipe(
-        tap(() => this.limparCarrinho()),
+        tap(() => {
+          this.limparCarrinho();
+          this.carregarPontos();
+        }),
         catchError((erro: HttpErrorResponse) => this.tratarErro(erro)),
       );
+  }
+
+  private itemDoPedido(item: ItemCarrinho, quantidade: number) {
+    return {
+      produtoId: item.produtoId,
+      quantidade,
+      tamanho: item.tamanho,
+      sabores: item.saboresIds ?? (item.tamanho ? [item.produtoId] : null),
+      bordaId: item.bordaId,
+      observacao: item.observacao,
+      pontos: item.porPontos,
+      bordaPontos: !item.porPontos && item.pontosBorda !== null,
+    };
   }
 
   listarPedidos(): Observable<PedidoEntrega[]> {
@@ -769,6 +920,10 @@ function nomeDoToken(token: string): string | null {
   } catch {
     return null;
   }
+}
+
+function novoId(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
 function digitos(valor: string): string {

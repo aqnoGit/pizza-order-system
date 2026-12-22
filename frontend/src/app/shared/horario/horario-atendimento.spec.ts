@@ -10,9 +10,16 @@ describe('horario-atendimento', () => {
   });
 
   it('dias soltos e todos os dias', () => {
-    expect(descreverHorarios([dia(7), dia(1)])).toBe('Seg, das 18h às 23h · Dom, das 18h às 23h');
+    expect(descreverHorarios([dia(7), dia(1)])).toBe('Seg e Dom, das 18h às 23h');
     expect(descreverHorarios([1, 2, 3, 4, 5, 6, 7].map((numero) => dia(numero)))).toBe('Todos os dias, das 18h às 23h');
     expect(descreverHorarios([])).toBe('');
+  });
+
+  it('junta também dias soltos com o mesmo horário', () => {
+    expect(descreverHorarios([dia(1), dia(4), dia(6, '18:30'), dia(7)])).toBe(
+      'Seg, Qui e Dom, das 18h às 23h · Sáb, das 18h30 às 23h',
+    );
+    expect(descreverHorarios([dia(2), dia(3), dia(4), dia(6)])).toBe('Ter a Qui e Sáb, das 18h às 23h');
   });
 
   it('escreve a hora curta', () => {

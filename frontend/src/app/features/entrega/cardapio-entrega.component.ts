@@ -1,5 +1,5 @@
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
-import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
+import { BotaoSacolaComponent } from './botao-sacola.component';
 import { semAcento } from '../../shared/util/texto';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
 import { VitrineFotosComponent } from './vitrine-fotos.component';
@@ -7,7 +7,7 @@ import { ROTAS } from '../../core/config/caminhos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingBag } from '@ng-icons/lucide';
+import { lucideArrowRight, lucideMinus, lucidePlus } from '@ng-icons/lucide';
 import { saudacaoPorHora } from '../../shared/util/saudacao';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { LinhaCardapio, TipoCalzoneEntrega, TipoPizzaEntrega, tipoDoCalzone } from './dados';
@@ -34,8 +34,8 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
 
 @Component({
   selector: 'app-cardapio-entrega',
-  imports: [RodapeEntregaComponent, BarraAcaoComponent, MoedaPipe, NgIcon, VitrineFotosComponent],
-  viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus, lucideShoppingBag })],
+  imports: [RodapeEntregaComponent, BotaoSacolaComponent, MoedaPipe, NgIcon, VitrineFotosComponent],
+  viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus })],
   template: `
     <section class="apresentacao fixo">
       <h1>{{ saudacao }}{{ servico.cliente() ? ', ' + servico.cliente()!.nome.split(' ')[0] : '' }}</h1>
@@ -122,16 +122,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
     </div>
 
     @if (servico.quantidadeTotal() > 0 && !fechada()) {
-      <app-barra-acao rotulo="Ver sacola" (acionar)="continuar()">
-        <span class="sacola">
-          <span class="sacola-icone">
-            <ng-icon name="lucideShoppingBag" />
-            <span class="sacola-quantidade">{{ servico.quantidadeTotal() }}</span>
-          </span>
-          <span class="sacola-texto">Ver sacola</span>
-          <span class="sacola-valor">{{ servico.subtotal() | moeda }}</span>
-        </span>
-      </app-barra-acao>
+      <app-botao-sacola />
     }
   `,
   styles: `
@@ -146,47 +137,6 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
     }
     .rolagem > app-rodape-entrega {
       margin-top: auto;
-    }
-    .sacola {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      width: 100%;
-    }
-    .sacola-icone {
-      position: relative;
-      justify-self: start;
-      display: inline-flex;
-      font-size: 26px;
-    }
-    .sacola-icone ng-icon {
-      font-size: 26px;
-    }
-    .sacola-quantidade {
-      position: absolute;
-      right: -8px;
-      bottom: -6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 4px;
-      box-sizing: border-box;
-      border-radius: 9px;
-      background: #fff;
-      color: var(--cor-marca, #5c1616);
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .sacola-texto {
-      font-size: 17px;
-      font-weight: 700;
-    }
-    .sacola-valor {
-      justify-self: end;
-      font-size: 16px;
-      font-weight: 500;
     }
     .rolagem {
       display: flex;
@@ -389,9 +339,5 @@ export class CardapioEntregaComponent {
 
   protected abrirPizza(tipo: TipoPizzaEntrega): void {
     this.router.navigateByUrl(ROTAS.entrega.pizza(tipo));
-  }
-
-  protected continuar(): void {
-    this.router.navigateByUrl(ROTAS.entrega.finalizar);
   }
 }

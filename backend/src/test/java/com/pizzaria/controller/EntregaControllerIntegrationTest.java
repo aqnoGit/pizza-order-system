@@ -61,6 +61,7 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
 
     @AfterEach
     void limpar() {
+        jdbcTemplate.update("delete from pontos_movimentos where cliente_id in (?, ?)", clienteId, outroClienteId);
         jdbcTemplate.update("delete from itens_pedido where pedido_id in (select p.id from pedidos p "
                 + "join comandas c on c.id = p.comanda_id where c.cliente_id in (?, ?))", clienteId, outroClienteId);
         jdbcTemplate.update("delete from pedidos where comanda_id in (select id from comandas where cliente_id in (?, ?))",

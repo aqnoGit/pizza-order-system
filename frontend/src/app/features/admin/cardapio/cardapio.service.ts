@@ -32,6 +32,8 @@ export interface Produto {
   canais: Canais;
   imagemUrl: string | null;
   disponivel: boolean;
+  /** Aparece no cardápio de pontos do delivery. */
+  cardapioDePontos?: boolean;
   /** Controle de estoque existe só para bebidas. Ainda não é salvo no servidor. */
   estoque?: number | null;
   /** Quando foi cadastrado (ISO); nulo nos produtos de antes desse controle. */
@@ -50,6 +52,7 @@ interface ProdutoApi {
   categoria: CategoriaProduto;
   disponivel: boolean;
   criadoEm?: string | null;
+  cardapioDePontos?: boolean;
 }
 
 interface ProdutoRequisicao {
@@ -60,6 +63,7 @@ interface ProdutoRequisicao {
   precoMedia: number | null;
   precoGrande: number | null;
   disponivel: boolean;
+  cardapioDePontos: boolean;
 }
 
 const CANAIS_PADRAO: Canais = { salao: true, online: true };
@@ -79,6 +83,7 @@ function paraProduto(api: ProdutoApi): Produto {
     canais: CANAIS_PADRAO,
     imagemUrl: null,
     disponivel: api.disponivel,
+    cardapioDePontos: api.cardapioDePontos ?? false,
     estoque: null,
     criadoEm: api.criadoEm ?? null,
   };
@@ -94,6 +99,7 @@ function paraRequisicao(dados: DadosProduto): ProdutoRequisicao {
     precoMedia: pizza ? dados.precosPizza.media : null,
     precoGrande: pizza ? dados.precosPizza.grande : null,
     disponivel: dados.disponivel,
+    cardapioDePontos: dados.cardapioDePontos ?? false,
   };
 }
 

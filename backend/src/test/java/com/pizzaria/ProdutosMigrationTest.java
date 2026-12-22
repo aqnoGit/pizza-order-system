@@ -28,7 +28,7 @@ class ProdutosMigrationTest extends PostgresIntegrationTest {
 
         assertThat(colunas).extracting(coluna -> coluna.get("column_name"))
                 .containsExactlyInAnyOrder("id", "nome", "descricao", "preco", "preco_media", "preco_grande", "categoria", "disponivel",
-                        "criado_em");
+                        "criado_em", "cardapio_de_pontos");
         assertThat(tipoDa(colunas, "id")).isEqualTo("uuid");
         assertThat(tipoDa(colunas, "nome")).isEqualTo("character varying");
         assertThat(tipoDa(colunas, "descricao")).isEqualTo("character varying");

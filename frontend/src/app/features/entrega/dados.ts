@@ -60,6 +60,40 @@ export interface ItemPedidoEntrega {
   promocaoId?: string | null;
   /** Nome da promoção de onde o item veio. */
   promocao?: string | null;
+  /** Pontos que o item custou, quando foi trocado por pontos. */
+  pontos?: number | null;
+  /** Pontos da borda, quando só ela foi trocada por pontos. */
+  pontosBorda?: number | null;
+}
+
+/** 1300 → "1.300". */
+export function formatarPontos(pontos: number): string {
+  return pontos.toLocaleString('pt-BR');
+}
+
+/** Saldo de pontos do cliente e quando vence. */
+export interface PontosEntrega {
+  saldo: number;
+  venceEm: string | null;
+  /** Quantos pontos (os mais antigos) vencem em venceEm. */
+  pontosVencendo?: number;
+  nivel?: NivelPontos;
+}
+
+/** Nível do cliente pelos pedidos entregues nos últimos meses; quanto mais alto, mais pontos por real. */
+export interface NivelPontos {
+  nome: string;
+  pontosPorReal: number;
+  pedidos: number;
+  meses: number;
+  proximo: string | null;
+  pedidosDoProximo: number | null;
+  faixas: { nome: string; pedidos: number; pontosPorReal: number }[];
+}
+
+/** 1.25 → "1,25". */
+export function formatarPorReal(valor: number): string {
+  return valor.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 export interface PedidoEntrega {
@@ -82,6 +116,11 @@ export interface PedidoEntrega {
   taxa: number;
   total: number;
   retirada?: boolean;
+  pontosUsados?: number;
+  /** Pontos que o pedido rende quando for entregue e pago. */
+  pontosQueRende?: number;
+  /** Pontos que o pedido rendeu (null enquanto não rendeu). */
+  pontosGanhos?: number | null;
 }
 
 
@@ -99,6 +138,11 @@ export interface ProdutoApi {
   precoGrande: number | null;
   categoria: string;
   disponivel: boolean;
+  cardapioDePontos?: boolean;
+  /** Valor em pontos (null fora do cardápio de pontos). */
+  pontos?: number | null;
+  pontosMedia?: number | null;
+  pontosGrande?: number | null;
 }
 
 export type GrupoCardapio = 'Pizza' | 'Calzone' | 'Bebidas' | 'Outros';
@@ -124,6 +168,8 @@ export interface LinhaCardapio {
   tamanho: TamanhoEntrega | null;
   rotulo: string;
   preco: number;
+  /** Valor em pontos; null se não está no cardápio de pontos. */
+  pontos: number | null;
 }
 
 export function grupoDaCategoria(categoria: string): GrupoCardapio | 'Borda' {
@@ -158,11 +204,11 @@ export function linhasDoCardapio(produtos: ProdutoApi[]): LinhaCardapio[] {
       if (grupo === 'Pizza') {
         const tipoPizza: TipoPizzaEntrega = produto.categoria.toLowerCase().includes('doce') ? 'doce' : 'salgada';
         return [
-          { ...base, tipoPizza, chave: `${produto.id}|MEDIA`, tamanho: 'MEDIA', rotulo: 'Média', preco: produto.precoMedia ?? 0 },
-          { ...base, tipoPizza, chave: `${produto.id}|GRANDE`, tamanho: 'GRANDE', rotulo: 'Grande', preco: produto.precoGrande ?? 0 },
+          { ...base, tipoPizza, chave: `${produto.id}|MEDIA`, tamanho: 'MEDIA', rotulo: 'Média', preco: produto.precoMedia ?? 0, pontos: produto.pontosMedia ?? null },
+          { ...base, tipoPizza, chave: `${produto.id}|GRANDE`, tamanho: 'GRANDE', rotulo: 'Grande', preco: produto.precoGrande ?? 0, pontos: produto.pontosGrande ?? null },
         ];
       }
-      return [{ ...base, tipoPizza: null, chave: produto.id, tamanho: null, rotulo: '', preco: produto.preco ?? 0 }];
+      return [{ ...base, tipoPizza: null, chave: produto.id, tamanho: null, rotulo: '', preco: produto.preco ?? 0, pontos: produto.pontos ?? null }];
     });
 }
 
@@ -170,12 +216,14 @@ export interface BordaEntrega {
   id: string;
   nome: string;
   preco: number;
+  /** Valor em pontos; null se não está no cardápio de pontos. */
+  pontos: number | null;
 }
 
 export function bordasDoCardapio(produtos: ProdutoApi[]): BordaEntrega[] {
   return produtos
     .filter((produto) => produto.disponivel && grupoDaCategoria(produto.categoria) === 'Borda')
-    .map((produto) => ({ id: produto.id, nome: produto.nome, preco: produto.preco ?? 0 }));
+    .map((produto) => ({ id: produto.id, nome: produto.nome, preco: produto.preco ?? 0, pontos: produto.pontos ?? null }));
 }
 
 /** Forma de pagamento como o cliente e a equipe leem, incluindo o cartão na maquininha. */

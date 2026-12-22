@@ -53,25 +53,32 @@ public class EntregaService {
     private final FilaPedidosService filaPedidosService;
     private final SimpMessagingTemplate mensageria;
     private final EntregaPedidoMapper entregaPedidoMapper;
+    private final PontosService pontosService;
 
     @Transactional
     public EntregaPedidoResponse criar(UUID clienteId, CriarPedidoEntregaRequest requisicao) {
         funcionamentoService.exigirAberta();
         List<ItemPedido> itens = new ArrayList<>(pedidoService.montarItens(requisicao.itensOuVazio()));
+        pontosService.aplicarTrocas(requisicao.itensOuVazio(), itens);
         itens.addAll(promocaoService.montarItens(requisicao.promocoesOuVazio()));
         exigirPizzaOuCalzone(itens);
         boolean retirada = requisicao.ehRetirada();
+        BigDecimal taxa = retirada ? BigDecimal.ZERO : dadosPizzariaService.taxaEntrega();
         Comanda comanda = comandaRepository.save(Comanda.entrega(clienteId,
-                retirada ? null : requisicao.endereco().paraTexto(), retirada ? BigDecimal.ZERO : dadosPizzariaService.taxaEntrega(),
+                retirada ? null : requisicao.endereco().paraTexto(), taxa,
                 requisicao.pagamento(), requisicao.observacao()));
         if (requisicao.pagaCartaoNaEntrega()) {
             comanda.cobrarCartaoNaEntrega();
         }
         // Pix e cartão pelo link esperam o pagamento; cartão na maquininha vai direto para a cozinha.
-        boolean pagaAntes = PAGAMENTOS_ANTECIPADOS.contains(requisicao.pagamento()) && !requisicao.pagaCartaoNaEntrega();
+        // Tudo trocado por pontos e sem taxa: não há o que pagar, vai direto também.
+        BigDecimal aPagar = itens.stream().map(ItemPedido::subtotal).reduce(taxa, BigDecimal::add);
+        boolean pagaAntes = PAGAMENTOS_ANTECIPADOS.contains(requisicao.pagamento()) && !requisicao.pagaCartaoNaEntrega()
+                && aPagar.signum() > 0;
         Pedido pedido = pedidoRepository.save(pagaAntes
                 ? Pedido.entregaAguardandoPagamento(comanda.getId(), itens)
                 : Pedido.entrega(comanda.getId(), itens));
+        pontosService.resgatar(clienteId, pedido);
         comanda.somarAoTotal(pedido.getValorTotal());
         if (requisicao.trocoPara() != null) {
             comanda.levarTrocoPara(requisicao.trocoPara());
@@ -105,8 +112,12 @@ public class EntregaService {
         Pedido pedido = pedidoDeEntrega(pedidoId);
         Comanda comanda = comandaDo(pedido);
         pedido.avancarPara(StatusPedido.ENTREGUE);
-        if (!pago && pedido.getPagamentoConfirmadoEm() == null) {
+        // Pedido de R$ 0 (tudo com pontos, sem taxa) não fica em aberto.
+        boolean nadaAPagar = comanda.getValorTotal().add(comanda.getTaxaEntrega()).signum() == 0;
+        if (!pago && !nadaAPagar && pedido.getPagamentoConfirmadoEm() == null) {
             comanda.registrarPagamento(FormaPagamento.EM_ABERTO);
+        } else {
+            pontosService.creditar(comanda.getClienteId(), pedido);
         }
         comanda.fechar(comanda.getValorTotal().add(comanda.getTaxaEntrega()),
                 juntarObservacoes(comanda.getObservacao(), observacaoDaEntrega));

@@ -41,6 +41,7 @@ import { EntregaService } from './entrega.service';
     .aviso {
       color: #6b6b6b;
     }
+
     .lista {
       display: flex;
       flex-direction: column;
@@ -97,7 +98,7 @@ import { EntregaService } from './entrega.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeusPedidosEntregaComponent {
-  private readonly servico = inject(EntregaService);
+  protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
 
   /** Pedidos do cliente; sem cliente logado o recurso fica parado e a tela manda para o login. */

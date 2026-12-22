@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ROTAS } from '../../core/config/caminhos';
+import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
@@ -12,7 +13,7 @@ import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-montar-calzone-entrega',
-  imports: [BarraAdicionarComponent, CampoObservacaoComponent, FaixaEscolhaComponent, ListaOpcoesComponent, TituloPaginaComponent],
+  imports: [BarraAcaoComponent, BarraAdicionarComponent, CampoObservacaoComponent, FaixaEscolhaComponent, ListaOpcoesComponent, TituloPaginaComponent],
   template: `
     <app-titulo-pagina [comLinha]="true" [fixo]="true" [comFechar]="true" (fechar)="fechar()">{{ titulo }}</app-titulo-pagina>
 
@@ -35,16 +36,32 @@ import { EntregaService } from './entrega.service';
 
       <app-campo-observacao [(valor)]="observacao" />
 
-      <app-barra-adicionar
-        [rotulo]="editando ? 'Salvar' : 'Adicionar'"
-        [precoUnitario]="precoSelecionado()"
-        [desabilitado]="!produtoId()"
-        [(quantidade)]="quantidade"
-        (acionar)="adicionar()"
-      />
+      @if (dePontos) {
+        <app-barra-acao [clara]="true" [desabilitado]="!produtoId() || !cabeNoSaldo()" (acionar)="adicionar()">
+          <span class="acao-pontos">
+            @if (produtoId() && !cabeNoSaldo()) {
+              Pontos insuficientes
+            } @else {
+              Adicionar
+            }
+          </span>
+        </app-barra-acao>
+      } @else {
+        <app-barra-adicionar
+          [rotulo]="editando ? 'Salvar' : 'Adicionar'"
+          [precoUnitario]="precoSelecionado()"
+          [desabilitado]="!produtoId()"
+          [(quantidade)]="quantidade"
+          (acionar)="adicionar()"
+        />
+      }
     </div>
   `,
   styles: `
+    .acao-pontos {
+      width: 100%;
+      text-align: center;
+    }
     .montador {
       display: flex;
       flex-direction: column;
@@ -65,7 +82,9 @@ export class MontarCalzoneEntregaComponent {
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoCalzoneEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgado';
-  protected readonly titulo = this.tipo === 'doce' ? 'Calzones Doces' : 'Calzones Salgados';
+  /** Troca por pontos (vem da aba Pontos): todos os calzones do cardápio de pontos, com o valor em pontos. */
+  protected readonly dePontos = this.rota.snapshot.queryParamMap.has('pontos');
+  protected readonly titulo = this.dePontos ? 'Calzone' : this.tipo === 'doce' ? 'Calzones Doces' : 'Calzones Salgados';
 
   protected readonly produtoId = signal<string | null>(null);
   protected readonly observacao = signal('');
@@ -74,6 +93,14 @@ export class MontarCalzoneEntregaComponent {
 
   protected readonly calzones = computed<OpcaoLista[]>(() => {
     const termo = semAcento(this.busca().trim());
+    if (this.dePontos) {
+      return this.servico
+        .linhas()
+        .filter((linha) => linha.grupo === 'Calzone' && linha.pontos !== null)
+        .filter((calzone) => !termo || semAcento(calzone.nome).includes(termo) || semAcento(calzone.descricao ?? '').includes(termo))
+        .sort((a, b) => (a.pontos ?? 0) - (b.pontos ?? 0) || a.nome.localeCompare(b.nome))
+        .map((calzone) => ({ id: calzone.produtoId, nome: calzone.nome, descricao: calzone.descricao, pontos: calzone.pontos ?? 0 }));
+    }
     return this.servico
       .calzonesDoTipo(this.tipo)
       .filter((calzone) => !termo || semAcento(calzone.nome).includes(termo) || semAcento(calzone.descricao ?? '').includes(termo))
@@ -85,11 +112,21 @@ export class MontarCalzoneEntregaComponent {
     return this.servico.linhas().find((linha) => linha.grupo === 'Calzone' && linha.produtoId === id)?.preco ?? 0;
   });
 
+  protected readonly pontosSelecionados = computed(() => {
+    const valores = this.calzones().map((calzone) => calzone.pontos ?? 0);
+    const escolhido = this.calzones().find((calzone) => calzone.id === this.produtoId());
+    return escolhido?.pontos ?? (valores.length ? Math.min(...valores) : 0);
+  });
+  protected readonly cabeNoSaldo = computed(() => this.pontosSelecionados() <= this.servico.pontosRestantes());
+
   protected readonly editando = this.servico.calzonePorId(this.rota.snapshot.queryParamMap.get('editar') ?? '') ?? null;
 
   constructor() {
     if (this.servico.linhas().length === 0) {
       this.servico.carregarCardapio();
+    }
+    if (this.dePontos) {
+      this.servico.carregarPontos();
     }
     if (this.editando) {
       this.produtoId.set(this.editando.produtoId);
@@ -103,7 +140,9 @@ export class MontarCalzoneEntregaComponent {
   }
 
   protected fechar(): void {
-    this.router.navigateByUrl(this.editando ? ROTAS.entrega.finalizar : ROTAS.entrega.inicio);
+    this.router.navigateByUrl(
+      this.editando ? ROTAS.entrega.finalizar : this.dePontos ? ROTAS.entrega.pontos : ROTAS.entrega.inicio,
+    );
   }
 
   protected adicionar(): void {
@@ -112,6 +151,12 @@ export class MontarCalzoneEntregaComponent {
       return;
     }
     const observacao = this.observacao().trim() || null;
+    if (this.dePontos) {
+      if (this.servico.trocarCalzonePorPontos(id, observacao)) {
+        this.router.navigateByUrl(ROTAS.entrega.pontos);
+      }
+      return;
+    }
     if (this.editando) {
       this.servico.atualizarCalzone(this.editando.id, id, observacao, this.quantidade());
       this.router.navigateByUrl(ROTAS.entrega.finalizar);

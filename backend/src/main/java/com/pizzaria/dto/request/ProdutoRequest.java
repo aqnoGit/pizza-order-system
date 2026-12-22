@@ -14,5 +14,11 @@ public record ProdutoRequest(
         @PositiveOrZero BigDecimal preco,
         @PositiveOrZero BigDecimal precoMedia,
         @PositiveOrZero BigDecimal precoGrande,
-        @NotNull Boolean disponivel) {
+        @NotNull Boolean disponivel,
+        Boolean cardapioDePontos) {
+
+    public ProdutoRequest(String nome, String descricao, String categoria, BigDecimal preco, BigDecimal precoMedia,
+            BigDecimal precoGrande, Boolean disponivel) {
+        this(nome, descricao, categoria, preco, precoMedia, precoGrande, disponivel, null);
+    }
 }

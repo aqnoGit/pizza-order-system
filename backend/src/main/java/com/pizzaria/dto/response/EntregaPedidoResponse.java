@@ -10,10 +10,11 @@ public record EntregaPedidoResponse(UUID id, LocalDateTime criadoEm, String stat
         String endereco, FormaPagamento pagamento, String observacao, BigDecimal subtotal, BigDecimal taxa,
         BigDecimal total, boolean retirada, LocalDateTime inicioPreparo, LocalDateTime finalizadoEm,
         LocalDateTime entregueEm, LocalDateTime pagamentoConfirmadoEm, BigDecimal trocoPara,
-        boolean cartaoNaEntrega, LocalDateTime canceladoEm) {
+        boolean cartaoNaEntrega, LocalDateTime canceladoEm, int pontosUsados, int pontosQueRende,
+        Integer pontosGanhos) {
 
     public record ItemEntregaResponse(String nome, int quantidade, BigDecimal subtotal, String tamanho,
             String categoria, UUID produtoId, List<UUID> saboresIds, UUID bordaId, String observacao,
-            UUID promocaoId, String promocao) {
+            UUID promocaoId, String promocao, Integer pontos, Integer pontosBorda) {
     }
 }

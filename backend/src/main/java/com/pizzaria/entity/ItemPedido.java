@@ -40,6 +40,10 @@ public class ItemPedido {
 
     public static final String MENSAGEM_BORDA_SOMENTE_PIZZA = "Borda so pode ser adicionada a uma pizza";
 
+    public static final String MENSAGEM_PONTOS_UMA_UNIDADE = "A troca por pontos vale para uma unidade por item";
+
+    public static final String MENSAGEM_ITEM_SEM_BORDA = "Esta pizza nao tem borda para trocar por pontos";
+
     @Id
     private UUID id;
 
@@ -73,6 +77,13 @@ public class ItemPedido {
     /** Nome da promoção na hora do pedido, para continuar aparecendo mesmo se ela mudar depois. */
     @Column(name = "promocao_nome")
     private String promocaoNome;
+
+    /** Pontos que o item custou quando foi trocado por pontos (aí o preço dele é zero); null se foi pago. */
+    private Integer pontos;
+
+    /** Pontos da borda quando só ela foi trocada por pontos (a pizza foi paga); null se não. */
+    @Column(name = "pontos_borda")
+    private Integer pontosBorda;
 
     private ItemPedido(UUID id, UUID produtoId, int quantidade, BigDecimal precoUnitario, String observacao,
             TamanhoPizza tamanho, List<UUID> saboresIds, UUID bordaId) {
@@ -119,6 +130,36 @@ public class ItemPedido {
         parte.promocaoId = promocaoId;
         parte.promocaoNome = promocaoNome;
         return parte;
+    }
+
+    /** Troca o item por pontos: ele sai de graça no dinheiro e custa estes pontos. */
+    public void trocarPorPontos(int pontos) {
+        if (quantidade != 1) {
+            throw new ProdutoInvalidoException(MENSAGEM_PONTOS_UMA_UNIDADE);
+        }
+        this.precoUnitario = BigDecimal.ZERO;
+        this.pontos = pontos;
+    }
+
+    /** Troca só a borda por pontos: o preço dela sai do item, que segue pago em dinheiro. */
+    public void trocarBordaPorPontos(BigDecimal precoDaBorda, int pontos) {
+        if (bordaId == null) {
+            throw new ProdutoInvalidoException(MENSAGEM_ITEM_SEM_BORDA);
+        }
+        if (quantidade != 1) {
+            throw new ProdutoInvalidoException(MENSAGEM_PONTOS_UMA_UNIDADE);
+        }
+        this.precoUnitario = precoUnitario.subtract(precoDaBorda);
+        this.pontosBorda = pontos;
+    }
+
+    /** Pontos que o item custou, inteiro ou só a borda. */
+    public int pontosUsados() {
+        return (pontos == null ? 0 : pontos) + (pontosBorda == null ? 0 : pontosBorda);
+    }
+
+    public boolean foiTrocadoPorPontos() {
+        return pontos != null;
     }
 
     public BigDecimal subtotal() {

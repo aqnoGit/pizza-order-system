@@ -102,6 +102,10 @@ import { CategoriaProduto, DadosProduto, Produto, ehPizza } from './cardapio.ser
           <input type="checkbox" formControlName="online" />
           <span>Delivery</span>
         </label>
+        <label class="canal">
+          <input type="checkbox" formControlName="cardapioDePontos" />
+          <span>Cardápio de pontos</span>
+        </label>
       </div>
 
       <div class="rodape">
@@ -448,6 +452,7 @@ export class ProdutoFormComponent {
     disponivel: [true],
     salao: [true],
     online: [true],
+    cardapioDePontos: [false],
   });
 
   protected readonly ehPizza = ehPizza;
@@ -470,6 +475,7 @@ export class ProdutoFormComponent {
         disponivel: produto.disponivel,
         salao: produto.canais.salao,
         online: produto.canais.online,
+        cardapioDePontos: produto.cardapioDePontos ?? false,
       });
       this.imagemUrl.set(produto.imagemUrl);
     }
@@ -533,6 +539,7 @@ export class ProdutoFormComponent {
       canais: { salao: valor.salao, online: valor.online },
       imagemUrl: this.imagemUrl(),
       disponivel: valor.disponivel,
+      cardapioDePontos: valor.cardapioDePontos,
     });
   }
 }

@@ -6,8 +6,12 @@ import com.pizzaria.entity.Comanda;
 import com.pizzaria.entity.ItemPedido;
 import com.pizzaria.entity.Pedido;
 import com.pizzaria.entity.Produto;
+import com.pizzaria.entity.PontosMovimento;
 import com.pizzaria.entity.StatusPedido;
+import com.pizzaria.entity.TipoMovimentoPontos;
+import com.pizzaria.repository.PontosMovimentoRepository;
 import com.pizzaria.repository.ProdutoRepository;
+import com.pizzaria.service.PontosService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +26,8 @@ import org.springframework.stereotype.Component;
 public class EntregaPedidoMapper {
 
     private final ProdutoRepository produtoRepository;
+    private final PontosMovimentoRepository pontosMovimentoRepository;
+    private final PontosService pontosService;
 
     public EntregaPedidoResponse paraResponse(Comanda comanda, Pedido pedido) {
         Set<UUID> produtoIds = pedido.getItens().stream().map(ItemPedido::getProdutoId).collect(Collectors.toSet());
@@ -36,7 +42,10 @@ public class EntregaPedidoMapper {
                 comanda.getTaxaEntrega(), subtotal.add(comanda.getTaxaEntrega()), comanda.getEndereco() == null,
                 pedido.getInicioPreparo(), pedido.getFinalizadoEm(), pedido.getEntregueEm(),
                 pedido.getPagamentoConfirmadoEm(), comanda.getTrocoPara(), comanda.isCartaoNaEntrega(),
-                pedido.getCanceladoEm());
+                pedido.getCanceladoEm(), pedido.pontosUsados(),
+                pontosService.pontosQueRende(comanda.getClienteId(), pedido),
+                pontosMovimentoRepository.findByPedidoIdAndTipo(pedido.getId(), TipoMovimentoPontos.GANHO)
+                        .map(PontosMovimento::getPontos).orElse(null));
     }
 
     private ItemEntregaResponse paraItem(ItemPedido item, Produto produto) {
@@ -44,7 +53,7 @@ public class EntregaPedidoMapper {
                 item.subtotal(), item.getTamanho() == null ? null : item.getTamanho().name(),
                 produto == null ? null : produto.getCategoria(), item.getProdutoId(),
                 List.copyOf(item.getSaboresIds()), item.getBordaId(), item.getObservacao(), item.getPromocaoId(),
-                item.getPromocaoNome());
+                item.getPromocaoNome(), item.getPontos(), item.getPontosBorda());
     }
 
     private static String statusDoCliente(StatusPedido status) {

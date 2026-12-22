@@ -29,29 +29,44 @@ export function descreverHorarios(horarios: HorarioDia[]): string {
   return gruposDeHorario(horarios).join(' · ');
 }
 
-/** Junta dias seguidos com o mesmo horário: ["Ter a Qui, das 18h às 23h", "Sex e Sáb, das 18h às 0h30"]. */
+/**
+ * Junta todos os dias com o mesmo horário: ["Seg, Qui e Dom, das 18h às 23h", "Sáb, das 18h30 às 23h"].
+ * Três ou mais dias seguidos viram faixa ("Ter a Qui").
+ */
 export function gruposDeHorario(horarios: HorarioDia[]): string[] {
   const ordenados = [...horarios].sort((a, b) => a.dia - b.dia);
   const grupos: { dias: number[]; abreAs: string; fechaAs: string }[] = [];
   for (const horario of ordenados) {
-    const ultimo = grupos[grupos.length - 1];
-    const seguido = ultimo && ultimo.dias[ultimo.dias.length - 1] === horario.dia - 1;
-    if (seguido && ultimo.abreAs === horario.abreAs && ultimo.fechaAs === horario.fechaAs) {
-      ultimo.dias.push(horario.dia);
+    const mesmo = grupos.find((grupo) => grupo.abreAs === horario.abreAs && grupo.fechaAs === horario.fechaAs);
+    if (mesmo) {
+      mesmo.dias.push(horario.dia);
     } else {
       grupos.push({ dias: [horario.dia], abreAs: horario.abreAs, fechaAs: horario.fechaAs });
     }
   }
-  return grupos
-    .map((grupo) => {
-      const dias =
-        grupo.dias.length === 7
-          ? 'Todos os dias'
-          : grupo.dias.length === 1
-            ? curto(grupo.dias[0])
-            : `${curto(grupo.dias[0])} ${grupo.dias.length === 2 ? 'e' : 'a'} ${curto(grupo.dias[grupo.dias.length - 1])}`;
-      return `${dias}, das ${horaCurta(grupo.abreAs)} às ${horaCurta(grupo.fechaAs)}`;
-    });
+  return grupos.map(
+    (grupo) => `${descreverDias(grupo.dias)}, das ${horaCurta(grupo.abreAs)} às ${horaCurta(grupo.fechaAs)}`,
+  );
+}
+
+/** [1, 4, 7] → "Seg, Qui e Dom"; [2, 3, 4, 6] → "Ter a Qui e Sáb"; os 7 → "Todos os dias". */
+function descreverDias(dias: number[]): string {
+  if (dias.length === 7) {
+    return 'Todos os dias';
+  }
+  const trechos: number[][] = [];
+  for (const dia of dias) {
+    const ultimo = trechos[trechos.length - 1];
+    if (ultimo && ultimo[ultimo.length - 1] === dia - 1) {
+      ultimo.push(dia);
+    } else {
+      trechos.push([dia]);
+    }
+  }
+  const partes = trechos.flatMap((trecho) =>
+    trecho.length >= 3 ? [`${curto(trecho[0])} a ${curto(trecho[trecho.length - 1])}`] : trecho.map(curto),
+  );
+  return partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`;
 }
 
 /**

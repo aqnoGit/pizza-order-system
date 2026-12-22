@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -98,6 +99,29 @@ public class Pedido {
         Pedido pedido = entrega(comandaId, itens);
         pedido.status = StatusPedido.AGUARDANDO_PAGAMENTO;
         return pedido;
+    }
+
+    /**
+     * Pontos pelo valor pago nos itens do cardápio (promoção e itens trocados por pontos não contam), com os
+     * pontos por real do nível do cliente; a fração é descartada.
+     */
+    public int pontosQueRende(BigDecimal pontosPorReal) {
+        // Pedido em que algo foi trocado por pontos não acumula pontos.
+        if (pontosUsados() > 0) {
+            return 0;
+        }
+        return itens.stream()
+                .filter(item -> item.getPromocaoId() == null)
+                .map(ItemPedido::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .multiply(pontosPorReal)
+                .setScale(0, RoundingMode.DOWN)
+                .intValue();
+    }
+
+    /** Soma dos pontos usados nos itens (e bordas) trocados por pontos. */
+    public int pontosUsados() {
+        return itens.stream().mapToInt(ItemPedido::pontosUsados).sum();
     }
 
     public boolean aguardaPagamento() {

@@ -57,6 +57,7 @@ export const API = {
   },
   entrega: {
     pedidos: `${base}/entrega/pedidos`,
+    pontos: `${base}/entrega/pontos`,
     pedido: (id: string) => `${base}/entrega/pedidos/${id}`,
     cancelarPedido: (id: string) => `${base}/entrega/pedidos/${id}/cancelamento`,
     pedidoEntregue: (id: string) => `${base}/entrega/pedidos/${id}/entregue`,
@@ -98,6 +99,7 @@ export const ROTAS = {
     finalizar: '/finalizar',
     pedidos: '/pedidos',
     promocoes: '/promocoes',
+    pontos: '/pontos',
     pedido: (id: string) => `/pedido/${id}`,
     pizza: (tipo: string) => `/pizza/${tipo}`,
     calzone: (tipo: string) => `/calzone/${tipo}`,

@@ -1,20 +1,15 @@
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { ChangeDetectionStrategy, Component, inject, computed, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideShoppingBag } from '@ng-icons/lucide';
-import { ROTAS } from '../../core/config/caminhos';
-import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { Promocao, nomeDaCategoria, nomeDoItemDaPromocao } from '../../shared/promocoes/promocao';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
+import { BotaoSacolaComponent } from './botao-sacola.component';
 import { EntregaService } from './entrega.service';
 
 /** Promoções ativas do delivery: combos e itens com preço especial, para pôr na sacola. */
 @Component({
-  imports: [TituloPaginaComponent, ContadorQuantidadeComponent, BarraAcaoComponent, MoedaPipe, NgIcon],
-  viewProviders: [provideIcons({ lucideShoppingBag })],
+  imports: [TituloPaginaComponent, ContadorQuantidadeComponent, BotaoSacolaComponent, MoedaPipe],
   selector: 'app-promocoes-entrega',
   template: `
     <app-titulo-pagina>Promoções</app-titulo-pagina>
@@ -84,13 +79,8 @@ import { EntregaService } from './entrega.service';
     }
 
     @if (servico.quantidadeTotal() > 0 && funcionamento.aberta() !== false) {
-      <app-barra-acao rotulo="Ver sacola" (acionar)="verSacola()">
-        <span class="sacola">
-          <ng-icon name="lucideShoppingBag" />
-          <span class="sacola-texto">Ver sacola · {{ servico.quantidadeTotal() }}</span>
-          <span>{{ servico.subtotal() | moeda }}</span>
-        </span>
-      </app-barra-acao>
+      <!-- A mesma barra da sacola do Início e dos Pontos. -->
+      <app-botao-sacola />
     }
   `,
   styles: `
@@ -122,8 +112,6 @@ import { EntregaService } from './entrega.service';
     .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .acoes button { height: 44px; }
     .acoes button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .sacola { display: flex; align-items: center; gap: 10px; width: 100%; }
-    .sacola-texto { flex: 1; text-align: left; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -131,7 +119,6 @@ export class PromocoesEntregaComponent {
   protected readonly servico = inject(EntregaService);
   protected readonly funcionamento = inject(FuncionamentoService);
   protected readonly fechada = computed(() => this.funcionamento.aberta() === false);
-  private readonly router = inject(Router);
   protected readonly nomeDoItem = nomeDoItemDaPromocao;
 
   /** Promoção com itens "à escolha" aberta para o cliente escolher os sabores. */
@@ -196,9 +183,5 @@ export class PromocoesEntregaComponent {
       [...porPosicao.entries()].map(([posicao, produtoIds]) => ({ posicao, produtoIds })),
     );
     this.escolhendo.set(null);
-  }
-
-  protected verSacola(): void {
-    this.router.navigateByUrl(ROTAS.entrega.finalizar);
   }
 }
