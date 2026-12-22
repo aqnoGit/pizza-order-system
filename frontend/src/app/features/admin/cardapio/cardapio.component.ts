@@ -365,6 +365,13 @@ const MENSAGEM_ERRO_DISPONIBILIDADE = 'Não foi possível alterar a disponibilid
       }
       app-cabecalho-pagina ::ng-deep .acoes {
         width: 100%;
+        align-items: center;
+      }
+      /* Exportar ocupa o resto da linha ao lado da taxa. */
+      .exportar {
+        flex: 1;
+        justify-content: center;
+        height: 48px;
       }
       .novo {
         width: 100%;
