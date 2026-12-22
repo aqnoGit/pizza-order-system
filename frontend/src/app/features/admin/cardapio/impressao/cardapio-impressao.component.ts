@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output } from '@angular/core';
 import { CardapioService } from '../cardapio.service';
 import {
   CARDAPIO_IMPRESSO,
@@ -12,11 +12,13 @@ import {
 /** Até onde a letra pode diminuir para caber: 80% do tamanho do impresso continua confortável de ler. */
 const ESCALA_MINIMA = 0.8;
 const PASSO_DA_ESCALA = 0.02;
+/** Nitidez do PDF: 3 pixels por ponto da tela deixa a letra pequena legível impressa. */
+const NITIDEZ_DO_PDF = 3;
 
 /**
  * Cardápio físico em A4 (duas páginas), no mesmo layout do PDF das pastas, com sabores e preços
  * do sistema. Não é uma tela: a tela do Cardápio cria este bloco fora da vista, ele chama a
- * impressão do navegador (dá para salvar em PDF) e some em seguida.
+ * impressão do navegador (dá para salvar em PDF) ou, no celular, baixa o PDF pronto, e some em seguida.
  */
 @Component({
   selector: 'app-cardapio-impressao',
@@ -223,8 +225,12 @@ export class CardapioImpressaoComponent {
   protected readonly preco = precoImpresso;
   /** Antes de abrir a impressão: páginas (1 ou 2) que nem na escala mínima couberam. */
   readonly naoCouberam = output<number[]>();
-  /** A janela de impressão fechou (impressa, salva ou cancelada). */
+  /** A janela de impressão fechou (impressa, salva ou cancelada), ou o PDF foi baixado. */
   readonly terminou = output<void>();
+  /** O PDF não pôde ser gerado. */
+  readonly falhou = output<void>();
+  /** No computador abre a impressão; no celular baixa o PDF. */
+  readonly modo = input<'imprimir' | 'pdf'>('imprimir');
 
   constructor() {
     // Abre a impressão sozinho quando o cardápio, as imagens e as fontes estiverem prontos.
@@ -234,14 +240,40 @@ export class CardapioImpressaoComponent {
         return;
       }
       impresso = true;
-      setTimeout(() => void this.quandoPronto().then((naoCouberam) => this.imprimir(naoCouberam)), 0);
+      setTimeout(() => void this.quandoPronto().then((naoCouberam) => this.exportar(naoCouberam)), 0);
     });
   }
 
-  private imprimir(naoCouberam: number[]): void {
+  private async exportar(naoCouberam: number[]): Promise<void> {
     this.naoCouberam.emit(naoCouberam);
+    if (this.modo() === 'pdf') {
+      try {
+        await this.baixarPdf();
+      } catch {
+        this.falhou.emit();
+      }
+      this.terminou.emit();
+      return;
+    }
+    // No celular o print() volta na hora, com a tela de impressão ainda aberta:
+    // o cardápio só sai da página quando ela fecha.
+    window.addEventListener('afterprint', () => this.terminou.emit(), { once: true });
     window.print();
-    this.terminou.emit();
+  }
+
+  /** Cada página vira uma imagem nítida numa folha A4 do PDF. */
+  private async baixarPdf(): Promise<void> {
+    const [{ toCanvas }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const paginas = [...this.elemento.nativeElement.querySelectorAll<HTMLElement>('.pagina')];
+    for (const [indice, pagina] of paginas.entries()) {
+      const imagem = await toCanvas(pagina, { pixelRatio: NITIDEZ_DO_PDF, backgroundColor: '#fff' });
+      if (indice > 0) {
+        pdf.addPage();
+      }
+      pdf.addImage(imagem.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    }
+    pdf.save('cardapio-pede-pizza.pdf');
   }
 
   private async quandoPronto(): Promise<number[]> {
