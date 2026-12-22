@@ -118,6 +118,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
       flex: 1;
       min-height: 0;
       overflow-y: auto;
+      overscroll-behavior: none;
       padding: 16px 16px 0;
       display: flex;
       flex-direction: column;

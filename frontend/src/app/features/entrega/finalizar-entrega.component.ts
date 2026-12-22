@@ -246,11 +246,11 @@ function refriLataOuLitro(nome: string): boolean {
               · com entrega
             }
           </span>
-          <app-botao [desabilitado]="!servico.temComida() || funcionamento.aberta() === false" (acionar)="continuar()">Continuar</app-botao>
+          <app-botao [desabilitado]="!podeSeguir()" (acionar)="continuar()">Continuar</app-botao>
         </div>
       </app-barra-acao>
     } @else {
-      <app-barra-acao [clara]="true" [desabilitado]="enviando() || funcionamento.aberta() === false" (acionar)="confirmar()">
+      <app-barra-acao [clara]="true" [desabilitado]="enviando() || !podeSeguir()" (acionar)="confirmar()">
         Revisar pedido · {{ servico.total() | moeda }}
       </app-barra-acao>
     }
@@ -778,6 +778,16 @@ export class FinalizarEntregaComponent {
   protected readonly enviando = signal(false);
   protected readonly revisando = signal(false);
   protected readonly etapa = signal<1 | 2>(1);
+  /**
+   * Dá para seguir só com comida na sacola, a pizzaria aberta e algo de valor: um pedido de R$ 0,00 só vale
+   * quando foi todo pago com pontos.
+   */
+  protected readonly podeSeguir = computed(
+    () =>
+      this.servico.temComida() &&
+      this.funcionamento.aberta() !== false &&
+      (this.servico.total() > 0 || this.servico.pontosUsados() > 0),
+  );
   /** Quanto os itens custariam sem os pontos: os trocados a preço cheio, com a borda. */
   protected readonly itensSemPontos = computed(() =>
     this.servico.itens().reduce((soma, item) => soma + (item.precoCheio ?? item.preco) * item.quantidade, 0),
@@ -855,7 +865,7 @@ export class FinalizarEntregaComponent {
       this.router.navigateByUrl(ROTAS.entrega.inicio);
       return;
     }
-    if (!this.servico.temComida() || this.funcionamento.aberta() === false) {
+    if (!this.podeSeguir()) {
       return;
     }
     this.erro.set(null);
@@ -870,7 +880,7 @@ export class FinalizarEntregaComponent {
 
   /** "Revisar pedido": confere endereço e troco e abre a revisão. */
   protected confirmar(): void {
-    if (!this.servico.temComida() || this.funcionamento.aberta() === false) {
+    if (!this.podeSeguir()) {
       return;
     }
     if (!this.servico.retirada() && (this.rua().trim().length < 3 || this.bairro().trim().length < 2)) {
