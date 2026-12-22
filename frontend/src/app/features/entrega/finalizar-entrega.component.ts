@@ -3,13 +3,16 @@ import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { ROTAS } from '../../core/config/caminhos';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBanknote, lucideBike, lucideClock, lucideCreditCard, lucideStore } from '@ng-icons/lucide';
+import { lucideBanknote, lucideBike, lucideChevronLeft, lucideCreditCard, lucideMapPin, lucidePlus, lucideStar, lucideStore } from '@ng-icons/lucide';
 import { iconePix } from '../../shared/icones/icone-pix';
 import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
+import { BotaoComponent } from '../../shared/botao/botao.component';
+import { CartaoOpcaoComponent } from '../../shared/escolha/cartao-opcao.component';
 import { descreverDuracao } from '../../shared/util/data';
 import { formatarValorDigitado, lerValorEmReais } from '../../shared/util/texto';
 import { MoedaPipe } from '../../shared/moeda.pipe';
@@ -18,157 +21,214 @@ import { EntregaService, ItemCarrinho } from './entrega.service';
 
 const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 
+/** Refri em lata ("LT", "lata") ou de 1 litro; sucos e águas ficam de fora. */
+function refriLataOuLitro(nome: string): boolean {
+  return /\b(lt|lata)\b|\b1\s?l\b/i.test(nome) && !/suco|água|agua/i.test(nome);
+}
+
 @Component({
   selector: 'app-finalizar-entrega',
-  imports: [BarraAcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon, SimNaoComponent],
-  viewProviders: [provideIcons({ lucideBanknote, lucideBike, lucideClock, lucideCreditCard, iconePix, lucideStore })],
+  imports: [BarraAcaoComponent, BotaoComponent, CartaoOpcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon, NgTemplateOutlet, SimNaoComponent],
+  viewProviders: [provideIcons({ lucideBanknote, lucideBike, lucideChevronLeft, lucideCreditCard, iconePix, lucideMapPin, lucidePlus, lucideStar, lucideStore })],
   template: `
-    <section class="bloco">
-      <div class="cabecalho-sacola">
-        <h1>Seu pedido</h1>
-      </div>
-      <ul class="itens">
-        @for (item of servico.itens(); track item.chave) {
-          <li class="item">
-            <span class="titulo-item">{{ tituloItem(item) }}</span>
-            <strong class="preco-item">
-              @if (item.porPontos) {
-                {{ pontosTexto((item.pontos ?? 0) * item.quantidade) }} <small>pts</small>
-              } @else {
-                {{ item.preco * item.quantidade | moeda }}
+    <!-- A sacola vai em 2 etapas: os itens; depois entrega e pagamento. No fim, a revisão. -->
+    @if (etapa() > 1) {
+      <button type="button" class="voltar-etapa" (click)="voltarEtapa()">
+        <ng-icon name="lucideChevronLeft" aria-hidden="true" />
+        Voltar
+      </button>
+    }
+
+    @if (etapa() === 1) {
+      <section class="bloco">
+        <div class="cabecalho-sacola">
+          <h1>Seu pedido</h1>
+        </div>
+        <ul class="itens">
+          @for (item of servico.itens(); track item.chave) {
+            <li class="item">
+              <span class="titulo-item">{{ tituloItem(item) }}</span>
+              <strong class="preco-item">
+                @if (item.porPontos) {
+                  {{ pontosTexto((item.pontos ?? 0) * item.quantidade) }} <small>pts</small>
+                  @if (item.dinheiro) {
+                    + {{ item.dinheiro * item.quantidade | moeda }}
+                  }
+                } @else {
+                  {{ item.preco * item.quantidade | moeda }}
+                }
+              </strong>
+              @if (descricaoItem(item); as descricao) {
+                <span class="descricao-item">{{ descricao }}</span>
               }
-            </strong>
-            @if (descricaoItem(item); as descricao) {
-              <span class="descricao-item">{{ descricao }}</span>
-            }
-            <span class="rodape-item">
-              @if (servico.rotaDeEdicao(item.chave); as rota) {
-                <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
-              }
-              <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só dá para tirar. -->
-              @if (item.porPontos || item.pontosBorda !== null) {
-                <button type="button" class="alterar-item" (click)="servico.removerItem(item.chave)">Remover</button>
-              } @else {
-                <app-contador-quantidade
-                  class="contador-item"
-                  [capsula]="true"
-                  [quantidade]="item.quantidade"
-                  [lixeiraNoMinimo]="true"
-                  (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
-                  (remover)="servico.removerItem(item.chave)"
-                />
-              }
-            </span>
-            @if (item.pontosBorda !== null) {
-              <span class="pontos-item">
-                <button type="button" class="pilula-pontos ativa" (click)="servico.tirarBordaPorPontos(item.chave)">
-                  ✓ Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts) · Remover
-                </button>
+              <span class="rodape-item">
+                @if (servico.rotaDeEdicao(item.chave); as rota) {
+                  <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
+                }
+                <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só dá para tirar. -->
+                @if (item.porPontos || item.pontosBorda !== null) {
+                  <button type="button" class="alterar-item" (click)="servico.removerItem(item.chave)">Remover</button>
+                } @else {
+                  <app-contador-quantidade
+                    class="contador-item"
+                    [capsula]="true"
+                    [quantidade]="item.quantidade"
+                    [lixeiraNoMinimo]="true"
+                    (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
+                    (remover)="servico.removerItem(item.chave)"
+                  />
+                }
               </span>
-            }
-          </li>
-        } @empty {
-          <li class="vazio">Seu carrinho está vazio.</li>
+              @if (item.pontosBorda !== null) {
+                <span class="pontos-item">
+                  <button type="button" class="pilula-pontos ativa" (click)="servico.tirarBordaPorPontos(item.chave)">
+                    ✓ Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts) · Remover
+                  </button>
+                </span>
+              }
+            </li>
+          } @empty {
+            <li class="vazio">Seu carrinho está vazio.</li>
+          }
+        </ul>
+        <app-botao [larga]="true" (acionar)="adicionarMais()">Adicionar mais itens</app-botao>
+        @if (servico.itens().length > 0 && !servico.temComida()) {
+          <p class="erro" role="alert">Adicione pelo menos uma pizza ou um calzone. Não enviamos pedido só de bebidas.</p>
         }
-      </ul>
+      </section>
+
+      @if (sugestoes().length > 0) {
+        <section class="bloco">
+          <h2>Peça também</h2>
+          <ul class="sugestoes">
+            @for (linha of sugestoes(); track linha.chave) {
+              <li>
+                <span class="sugestao-nome">{{ linha.nome }}</span>
+                <span class="sugestao-rodape">
+                  <span class="sugestao-preco">{{ linha.preco | moeda }}</span>
+                  <button type="button" class="sugestao-mais" [attr.aria-label]="'Adicionar ' + linha.nome" (click)="servico.adicionar(linha.chave)">
+                    <ng-icon name="lucidePlus" />
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="bloco">
+        <app-campo-observacao [(valor)]="observacao" [linhas]="2" />
+      </section>
+
+      <section class="bloco">
+        <h2>Resumo de valores</h2>
+        <ng-container [ngTemplateOutlet]="resumo" />
+      </section>
+    }
+
+    @if (etapa() === 2) {
+      <section class="bloco">
+        <h2>Como você quer receber?</h2>
+        <div class="opcoes-receber" role="radiogroup" aria-label="Entrega ou retirada">
+          <app-cartao-opcao
+            titulo="Entrega"
+            icone="lucideBike"
+            [detalhe]="servico.tempos() ? duracao(servico.tempos()!.entregaMin) : null"
+            [valor]="servico.taxa() | moeda"
+            [ativa]="!servico.retirada()"
+            (escolher)="mudarRecebimento(false)"
+          />
+          <app-cartao-opcao
+            titulo="Retirada na pizzaria"
+            icone="lucideStore"
+            [detalhe]="servico.tempos() ? duracao(servico.tempos()!.retiradaMin) : null"
+            valor="Grátis"
+            [ativa]="servico.retirada()"
+            (escolher)="mudarRecebimento(true)"
+          />
+        </div>
+        <p class="somente-delivery">
+          Pedidos aqui são só para entrega ou retirada. Para comer no salão, o pedido deve ser feito direto ao atendente.
+        </p>
+      </section>
+
+      @if (!servico.retirada()) {
+        <section class="bloco">
+          <h2>Endereço de entrega</h2>
+          <div class="grade">
+            <label class="larga">
+              <span>Rua *</span>
+              <input type="text" autocomplete="address-line1" [value]="rua()" (input)="rua.set(valor($event)); erro.set(null)" />
+            </label>
+            <label>
+              <span>Número</span>
+              <input type="text" inputmode="numeric" autocomplete="address-line2" [value]="numero()" (input)="numero.set(valor($event))" />
+            </label>
+            <label>
+              <span>Bairro *</span>
+              <input type="text" [value]="bairro()" (input)="bairro.set(valor($event)); erro.set(null)" />
+            </label>
+            <label class="larga">
+              <span>Ponto de referência</span>
+              <input type="text" [value]="complemento()" (input)="complemento.set(valor($event))" />
+            </label>
+          </div>
+        </section>
+      }
+
+      <!-- Tudo pago com pontos e sem taxa: não há o que pagar. -->
+      @if (!semPagamento()) {
+      <section class="bloco">
+        <h2>Pagamento</h2>
+        <div class="formas" role="radiogroup" aria-label="Forma de pagamento">
+          @for (forma of formas; track forma) {
+            <app-cartao-opcao
+              [compacta]="true"
+              [titulo]="rotulo(forma)"
+              [icone]="iconeDaForma[forma]"
+              [ativa]="pagamento() === forma"
+              (escolher)="pagamento.set(forma); erro.set(null)"
+            />
+          }
+        </div>
+        @if (pagamento() === 'DINHEIRO') {
+          <div class="sub-pergunta">
+            <p class="pergunta">Precisa de troco?</p>
+            <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
+            @if (querTroco()) {
+              <label class="larga">
+                <span>Troco para quanto? (R$) *</span>
+                <input type="text" inputmode="numeric" placeholder="0,00" [value]="trocoTexto()" (input)="digitarTroco($event)" />
+              </label>
+              @if (troco(); as valorTroco) {
+                <p class="aviso-retirada">Levaremos {{ valorTroco | moeda }} de troco.</p>
+              }
+            }
+          </div>
+        }
+      </section>
+      }
+
+      <section class="bloco">
+        <h2>Resumo de valores</h2>
+        <ng-container [ngTemplateOutlet]="resumo" />
+      </section>
+    }
+
+    <ng-template #resumo>
       <div class="totais">
-        <span>Subtotal</span><span>{{ servico.subtotal() | moeda }}</span>
+        <!-- Com pontos: os itens a preço cheio e, abaixo, quanto os pontos descontaram. -->
+        <span>Total dos itens</span><span>{{ itensSemPontos() | moeda }}</span>
         @if (servico.pontosUsados() > 0) {
-          <span>Pontos usados</span><span>-{{ pontosTexto(servico.pontosUsados()) }} pts</span>
+          <span>Pontos usados</span>
+          <span class="desconto-pontos">-{{ descontoDosPontos() | moeda }}</span>
         }
         @if (!servico.retirada()) {
           <span>Taxa de entrega</span><span>{{ servico.taxaAtual() | moeda }}</span>
         }
         <strong class="total">Total</strong><strong class="total">{{ servico.total() | moeda }}</strong>
       </div>
-      @if (servico.itens().length > 0 && !servico.temComida()) {
-        <p class="erro" role="alert">Adicione pelo menos uma pizza ou um calzone. Não enviamos pedido só de bebidas.</p>
-      }
-    </section>
-
-    <section class="bloco">
-      <h2>Como você quer receber?</h2>
-      <div class="formas duas" role="radiogroup" aria-label="Entrega ou retirada">
-        <button type="button" role="radio" [attr.aria-checked]="!servico.retirada()" [class.ativa]="!servico.retirada()" (click)="servico.retirada.set(false)">
-          <ng-icon name="lucideBike" />
-          Entrega
-        </button>
-        <button type="button" role="radio" [attr.aria-checked]="servico.retirada()" [class.ativa]="servico.retirada()" (click)="servico.retirada.set(true)">
-          <ng-icon name="lucideStore" />
-          Retirada
-        </button>
-      </div>
-      <div class="box-info">
-        @if (servico.tempos(); as tempos) {
-          <p class="tempo-medio">
-            <ng-icon name="lucideClock" aria-hidden="true" />
-            {{ servico.retirada() ? 'Tempo médio de retirada: ' : 'Tempo médio de entrega: ' }}
-            <strong>{{ duracao(servico.retirada() ? tempos.retiradaMin : tempos.entregaMin) }}</strong>
-          </p>
-        }
-        <p class="somente-delivery">
-          Pedidos aqui são só para entrega ou retirada. Para comer no salão, o pedido deve ser feito direto ao atendente.
-        </p>
-      </div>
-    </section>
-
-    @if (!servico.retirada()) {
-    <section class="bloco">
-      <h2>Endereço de entrega</h2>
-      <div class="grade">
-        <label class="larga">
-          <span>Rua *</span>
-          <input type="text" autocomplete="address-line1" [value]="rua()" (input)="rua.set(valor($event))" />
-        </label>
-        <label>
-          <span>Número</span>
-          <input type="text" inputmode="numeric" autocomplete="address-line2" [value]="numero()" (input)="numero.set(valor($event))" />
-        </label>
-        <label>
-          <span>Bairro *</span>
-          <input type="text" [value]="bairro()" (input)="bairro.set(valor($event))" />
-        </label>
-        <label class="larga">
-          <span>Ponto de referência</span>
-          <input type="text" [value]="complemento()" (input)="complemento.set(valor($event))" />
-        </label>
-      </div>
-    </section>
-    }
-
-    <!-- Tudo pago com pontos e sem taxa: não há o que pagar. -->
-    @if (!semPagamento()) {
-    <section class="bloco">
-      <h2>Qual vai ser a forma de pagamento?</h2>
-      <div class="formas" role="radiogroup" aria-label="Forma de pagamento">
-        @for (forma of formas; track forma) {
-          <button type="button" role="radio" class="forma-principal" [attr.aria-checked]="pagamento() === forma" [class.ativa]="pagamento() === forma" (click)="pagamento.set(forma)">
-            <ng-icon [name]="iconeDaForma[forma]" aria-hidden="true" />
-            {{ rotulo(forma) }}
-          </button>
-        }
-      </div>
-      @if (pagamento() === 'DINHEIRO') {
-        <div class="sub-pergunta">
-        <p class="pergunta">Precisa de troco?</p>
-        <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
-        @if (querTroco()) {
-          <label class="larga">
-            <span>Troco para quanto? (R$) *</span>
-            <input type="text" inputmode="numeric" placeholder="0,00" [value]="trocoTexto()" (input)="digitarTroco($event)" />
-          </label>
-          @if (troco(); as valorTroco) {
-            <p class="aviso-retirada">Levaremos {{ valorTroco | moeda }} de troco.</p>
-          }
-        }
-        </div>
-      }
-    </section>
-    }
-
-    <section class="bloco">
-      <app-campo-observacao [(valor)]="observacao" [linhas]="2" />
-    </section>
+    </ng-template>
 
     @if (funcionamento.aberta() === false) {
       <p class="erro" role="alert">Estamos fechados agora. Os pedidos voltam quando abrirmos.</p>
@@ -176,37 +236,293 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       <p class="erro" role="alert">{{ erro() }}</p>
     }
 
-    <app-barra-acao [clara]="true" [desabilitado]="enviando() || !servico.temComida() || funcionamento.aberta() === false" (acionar)="confirmar()">
-      <span class="acao">
-        <span>{{ enviando() ? 'Enviando...' : 'Confirmar' }}</span>
-        <span>{{ servico.total() | moeda }}</span>
-      </span>
-    </app-barra-acao>
+    @if (etapa() === 1) {
+      <!-- Barra branca: o total à esquerda e "Continuar" à direita. -->
+      <app-barra-acao [clara]="true" [semAcao]="true">
+        <div antesDoBotao class="rodape-etapa">
+          <span class="rodape-total">
+            <strong>{{ servico.total() | moeda }}</strong>
+            @if (!servico.retirada()) {
+              · com entrega
+            }
+          </span>
+          <app-botao [desabilitado]="!servico.temComida() || funcionamento.aberta() === false" (acionar)="continuar()">Continuar</app-botao>
+        </div>
+      </app-barra-acao>
+    } @else {
+      <app-barra-acao [clara]="true" [desabilitado]="enviando() || funcionamento.aberta() === false" (acionar)="confirmar()">
+        Revisar pedido · {{ servico.total() | moeda }}
+      </app-barra-acao>
+    }
+
+    <!-- Revisão antes de enviar: sobe de baixo, com o resumo da entrega e do pagamento. -->
+    @if (revisando()) {
+      <div class="revisao-fundo" (click)="revisando.set(false)"></div>
+      <section class="revisao" role="dialog" aria-modal="true" aria-labelledby="titulo-revisao" (keydown.escape)="revisando.set(false)">
+        <span class="revisao-alca" aria-hidden="true"></span>
+        <h2 id="titulo-revisao">Revise o seu pedido</h2>
+        <ul class="revisao-linhas">
+          <li>
+            <ng-icon [name]="servico.retirada() ? 'lucideStore' : 'lucideBike'" aria-hidden="true" />
+            <span>
+              <strong>{{ servico.retirada() ? 'Retirada na pizzaria' : 'Entrega' }}</strong>
+              @if (servico.tempos(); as tempos) {
+                <small>{{ duracao(servico.retirada() ? tempos.retiradaMin : tempos.entregaMin) }}</small>
+              }
+            </span>
+          </li>
+          @if (!servico.retirada()) {
+            <li>
+              <ng-icon name="lucideMapPin" aria-hidden="true" />
+              <span>
+                <strong>{{ rua().trim() }}{{ numero().trim() ? ', ' + numero().trim() : '' }}</strong>
+                <small>{{ bairro().trim() }}{{ complemento().trim() ? ' · ' + complemento().trim() : '' }}</small>
+              </span>
+            </li>
+          }
+          @if (servico.pontosUsados() > 0) {
+            <li>
+              <ng-icon name="lucideStar" aria-hidden="true" />
+              <span>
+                <strong>Pontos usados</strong>
+                <small>{{ pontosTexto(servico.pontosUsados()) }} pts</small>
+              </span>
+            </li>
+          }
+          <li>
+            <ng-icon [name]="semPagamento() ? 'lucideStar' : iconeDaForma[pagamento()]" aria-hidden="true" />
+            <span>
+              <strong>Pagamento</strong>
+              <small>
+                @if (semPagamento()) {
+                  Nada a pagar
+                } @else {
+                  {{ rotulo(pagamento()) }}
+                  @if (pagamento() === 'DINHEIRO' && querTroco() && troco() > 0) {
+                    · troco de {{ troco() | moeda }}
+                  }
+                }
+              </small>
+            </span>
+            <span class="revisao-total">{{ servico.total() | moeda }}</span>
+          </li>
+        </ul>
+        <app-botao [larga]="true" [desabilitado]="enviando()" (acionar)="enviar()">
+          {{ enviando() ? 'Enviando...' : 'Fazer pedido' }}
+        </app-botao>
+        <app-botao class="revisao-alterar" variante="texto" [larga]="true" (acionar)="revisando.set(false)">Alterar pedido</app-botao>
+      </section>
+    }
   `,
   styles: `
+    /* "Voltar" pequeno no topo: a seta encosta na margem do conteúdo, como os títulos. */
+    .voltar-etapa {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      align-self: start;
+      margin: 12px 0 0 -5px;
+      padding: 4px 0;
+      border: 0;
+      background: none;
+      color: #6b6b6b;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .voltar-etapa ng-icon {
+      font-size: 18px;
+    }
+    /* Sugestões em faixa que rola para o lado: nome em cima, preço e + embaixo, sem se sobrepor. */
+    .sugestoes {
+      display: flex;
+      gap: 10px;
+      margin: 0 -16px;
+      padding: 2px 16px 4px;
+      list-style: none;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding: 0 16px;
+      scrollbar-width: none;
+    }
+    .sugestoes::-webkit-scrollbar {
+      display: none;
+    }
+    .sugestoes li {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      /* Poucos cartões dividem a largura toda; muitos ficam com 140px e rolam. */
+      flex: 1 0 140px;
+      box-sizing: border-box;
+      padding: 12px;
+      border: 1px solid #ececec;
+      border-radius: 12px;
+      background: #fff;
+      scroll-snap-align: start;
+    }
+    .sugestao-nome {
+      display: -webkit-box;
+      min-height: calc(2 * 1.35em);
+      overflow: hidden;
+      font-size: 14px;
+      line-height: 1.35;
+      color: #2a2a2a;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .sugestao-rodape {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sugestao-preco {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f1f1f;
+      white-space: nowrap;
+    }
+    .sugestao-mais {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid #e2e2e2;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--cor-marca, #5c1616);
+      cursor: pointer;
+    }
+    .sugestao-mais:hover {
+      border-color: var(--cor-marca, #5c1616);
+    }
+    .sugestao-mais ng-icon {
+      font-size: 16px;
+    }
+    .totais .desconto-pontos {
+      color: #2e7d32;
+    }
+    .opcoes-receber {
+      display: grid;
+      gap: 10px;
+    }
+    /* Selecionada fica vinho, como as formas de pagamento e os outros botões de escolha. */
+    .rodape-etapa {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+      max-width: 560px;
+    }
+    .rodape-total {
+      font-size: 14px;
+      color: #6e6862;
+      white-space: nowrap;
+    }
+    .rodape-total strong {
+      font-size: 17px;
+      color: #1f1f1f;
+    }
+    .revisao-fundo {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .revisao {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 31;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
+      border-radius: 16px 16px 0 0;
+      background: #fff;
+      animation: subir 0.2s ease-out;
+    }
+    @keyframes subir {
+      from {
+        transform: translateY(100%);
+      }
+    }
+    .revisao-alca {
+      display: block;
+      width: 40px;
+      height: 4px;
+      margin: 0 auto 16px;
+      border-radius: 2px;
+      background: #dcdcdc;
+    }
+    .revisao h2 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600;
+      color: #1f1f1f;
+    }
+    .revisao-linhas {
+      margin: 0 0 20px;
+      padding: 0;
+      list-style: none;
+    }
+    .revisao-linhas li {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 0;
+    }
+    .revisao-linhas ng-icon {
+      flex: none;
+      font-size: 22px;
+      color: #2a2a2a;
+    }
+    .revisao-linhas li > span:not(.revisao-total) {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    .revisao-linhas strong {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1f1f1f;
+    }
+    .revisao-linhas small {
+      font-size: 14px;
+      color: #7a7a7a;
+    }
+    .revisao-total {
+      margin-left: auto;
+      align-self: flex-end;
+      font-size: 15px;
+      color: #2a2a2a;
+      white-space: nowrap;
+    }
+    .revisao-alterar {
+      margin-top: 4px;
+    }
     .pergunta {
       margin: 4px 0 0;
       font-size: 15px;
       font-weight: 600;
       color: #2a2a2a;
     }
+    /* Texto sempre no centro, como em "Ver sacola". */
     .acao {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      white-space: nowrap;
       align-items: center;
       width: 100%;
-    }
-    .formas.duas {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .formas.duas button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .formas.duas ng-icon {
-      font-size: 18px;
     }
     .somente-delivery {
       margin: 0;
@@ -363,36 +679,10 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       font-weight: 700;
     }
     /* Tempo médio + aviso do salão num box informativo sutil. */
-    .box-info {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 12px;
-    }
-    .tempo-medio {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin: 0;
-      font-size: 14px;
-      color: #2a2a2a;
-    }
-    .tempo-medio ng-icon {
-      color: var(--cor-marca, #5c1616);
-      font-size: 15px;
-    }
-    .tempo-medio strong {
-      font-variant-numeric: tabular-nums;
-    }
     .box-info .somente-delivery {
       margin: 0;
       font-size: 12.5px;
       line-height: 1.45;
-    }
-    .ajustar {
-      color: var(--cor-marca, #5c1616);
-      font-size: 14px;
-      font-weight: 600;
     }
     .grade {
       display: grid;
@@ -432,16 +722,6 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
-    .forma-principal {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-    }
-    .forma-principal ng-icon {
-      font-size: 17px;
-      opacity: 0.85;
-    }
     /* Pergunta complementar (cartão / troco) agrupada num card suave. */
     .sub-pergunta {
       display: flex;
@@ -451,20 +731,6 @@ const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
     }
     .sub-pergunta .pergunta {
       margin: 0;
-    }
-    .formas button {
-      height: 44px;
-      border: 1px solid #d9d0c2;
-      border-radius: 10px;
-      background: #fff;
-      font: inherit;
-      color: #6b6b6b;
-      cursor: pointer;
-    }
-    .formas button.ativa {
-      border-color: var(--cor-marca, #5c1616);
-      background: var(--cor-marca, #5c1616);
-      color: #fff;
     }
     .erro {
       margin: 0 0 12px;
@@ -510,6 +776,22 @@ export class FinalizarEntregaComponent {
   protected readonly troco = computed(() => Math.max((this.trocoPara() ?? 0) - this.servico.total(), 0));
   protected readonly erro = signal<string | null>(null);
   protected readonly enviando = signal(false);
+  protected readonly revisando = signal(false);
+  protected readonly etapa = signal<1 | 2>(1);
+  /** Quanto os itens custariam sem os pontos: os trocados a preço cheio, com a borda. */
+  protected readonly itensSemPontos = computed(() =>
+    this.servico.itens().reduce((soma, item) => soma + (item.precoCheio ?? item.preco) * item.quantidade, 0),
+  );
+  protected readonly descontoDosPontos = computed(() => Math.max(this.itensSemPontos() - this.servico.subtotal(), 0));
+  /** Refrigerantes em lata e de 1L que ainda não estão na sacola, dos mais baratos para os mais caros. */
+  protected readonly sugestoes = computed(() => {
+    const naSacola = new Set(this.servico.itens().map((item) => item.produtoId));
+    return this.servico
+      .linhas()
+      .filter((linha) => linha.grupo === 'Bebidas' && refriLataOuLitro(linha.nome) && !naSacola.has(linha.produtoId))
+      .sort((a, b) => a.preco - b.preco || a.nome.localeCompare(b.nome))
+      .slice(0, 8);
+  });
 
   constructor() {
     if (!this.servico.cliente()) {
@@ -552,7 +834,23 @@ export class FinalizarEntregaComponent {
     return (evento.target as HTMLInputElement).value;
   }
 
-  protected confirmar(): void {
+  /** Trocar entrega/retirada apaga o aviso da escolha anterior (ex.: endereço que faltava). */
+  protected mudarRecebimento(retirada: boolean): void {
+    this.servico.retirada.set(retirada);
+    this.erro.set(null);
+  }
+
+  protected adicionarMais(): void {
+    this.router.navigateByUrl(ROTAS.entrega.inicio);
+  }
+
+  protected voltarEtapa(): void {
+    this.erro.set(null);
+    this.irPara(1);
+  }
+
+  /** "Continuar" dos itens para a entrega e o pagamento. */
+  protected continuar(): void {
     if (this.servico.itens().length === 0) {
       this.router.navigateByUrl(ROTAS.entrega.inicio);
       return;
@@ -560,8 +858,22 @@ export class FinalizarEntregaComponent {
     if (!this.servico.temComida() || this.funcionamento.aberta() === false) {
       return;
     }
-    const retirada = this.servico.retirada();
-    if (!retirada && (this.rua().trim().length < 3 || this.bairro().trim().length < 2)) {
+    this.erro.set(null);
+    this.irPara(2);
+  }
+
+  private irPara(etapa: 1 | 2): void {
+    this.etapa.set(etapa);
+    document.querySelector('.conteudo')?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }
+
+  /** "Revisar pedido": confere endereço e troco e abre a revisão. */
+  protected confirmar(): void {
+    if (!this.servico.temComida() || this.funcionamento.aberta() === false) {
+      return;
+    }
+    if (!this.servico.retirada() && (this.rua().trim().length < 3 || this.bairro().trim().length < 2)) {
       this.erro.set('Preencha rua e bairro para a entrega.');
       return;
     }
@@ -574,6 +886,15 @@ export class FinalizarEntregaComponent {
       return;
     }
     this.erro.set(null);
+    this.revisando.set(true);
+  }
+
+  /** "Fazer pedido" na revisão: envia de fato. */
+  protected enviar(): void {
+    if (this.enviando()) {
+      return;
+    }
+    const retirada = this.servico.retirada();
     this.enviando.set(true);
     this.servico
       .criarPedido(
@@ -589,6 +910,7 @@ export class FinalizarEntregaComponent {
         next: (pedido) => this.router.navigateByUrl(ROTAS.entrega.pedido(pedido.id)),
         error: (erro: HttpErrorResponse) => {
           this.enviando.set(false);
+          this.revisando.set(false);
           if (erro.status === 401) {
             this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.finalizar } });
             return;

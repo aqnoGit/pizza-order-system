@@ -104,6 +104,10 @@ export interface ItemCarrinho {
   pontos: number | null;
   /** Pontos da borda trocada por pontos numa pizza paga. */
   pontosBorda: number | null;
+  /** Parte em dinheiro de um item trocado por pontos (a pizza grande). */
+  dinheiro?: number;
+  /** Preço de uma unidade sem pontos (com a borda, mesmo se ela foi trocada por pontos). */
+  precoCheio?: number;
 }
 
 export function chaveItem(produtoId: string, tamanho: TamanhoEntrega | null, bordaId: string | null): string {
@@ -272,6 +276,8 @@ export class EntregaService {
         // Pizza de pontos com borda de pontos: a borda soma nos pontos da pizza.
         pontos: pontosPizza === null ? null : pontosPizza + (porPontos && pontosBorda !== null ? pontosBorda : 0),
         pontosBorda: porPontos ? null : pontosBorda,
+        dinheiro: porPontos ? this.dinheiroNaTroca(pizza.tamanho) : 0,
+        precoCheio: this.precoPizza(pizza.tamanho, pizza.saboresIds, pizza.bordaId),
       });
     }
     return itens;
@@ -285,9 +291,9 @@ export class EntregaService {
     ),
   );
   readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
-  /** Só o que é pago em dinheiro: os itens trocados por pontos não entram. */
+  /** Só o que é pago em dinheiro: dos itens trocados por pontos entra só a parte em dinheiro (pizza grande). */
   readonly subtotal = computed(() =>
-    this.itens().reduce((soma, item) => soma + (item.porPontos ? 0 : item.preco * item.quantidade), 0),
+    this.itens().reduce((soma, item) => soma + (item.porPontos ? (item.dinheiro ?? 0) : item.preco) * item.quantidade, 0),
   );
   readonly tempos = signal<TemposDelivery | null>(null);
 
@@ -311,6 +317,11 @@ export class EntregaService {
       (id) => this.linhas().find((linha) => linha.produtoId === id && linha.tamanho === tamanho)?.pontos ?? null,
     );
     return pontos.length === 0 || pontos.includes(null) ? null : Math.max(...(pontos as number[]));
+  }
+
+  /** Quanto se paga em dinheiro numa pizza trocada por pontos: só a grande tem essa parte. */
+  dinheiroNaTroca(tamanho: TamanhoEntrega): number {
+    return this.linhas().find((linha) => linha.tamanho === tamanho && linha.pontos !== null)?.dinheiro ?? 0;
   }
 
   private pontosDaBorda(bordaId: string | null): number | null {

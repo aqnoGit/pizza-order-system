@@ -102,14 +102,11 @@ public class Pedido {
     }
 
     /**
-     * Pontos pelo valor pago nos itens do cardápio (promoção e itens trocados por pontos não contam), com os
-     * pontos por real do nível do cliente; a fração é descartada.
+     * Pontos pelo que foi pago em dinheiro nos itens do cardápio, com os pontos por real do nível do cliente;
+     * a fração é descartada. Promoção não conta, e o que foi pago com pontos não volta a virar pontos: o item
+     * trocado só conta pela parte em dinheiro (a da pizza grande), e a borda trocada já saiu do preço.
      */
     public int pontosQueRende(BigDecimal pontosPorReal) {
-        // Pedido em que algo foi trocado por pontos não acumula pontos.
-        if (pontosUsados() > 0) {
-            return 0;
-        }
         return itens.stream()
                 .filter(item -> item.getPromocaoId() == null)
                 .map(ItemPedido::subtotal)

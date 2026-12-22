@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { Router } from '@angular/router';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { MoedaPipe } from '../../shared/moeda.pipe';
+import { BotaoComponent } from '../../shared/botao/botao.component';
 import { BotaoSacolaComponent } from './botao-sacola.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { ModalComponent } from '../../shared/admin-ui/modal.component';
@@ -24,6 +25,8 @@ interface ItemDePontos {
   pontos: number;
   /** Os sabores custam valores diferentes: mostra o menor. */
   aPartirDe?: boolean;
+  /** Parte em dinheiro (a pizza grande). */
+  dinheiro?: number;
   acao: AcaoDePontos;
 }
 
@@ -36,7 +39,7 @@ interface SecaoDePontos {
 /** Cardápio de pontos: o saldo do cliente e os itens que ele pode trocar, direto para a sacola. */
 @Component({
   selector: 'app-pontos-entrega',
-  imports: [NgIcon, MoedaPipe, TituloPaginaComponent, ModalComponent, BotaoSacolaComponent],
+  imports: [NgIcon, MoedaPipe, TituloPaginaComponent, ModalComponent, BotaoSacolaComponent, BotaoComponent],
   viewProviders: [provideIcons({ lucideChevronDown })],
   host: { '[class.com-sacola]': 'mostrarSacola()' },
   template: `
@@ -77,7 +80,7 @@ interface SecaoDePontos {
             <span>Cada {{ 1 | moeda }} em produtos gera pontos conforme seu nível.</span>
           </li>
           <li>
-            <span>Centavos, taxa de entrega, promoções e pedidos com resgate não acumulam.</span>
+            <span>Centavos, taxa de entrega, promoções e itens pagos com pontos não acumulam.</span>
           </li>
           <li>
             <span>Os pontos são liberados após o pedido ser entregue e pago.</span>
@@ -123,13 +126,16 @@ interface SecaoDePontos {
                   @if (item.subtitulo) {
                     <span class="subtitulo">{{ item.subtitulo }}</span>
                   }
-                  <span class="custo">{{ item.aPartirDe ? 'a partir de ' : '' }}{{ texto(item.pontos) }} pts</span>
+                  <span class="custo">
+                    {{ item.aPartirDe ? 'a partir de ' : '' }}{{ texto(item.pontos) }} pts
+                    @if (item.dinheiro) {
+                      + {{ item.dinheiro | moeda }}
+                    }
+                  </span>
                 </span>
-                @if (item.pontos <= servico.pontosRestantes()) {
-                  <button type="button" class="resgatar" (click)="resgatar(item)">Resgatar</button>
-                } @else {
-                  <span class="falta">Faltam {{ texto(item.pontos - servico.pontosRestantes()) }} pts</span>
-                }
+                <app-botao class="resgatar" tamanho="pequeno" [desabilitado]="item.pontos > servico.pontosRestantes()" (acionar)="resgatar(item)">
+                  Resgatar
+                </app-botao>
               </li>
             }
           </ul>
@@ -161,6 +167,9 @@ interface SecaoDePontos {
     }
   `,
   styles: `
+    .resgatar {
+      flex: none;
+    }
     /* Espaço para a barra da sacola não cobrir o último item. */
     :host(.com-sacola) {
       display: block;
@@ -357,28 +366,6 @@ interface SecaoDePontos {
       color: #6b1d1d;
       font-variant-numeric: tabular-nums;
     }
-    .resgatar {
-      flex: none;
-      padding: 6px 16px;
-      border: none;
-      border-radius: 999px;
-      background: #6b1d1d;
-      color: #fff;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .resgatar:hover {
-      background: #5a1717;
-    }
-    .falta {
-      flex: none;
-      font-size: 13px;
-      color: #8c8680;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
     .escolha {
       display: grid;
       gap: 8px;
@@ -475,6 +462,7 @@ export class PontosEntregaComponent {
             nome: tamanho === 'GRANDE' ? 'Pizza Grande' : 'Pizza Média',
             pontos: Math.min(...valores),
             aPartirDe: new Set(valores).size > 1,
+            dinheiro: this.servico.dinheiroNaTroca(tamanho),
             acao: { tipo: 'pizza', tamanho },
           }];
     });

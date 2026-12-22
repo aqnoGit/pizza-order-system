@@ -64,7 +64,7 @@ public class PontosService {
             ItemPedidoRequest pedido = pedidos.get(indice);
             ItemPedido item = itens.get(indice);
             if (pedido.porPontos()) {
-                item.trocarPorPontos(custoEmPontos(item));
+                item.trocarPorPontos(custoEmPontos(item), ValorEmPontos.dinheiroDa(item.getTamanho()));
             } else if (pedido.bordaPorPontos()) {
                 if (item.getBordaId() == null) {
                     throw new ProdutoInvalidoException(ItemPedido.MENSAGEM_ITEM_SEM_BORDA);
@@ -136,13 +136,17 @@ public class PontosService {
                 LocalDateTime.now());
     }
 
-    /** Pontos do item inteiro: a pizza vale o sabor mais caro (como no preço), mais a borda se tiver. */
+    /**
+     * Pontos do item inteiro: a pizza vale o sabor mais caro (como no preço), mais a borda se tiver; na grande,
+     * a parte em dinheiro sai dos pontos.
+     */
     private int custoEmPontos(ItemPedido item) {
         if (item.getTamanho() == null) {
             return ValorEmPontos.de(produtoDoCardapio(item.getProdutoId()).precoPara(null));
         }
         int pizza = item.getSaboresIds().stream()
-                .mapToInt(saborId -> ValorEmPontos.de(produtoDoCardapio(saborId).precoPara(item.getTamanho())))
+                .mapToInt(saborId -> ValorEmPontos.daPizza(produtoDoCardapio(saborId).precoPara(item.getTamanho()),
+                        item.getTamanho()))
                 .max()
                 .orElseThrow(() -> new ProdutoInvalidoException(MENSAGEM_ITEM_SEM_TROCA));
         return item.getBordaId() == null ? pizza

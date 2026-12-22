@@ -143,6 +143,8 @@ export interface ProdutoApi {
   pontos?: number | null;
   pontosMedia?: number | null;
   pontosGrande?: number | null;
+  /** Na pizza grande por pontos, quanto ainda se paga em dinheiro. */
+  dinheiroGrande?: number | null;
 }
 
 export type GrupoCardapio = 'Pizza' | 'Calzone' | 'Bebidas' | 'Outros';
@@ -170,6 +172,8 @@ export interface LinhaCardapio {
   preco: number;
   /** Valor em pontos; null se não está no cardápio de pontos. */
   pontos: number | null;
+  /** Parte em dinheiro quando trocado por pontos (só a pizza grande tem). */
+  dinheiro?: number;
 }
 
 export function grupoDaCategoria(categoria: string): GrupoCardapio | 'Borda' {
@@ -205,7 +209,7 @@ export function linhasDoCardapio(produtos: ProdutoApi[]): LinhaCardapio[] {
         const tipoPizza: TipoPizzaEntrega = produto.categoria.toLowerCase().includes('doce') ? 'doce' : 'salgada';
         return [
           { ...base, tipoPizza, chave: `${produto.id}|MEDIA`, tamanho: 'MEDIA', rotulo: 'Média', preco: produto.precoMedia ?? 0, pontos: produto.pontosMedia ?? null },
-          { ...base, tipoPizza, chave: `${produto.id}|GRANDE`, tamanho: 'GRANDE', rotulo: 'Grande', preco: produto.precoGrande ?? 0, pontos: produto.pontosGrande ?? null },
+          { ...base, tipoPizza, chave: `${produto.id}|GRANDE`, tamanho: 'GRANDE', rotulo: 'Grande', preco: produto.precoGrande ?? 0, pontos: produto.pontosGrande ?? null, dinheiro: produto.dinheiroGrande ?? 0 },
         ];
       }
       return [{ ...base, tipoPizza: null, chave: produto.id, tamanho: null, rotulo: '', preco: produto.preco ?? 0, pontos: produto.pontos ?? null }];

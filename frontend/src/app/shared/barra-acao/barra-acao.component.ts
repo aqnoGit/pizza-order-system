@@ -34,6 +34,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       box-sizing: border-box;
       padding: 12px 16px;
       background: var(--cor-marca, #5c1616);
+      /* Sombra suave para cima, separando a barra fixa do conteúdo que rola por baixo. */
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
     }
     button {
       display: inline-flex;
@@ -69,7 +71,6 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     }
     .barra.clara {
       background: #fff;
-      border-top: 1px solid #ece6da;
     }
     .barra.clara button:not(.discreto) {
       min-height: 48px;

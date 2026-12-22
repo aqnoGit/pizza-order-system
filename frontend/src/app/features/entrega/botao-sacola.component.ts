@@ -42,7 +42,6 @@ import { EntregaService } from './entrega.service';
       position: relative;
       justify-self: start;
       display: inline-flex;
-      font-size: 26px;
     }
     .sacola-icone ng-icon {
       font-size: 26px;

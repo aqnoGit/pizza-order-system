@@ -6,11 +6,14 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { PedidoEntrega, rotuloDoStatus } from './dados';
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
+import { BotaoSacolaComponent } from './botao-sacola.component';
 import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-meus-pedidos-entrega',
-  imports: [TituloPaginaComponent, MoedaPipe, RouterLink],
+  imports: [TituloPaginaComponent, MoedaPipe, RouterLink, BotaoSacolaComponent],
+  host: { '[class.com-sacola]': 'mostrarSacola()' },
   template: `
     <app-titulo-pagina [fixo]="true">Meus pedidos</app-titulo-pagina>
 
@@ -36,8 +39,17 @@ import { EntregaService } from './entrega.service';
         }
       </ul>
     }
+
+    @if (mostrarSacola()) {
+      <app-botao-sacola />
+    }
   `,
   styles: `
+    /* Espaço para a barra da sacola não cobrir o último pedido. */
+    :host(.com-sacola) {
+      display: block;
+      padding-bottom: 80px;
+    }
     .aviso {
       color: #6b6b6b;
     }
@@ -99,6 +111,10 @@ import { EntregaService } from './entrega.service';
 })
 export class MeusPedidosEntregaComponent {
   protected readonly servico = inject(EntregaService);
+  private readonly funcionamento = inject(FuncionamentoService);
+  protected readonly mostrarSacola = computed(
+    () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
+  );
   private readonly router = inject(Router);
 
   /** Pedidos do cliente; sem cliente logado o recurso fica parado e a tela manda para o login. */

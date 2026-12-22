@@ -107,13 +107,28 @@ interface MensagemStatus {
             <ng-container [ngTemplateOutlet]="botaoZap" [ngTemplateOutletContext]="{ $implicit: link }" />
           }
           @if (pedido.status === 'AGUARDANDO_PAGAMENTO') {
-            <p class="aviso-atual centro">Pedido vai para a cozinha após confirmação do pagamento</p>
+            <p class="aviso-atual centro">O preparo começa após a confirmação do pagamento</p>
           }
         </section>
       }
 
       <section class="bloco">
         <h2>Resumo</h2>
+        <!-- Promoção (combo) aparece como uma linha só, com o que veio nela embaixo. -->
+        @if (promocoesDoPedido().length > 0) {
+          <div class="secao-itens">
+            <h3>Promoções</h3>
+            <ul class="itens">
+              @for (promocao of promocoesDoPedido(); track promocao.id) {
+                <li class="promocao">
+                  <span>{{ promocao.nome }}</span>
+                  <strong>{{ promocao.subtotal | moeda }}</strong>
+                  <small>{{ promocao.conteudo }}</small>
+                </li>
+              }
+            </ul>
+          </div>
+        }
         @for (secao of secoesItens(); track secao.titulo) {
           <div class="secao-itens">
             @if (secao.titulo) {
@@ -123,7 +138,9 @@ interface MensagemStatus {
               @for (item of secao.itens; track $index) {
                 <li>
                   <span>{{ item.quantidade }}x {{ rotuloItem(item) }}</span>
-                  @if (item.pontos) {
+                  @if (item.pontos && item.subtotal > 0) {
+                    <strong>{{ pontosTexto(item.pontos) }} pontos + {{ item.subtotal | moeda }}</strong>
+                  } @else if (item.pontos) {
                     <strong>{{ pontosTexto(item.pontos) }} pontos</strong>
                   } @else if (item.pontosBorda) {
                     <strong>{{ item.subtotal | moeda }} + {{ pontosTexto(item.pontosBorda) }} pontos</strong>
@@ -140,15 +157,13 @@ interface MensagemStatus {
             <span>Taxa de entrega</span><span>{{ pedido.taxa | moeda }}</span>
           }
           <strong class="total">Total</strong><strong class="total">{{ pedido.total | moeda }}</strong>
-          @if (pedido.pontosUsados || textoPontosGanhos(pedido)) {
-            <div class="bloco-pontos">
-              @if (pedido.pontosUsados) {
-                <span>Pontos usados</span><span>-{{ pontosTexto(pedido.pontosUsados) }} pts</span>
-              }
-              @if (textoPontosGanhos(pedido); as ganhos) {
-                <span>Pontos ganhos</span><strong>{{ ganhos }}</strong>
-              }
-            </div>
+          <!-- Linhas em pares (rótulo à esquerda, valor à direita), sem caixa: assim tudo fica alinhado. -->
+          @if (pedido.pontosUsados) {
+            <span class="menor">Pontos usados</span><span class="menor">-{{ pontosTexto(pedido.pontosUsados) }} pts</span>
+          }
+          @if (textoPontosGanhos(pedido); as ganhos) {
+            <span class="menor">{{ pedido.pontosGanhos ? 'Pontos ganhos' : 'Pontos a receber' }}</span>
+            <span class="menor ganhos">{{ ganhos }}</span>
           }
           @if (pedido.total > 0) {
             <span class="menor">Pagamento</span><span class="menor">{{ rotuloPagamento(pedido) }}</span>
@@ -344,6 +359,15 @@ interface MensagemStatus {
       padding-top: 14px;
       border-top: 1px solid #ece6da;
     }
+    .itens li.promocao {
+      flex-wrap: wrap;
+      row-gap: 1px;
+    }
+    .itens li.promocao small {
+      flex-basis: 100%;
+      font-size: 12px;
+      color: #8a8a8a;
+    }
     .secao-itens h3 {
       margin: 0 0 1px;
       font-size: 13px;
@@ -378,26 +402,6 @@ interface MensagemStatus {
       background: #fbf6f6;
     }
     /* Pontos do pedido num box separado, entre o total e a forma de pagamento. */
-    .bloco-pontos {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 4px 12px;
-      margin: 4px 0;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: #f7f5f2;
-      font-size: 13.5px;
-      color: #5c5752;
-    }
-    .bloco-pontos > :nth-child(even) {
-      text-align: right;
-    }
-    .totais .bloco-pontos strong {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #6b1d1d;
-    }
     .erro-cancelamento {
       margin: 0 0 12px;
       font-weight: 600;
@@ -510,6 +514,10 @@ interface MensagemStatus {
       font-size: 13px;
       color: #8a8178;
     }
+    .totais .ganhos {
+      font-weight: 600;
+      color: #2e7d32;
+    }
     .totais > :nth-child(even) {
       text-align: right;
     }
@@ -546,15 +554,15 @@ export class AcompanharPedidoComponent {
   protected readonly carregando = signal(true);
   protected readonly pontosTexto = formatarPontos;
 
-  /** "+65 pontos" depois de entregue e pago; "+65 pontos ao receber" antes; vazio se não rende. */
+  /** "+65 pts": os ganhos depois de entregue e pago, ou os a receber antes; vazio se não rende. */
   protected textoPontosGanhos(pedido: PedidoEntrega): string {
     if (pedido.pontosGanhos) {
-      return `+${formatarPontos(pedido.pontosGanhos)} pontos`;
+      return `+${formatarPontos(pedido.pontosGanhos)} pts`;
     }
     if (pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO' || !pedido.pontosQueRende) {
       return '';
     }
-    return `+${formatarPontos(pedido.pontosQueRende)} pontos ao receber`;
+    return `+${formatarPontos(pedido.pontosQueRende)} pts`;
   }
   protected readonly linkWhatsApp = computed(() => {
     const pedido = this.pedido();
@@ -594,8 +602,23 @@ export class AcompanharPedidoComponent {
   protected readonly cancelando = signal(false);
   protected readonly erroCancelamento = signal<string | null>(null);
 
+  /** Itens de promoção juntos numa linha por promoção, com o total dela e o que veio dentro. */
+  protected readonly promocoesDoPedido = computed(() => {
+    const grupos = new Map<string, { id: string; nome: string; subtotal: number; partes: string[] }>();
+    for (const item of this.pedido()?.itens ?? []) {
+      if (!item.promocaoId) {
+        continue;
+      }
+      const grupo = grupos.get(item.promocaoId) ?? { id: item.promocaoId, nome: item.promocao ?? 'Promoção', subtotal: 0, partes: [] };
+      grupo.subtotal += item.subtotal;
+      grupo.partes.push(`${item.quantidade}x ${this.rotuloItem(item)}`);
+      grupos.set(item.promocaoId, grupo);
+    }
+    return [...grupos.values()].map((grupo) => ({ ...grupo, conteudo: grupo.partes.join(' · ') }));
+  });
+
   protected readonly secoesItens = computed(() => {
-    const itens = this.pedido()?.itens ?? [];
+    const itens = (this.pedido()?.itens ?? []).filter((item) => !item.promocaoId);
     return [
       { titulo: 'Pizzas', itens: itens.filter((item) => item.tamanho) },
       { titulo: 'Calzones', itens: itens.filter((item) => !item.tamanho && isCalzone(item)) },

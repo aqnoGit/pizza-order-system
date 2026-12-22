@@ -133,11 +133,12 @@ public class ItemPedido {
     }
 
     /** Troca o item por pontos: ele sai de graça no dinheiro e custa estes pontos. */
-    public void trocarPorPontos(int pontos) {
+    /** {@code dinheiro}: o que ainda se paga em dinheiro (a parte fixa da pizza grande; zero nos outros). */
+    public void trocarPorPontos(int pontos, BigDecimal dinheiro) {
         if (quantidade != 1) {
             throw new ProdutoInvalidoException(MENSAGEM_PONTOS_UMA_UNIDADE);
         }
-        this.precoUnitario = BigDecimal.ZERO;
+        this.precoUnitario = dinheiro;
         this.pontos = pontos;
     }
 

@@ -242,7 +242,7 @@ export class MontarPizzaEntregaComponent {
         .linhas()
         .filter((linha) => linha.grupo === 'Pizza' && linha.tamanho === this.tamanhoDePontos && linha.pontos !== null)
         .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo))
-        .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, pontos: sabor.pontos ?? 0 }));
+        .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, pontos: sabor.pontos ?? 0, dinheiro: sabor.dinheiro ?? 0 }));
     }
     return this.servico
       .saboresDoTipo(this.tipo, this.tamanho())

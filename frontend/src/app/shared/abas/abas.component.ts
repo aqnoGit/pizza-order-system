@@ -14,7 +14,7 @@ export interface Aba {
   selector: 'app-abas',
   imports: [NgIcon, RouterLink],
   template: `
-    <nav class="abas" [style.grid-template-columns]="'repeat(' + abas().length + ', 1fr)'">
+    <nav class="abas">
       @for (aba of abas(); track aba.rota) {
         @let ativa = aba.ativaEm.test(caminho());
         <a
@@ -34,13 +34,16 @@ export interface Aba {
     :host {
       display: block;
     }
+    /* As abas vão de ponta a ponta, na mesma largura da barra "Ver sacola" (560px, 16px de margem):
+       a primeira encosta na esquerda e a última na direita, como o ícone e o valor da sacola. */
     .abas {
-      display: grid;
+      display: flex;
+      justify-content: space-between;
       height: 100%;
       box-sizing: border-box;
-      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      padding: 8px max(16px, calc((100% - 560px) / 2)) calc(8px + env(safe-area-inset-bottom));
       background: #fff;
-      border-top: 1px solid #eee;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
     }
     .aba {
       display: flex;

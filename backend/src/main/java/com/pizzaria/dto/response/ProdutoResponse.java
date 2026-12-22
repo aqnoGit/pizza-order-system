@@ -18,5 +18,7 @@ public record ProdutoResponse(
         /* Valor em pontos (null fora do cardápio de pontos). */
         Integer pontos,
         Integer pontosMedia,
-        Integer pontosGrande) {
+        Integer pontosGrande,
+        /* Na pizza grande por pontos, quanto ainda se paga em dinheiro. */
+        BigDecimal dinheiroGrande) {
 }

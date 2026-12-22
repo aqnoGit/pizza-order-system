@@ -46,7 +46,7 @@ class PontosIntegrationTest extends PostgresIntegrationTest {
     void prepararCenario() {
         jdbcTemplate.update("insert into usuarios (id, nome, telefone, perfil, nome_completo) "
                 + "values (?, 'Cliente Pontos', '11977770001', 'CLIENTE', 'Cliente Pontos')", clienteId);
-        // No cardápio de pontos: média 450, grande 560, borda 160, calzone 360, lata 70. O litro fica de fora.
+        // No cardápio de pontos: média 400, grande 300 + R$ 30, borda 140, calzone 320, lata 60. O litro fica de fora.
         jdbcTemplate.update("insert into produtos (id, nome, categoria, disponivel, preco_media, preco_grande, "
                 + "cardapio_de_pontos) values (?, 'Mussarela', 'Pizza salgada', true, 40.00, 50.00, true)", pizzaId);
         jdbcTemplate.update("insert into produtos (id, nome, preco, categoria, disponivel, cardapio_de_pontos) "
@@ -99,33 +99,33 @@ class PontosIntegrationTest extends PostgresIntegrationTest {
     void trocaItensPorPontosEPagaOsOutrosEmDinheiro() throws Exception {
         ganharPontos(1000);
 
-        // Grande com borda por pontos (560 + 160) + lata por pontos (70) + calzone pago.
+        // Grande com borda por pontos (300 + 140, mais R$ 30 em dinheiro) + lata por pontos (60) + calzone pago.
         String id = idDe(criar("[" + pizza("GRANDE", true, 1, true) + "," + item(lataId, 1, true) + ","
                 + item(calzoneId, 1, false) + "]", "DINHEIRO")
-                .andExpect(jsonPath("$.pontosUsados").value(790))
-                .andExpect(jsonPath("$.subtotal").value(32.0))
-                // Usou pontos: o pedido não acumula pontos, nem pela parte paga.
-                .andExpect(jsonPath("$.pontosQueRende").value(0))
-                .andExpect(jsonPath("$.itens[0].pontos").value(720))
-                .andExpect(jsonPath("$.itens[0].subtotal").value(0.0)));
-        consultar().andExpect(jsonPath("$.saldo").value(210));
+                .andExpect(jsonPath("$.pontosUsados").value(500))
+                .andExpect(jsonPath("$.subtotal").value(62.0))
+                // Só o pago em dinheiro rende: R$ 30 da grande + R$ 32 do calzone.
+                .andExpect(jsonPath("$.pontosQueRende").value(62))
+                .andExpect(jsonPath("$.itens[0].pontos").value(440))
+                .andExpect(jsonPath("$.itens[0].subtotal").value(30.0)));
+        consultar().andExpect(jsonPath("$.saldo").value(500));
 
-        entregar(id, true).andExpect(jsonPath("$.pontosGanhos").doesNotExist());
-        consultar().andExpect(jsonPath("$.saldo").value(210));
+        entregar(id, true).andExpect(jsonPath("$.pontosGanhos").value(62));
+        consultar().andExpect(jsonPath("$.saldo").value(562));
     }
 
     @Test
     void trocaSoABordaNumaPizzaPaga() throws Exception {
         ganharPontos(200);
 
-        // Grande paga (50) com a borda por pontos (160): a borda sai do preço e o pedido não rende pontos.
+        // Grande paga (50) com a borda por pontos (140): a borda sai do preço e só os R$ 50 rendem.
         criar("[" + pizzaComBordaPorPontos() + "]", "DINHEIRO")
                 .andExpect(jsonPath("$.subtotal").value(50.0))
-                .andExpect(jsonPath("$.pontosUsados").value(160))
-                .andExpect(jsonPath("$.pontosQueRende").value(0))
-                .andExpect(jsonPath("$.itens[0].pontosBorda").value(160))
+                .andExpect(jsonPath("$.pontosUsados").value(140))
+                .andExpect(jsonPath("$.pontosQueRende").value(50))
+                .andExpect(jsonPath("$.itens[0].pontosBorda").value(140))
                 .andExpect(jsonPath("$.itens[0].pontos").doesNotExist());
-        consultar().andExpect(jsonPath("$.saldo").value(40));
+        consultar().andExpect(jsonPath("$.saldo").value(60));
 
         String semBorda = "{\"produtoId\":\"" + pizzaId + "\",\"quantidade\":1,\"tamanho\":\"MEDIA\","
                 + "\"sabores\":[\"" + pizzaId + "\"],\"bordaPontos\":true}";
@@ -139,8 +139,8 @@ class PontosIntegrationTest extends PostgresIntegrationTest {
         String id = idDe(criar("[" + pizza("MEDIA", false, 1, true) + "]", "PIX", true)
                 .andExpect(jsonPath("$.status").value("RECEBIDO"))
                 .andExpect(jsonPath("$.total").value(0.0))
-                .andExpect(jsonPath("$.pontosUsados").value(450)));
-        consultar().andExpect(jsonPath("$.saldo").value(150));
+                .andExpect(jsonPath("$.pontosUsados").value(400)));
+        consultar().andExpect(jsonPath("$.saldo").value(200));
 
         // Entregue sem marcar pago: como não havia nada a pagar, não fica em aberto.
         entregar(id, false);
@@ -154,7 +154,8 @@ class PontosIntegrationTest extends PostgresIntegrationTest {
         ganharPontos(1000);
         String id = idDe(criar("[" + pizza("GRANDE", false, 1, true) + "," + item(litroId, 1, false) + "]", "PIX")
                 .andExpect(jsonPath("$.status").value("AGUARDANDO_PAGAMENTO")));
-        consultar().andExpect(jsonPath("$.saldo").value(440));
+        // Grande por pontos (300 + R$ 30) e o litro pago: ainda espera o Pix.
+        consultar().andExpect(jsonPath("$.saldo").value(700));
 
         mockMvc.perform(patch("/entrega/pedidos/" + id + "/cancelamento").header(HttpHeaders.AUTHORIZATION, cliente()))
                 .andExpect(status().isNoContent());
@@ -164,13 +165,13 @@ class PontosIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     void recusaTrocaSemSaldoOuForaDoCardapioDePontos() throws Exception {
-        ganharPontos(400);
+        ganharPontos(390);
 
         recusado("[" + pizza("MEDIA", false, 1, true) + "]", PontosService.MENSAGEM_PONTOS_INSUFICIENTES);
         recusado("[" + pizza("MEDIA", false, 1, false) + "," + item(litroId, 1, true) + "]",
                 PontosService.MENSAGEM_ITEM_SEM_TROCA);
         recusado("[" + item(calzoneId, 2, true) + "]", com.pizzaria.entity.ItemPedido.MENSAGEM_PONTOS_UMA_UNIDADE);
-        consultar().andExpect(jsonPath("$.saldo").value(400));
+        consultar().andExpect(jsonPath("$.saldo").value(390));
     }
 
     @Test

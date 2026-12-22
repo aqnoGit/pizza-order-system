@@ -9,11 +9,20 @@ class ValorEmPontosTest {
 
     @Test
     void arredondaParaCimaDeDezEmDez() {
-        assertThat(ValorEmPontos.de(new BigDecimal("49.00"))).isEqualTo(550);
-        assertThat(ValorEmPontos.de(new BigDecimal("55.00"))).isEqualTo(620);
-        assertThat(ValorEmPontos.de(new BigDecimal("18.50"))).isEqualTo(210);
-        assertThat(ValorEmPontos.de(new BigDecimal("3.00"))).isEqualTo(40);
-        assertThat(ValorEmPontos.de(new BigDecimal("9.00"))).isEqualTo(100);
+        assertThat(ValorEmPontos.de(new BigDecimal("49.00"))).isEqualTo(490);
+        assertThat(ValorEmPontos.de(new BigDecimal("18.50"))).isEqualTo(190);
+        assertThat(ValorEmPontos.de(new BigDecimal("3.00"))).isEqualTo(30);
+        assertThat(ValorEmPontos.de(new BigDecimal("9.00"))).isEqualTo(90);
+    }
+
+    @Test
+    void grandeTemParteEmDinheiro() {
+        // R$ 55,00: 350 pts + R$ 30,00.
+        assertThat(ValorEmPontos.daPizza(new BigDecimal("55.00"), TamanhoPizza.GRANDE)).isEqualTo(350);
+        assertThat(ValorEmPontos.dinheiroDa(TamanhoPizza.GRANDE)).isEqualByComparingTo("30.00");
+        assertThat(ValorEmPontos.daPizza(new BigDecimal("49.00"), TamanhoPizza.MEDIA)).isEqualTo(490);
+        assertThat(ValorEmPontos.dinheiroDa(TamanhoPizza.MEDIA)).isZero();
+        assertThat(ValorEmPontos.dinheiroDa(null)).isZero();
     }
 
     @Test

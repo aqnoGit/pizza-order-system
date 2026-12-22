@@ -9,6 +9,8 @@ export interface OpcaoLista {
   preco?: number;
   /** Valor em pontos, no lugar do preço (cardápio de pontos). */
   pontos?: number;
+  /** Parte em dinheiro junto dos pontos. */
+  dinheiro?: number;
 }
 
 @Component({
@@ -26,7 +28,12 @@ export interface OpcaoLista {
               <span class="descricao">{{ opcao.descricao }}</span>
             }
             @if (opcao.pontos !== undefined) {
-              <span class="preco">{{ opcao.pontos.toLocaleString('pt-BR') }} pts</span>
+              <span class="preco">
+                {{ opcao.pontos.toLocaleString('pt-BR') }} pts
+                @if (opcao.dinheiro) {
+                  + {{ opcao.dinheiro | moeda }}
+                }
+              </span>
             } @else if (opcao.preco !== undefined) {
               <span class="preco">{{ opcao.preco | moeda }}</span>
             }

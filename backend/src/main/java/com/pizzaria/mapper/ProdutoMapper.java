@@ -2,6 +2,7 @@ package com.pizzaria.mapper;
 
 import com.pizzaria.dto.response.ProdutoResponse;
 import com.pizzaria.entity.Produto;
+import com.pizzaria.entity.TamanhoPizza;
 import com.pizzaria.entity.ValorEmPontos;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +22,9 @@ public class ProdutoMapper {
                 produto.getCriadoEm(),
                 produto.isCardapioDePontos(),
                 produto.isCardapioDePontos() ? ValorEmPontos.de(produto.getPreco()) : null,
-                produto.isCardapioDePontos() ? ValorEmPontos.de(produto.getPrecoMedia()) : null,
-                produto.isCardapioDePontos() ? ValorEmPontos.de(produto.getPrecoGrande()) : null);
+                produto.isCardapioDePontos() ? ValorEmPontos.daPizza(produto.getPrecoMedia(), TamanhoPizza.MEDIA) : null,
+                produto.isCardapioDePontos() ? ValorEmPontos.daPizza(produto.getPrecoGrande(), TamanhoPizza.GRANDE) : null,
+                produto.isCardapioDePontos() && produto.getPrecoGrande() != null
+                        ? ValorEmPontos.DINHEIRO_NA_GRANDE : null);
     }
 }

@@ -1,14 +1,14 @@
-import { lucideHouse, lucideShoppingBag, lucideBadgePercent, lucideStar } from '@ng-icons/lucide';
+import { lucideHouse, lucideReceiptText, lucideBadgePercent, lucideStar } from '@ng-icons/lucide';
 import { ROTAS } from '../../core/config/caminhos';
 import { Aba } from '../../shared/abas/abas.component';
 
 /**
- * Sacola com o contorno como primeiro traço (no original ele vem por último), para a aba ativa
- * preencher só o corpo e deixar a alça e a linha de cima em branco.
+ * Comanda com o contorno como primeiro traço (no original ele vem por último), para a aba ativa
+ * preencher o papel e deixar as linhas em branco. A sacola fica só para a barra "Ver sacola".
  */
-const sacolaPedidos = lucideShoppingBag.replace(
-  /(<svg[^>]*>)(<path[^>]*><\/path>)(<path[^>]*><\/path>)(<path[^>]*><\/path>)/,
-  '$1$4$2$3',
+const comandaPedidos = lucideReceiptText.replace(
+  /(<svg[^>]*>)(<path[^>]*><\/path>)(<path[^>]*><\/path>)(<path[^>]*><\/path>)(<path[^>]*><\/path>)/,
+  '$1$5$2$3$4',
 );
 
 /** Casa com o contorno primeiro, para a aba ativa preencher a casa e deixar a porta em branco. */
@@ -20,7 +20,7 @@ const seloPromocoes = lucideBadgePercent;
 /** Estrela dos pontos: a aba ativa preenche a estrela. */
 const estrelaPontos = lucideStar;
 
-export const ICONES_ABAS_ENTREGA = { casaInicio, seloPromocoes, estrelaPontos, sacolaPedidos };
+export const ICONES_ABAS_ENTREGA = { casaInicio, seloPromocoes, estrelaPontos, comandaPedidos };
 
 export const ABAS_ENTREGA: Aba[] = [
   { rotulo: 'Início', icone: 'casaInicio', rota: ROTAS.entrega.inicio, ativaEm: /^\/?$/, detalhesVazados: true },
@@ -40,7 +40,7 @@ export const ABAS_ENTREGA: Aba[] = [
   },
   {
     rotulo: 'Pedidos',
-    icone: 'sacolaPedidos',
+    icone: 'comandaPedidos',
     rota: ROTAS.entrega.pedidos,
     ativaEm: /^\/pedidos?(\/|$)/,
     detalhesVazados: true,
