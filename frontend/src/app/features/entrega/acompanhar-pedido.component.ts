@@ -1,4 +1,7 @@
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
+import { BotaoComponent } from '../../shared/botao/botao.component';
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
+import { BotaoSacolaComponent } from './botao-sacola.component';
 import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsapp.component';
 import { TOPICOS, ROTAS } from '../../core/config/caminhos';
 import { NgTemplateOutlet } from '@angular/common';
@@ -39,7 +42,7 @@ interface MensagemStatus {
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet],
+  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (carregando()) {
@@ -190,14 +193,23 @@ interface MensagemStatus {
         </app-modal>
       }
 
+      <!-- Com itens na sacola, a barra de baixo é dela, e "Pedir de novo" vai para o corpo da tela. -->
       @if (pedido.status === 'ENTREGUE') {
-        <app-barra-acao (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
+        @if (mostrarSacola()) {
+          <app-botao [larga]="true" (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-botao>
+        } @else {
+          <app-barra-acao (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
+        }
       }
     } @else {
       <section class="bloco">
         <h1>Pedido não encontrado</h1>
         <p>Não achamos esse pedido na sua conta.</p>
       </section>
+    }
+
+    @if (mostrarSacola()) {
+      <app-botao-sacola />
     }
   `,
   styles: `
@@ -590,6 +602,10 @@ export class AcompanharPedidoComponent {
       ? pixCopiaECola(pedido.total, pedido.id)
       : null;
   });
+  private readonly funcionamento = inject(FuncionamentoService);
+  protected readonly mostrarSacola = computed(
+    () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
+  );
   protected readonly pixCopiado = signal(false);
   protected readonly confirmandoCancelamento = signal(false);
   protected readonly cancelando = signal(false);

@@ -6,10 +6,10 @@ import { ROTAS } from '../../core/config/caminhos';
 import { animarEtapa } from '../../core/config/transicao-telas';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApplicationRef, ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBanknote, lucideBike, lucideChevronLeft, lucideCreditCard, lucideMapPin, lucidePlus, lucideStar, lucideStore } from '@ng-icons/lucide';
+import { lucideBanknote, lucideBike, lucideCreditCard, lucideMapPin, lucidePlus, lucideStar, lucideStore } from '@ng-icons/lucide';
 import { iconePix } from '../../shared/icones/icone-pix';
 import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
 import { BotaoComponent } from '../../shared/botao/botao.component';
@@ -20,6 +20,7 @@ import { MoedaPipe } from '../../shared/moeda.pipe';
 import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { FormaPagamentoEntrega, ROTULO_PAGAMENTO, formatarPontos } from './dados';
 import { EntregaService, ItemCarrinho } from './entrega.service';
+import { VoltarEntregaService } from './voltar-entrega.service';
 
 const FECHADA = 'Estamos fechados agora. Os pedidos voltam quando abrirmos.';
 const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
@@ -32,16 +33,10 @@ function refriLataOuLitro(nome: string): boolean {
 @Component({
   selector: 'app-finalizar-entrega',
   imports: [BarraAcaoComponent, BotaoComponent, CartaoOpcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon, NgTemplateOutlet, SimNaoComponent],
-  viewProviders: [provideIcons({ lucideBanknote, lucideBike, lucideChevronLeft, lucideCreditCard, iconePix, lucideMapPin, lucidePlus, lucideStar, lucideStore })],
+  viewProviders: [provideIcons({ lucideBanknote, lucideBike, lucideCreditCard, iconePix, lucideMapPin, lucidePlus, lucideStar, lucideStore })],
   template: `
-    <!-- A sacola vai em 2 etapas: os itens; depois entrega e pagamento. No fim, a revisão. -->
-    @if (etapa() > 1) {
-      <button type="button" class="voltar-etapa" (click)="voltarEtapa()">
-        <ng-icon name="lucideChevronLeft" aria-hidden="true" />
-        Voltar
-      </button>
-    }
-
+    <!-- A sacola vai em 2 etapas: os itens; depois entrega e pagamento. No fim, a revisão.
+         Na 2ª etapa, a seta do cabeçalho volta para os itens. -->
     @if (etapa() === 1) {
       <section class="bloco">
         <div class="cabecalho-sacola">
@@ -245,6 +240,33 @@ function refriLataOuLitro(nome: string): boolean {
       <section class="revisao" animate.leave="saindo" role="dialog" aria-modal="true" aria-labelledby="titulo-revisao" (keydown.escape)="revisando.set(false)">
         <span class="revisao-alca" aria-hidden="true"></span>
         <h2 id="titulo-revisao">Revise o seu pedido</h2>
+        <div class="revisao-corpo">
+        <ul class="revisao-itens" aria-label="Itens do pedido">
+          @for (item of servico.itens(); track item.chave) {
+            <li>
+              <span class="revisao-quantidade">{{ item.quantidade }}x</span>
+              <span class="revisao-item">
+                <strong>{{ tituloItem(item) }}</strong>
+                @if (descricaoItem(item); as descricao) {
+                  <small>{{ descricao }}</small>
+                }
+                @if (item.pontosBorda !== null) {
+                  <small>Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts)</small>
+                }
+              </span>
+              <span class="revisao-preco">
+                @if (item.porPontos) {
+                  {{ pontosTexto((item.pontos ?? 0) * item.quantidade) }} <small>pts</small>
+                  @if (item.dinheiro) {
+                    + {{ item.dinheiro * item.quantidade | moeda }}
+                  }
+                } @else {
+                  {{ item.preco * item.quantidade | moeda }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
         <ul class="revisao-linhas">
           <li>
             <ng-icon [name]="servico.retirada() ? 'lucideStore' : 'lucideBike'" aria-hidden="true" />
@@ -288,9 +310,10 @@ function refriLataOuLitro(nome: string): boolean {
                 }
               </small>
             </span>
-            <span class="revisao-total">{{ servico.total() | moeda }}</span>
           </li>
         </ul>
+        </div>
+        <ng-container [ngTemplateOutlet]="resumo" />
         <app-botao [larga]="true" [desabilitado]="enviando()" (acionar)="enviar()">
           {{ enviando() ? 'Enviando...' : 'Fazer pedido' }}
         </app-botao>
@@ -299,24 +322,6 @@ function refriLataOuLitro(nome: string): boolean {
     }
   `,
   styles: `
-    /* "Voltar" pequeno no topo: a seta encosta na margem do conteúdo, como os títulos. */
-    .voltar-etapa {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      align-self: start;
-      margin: 12px 0 0 -5px;
-      padding: 4px 0;
-      border: 0;
-      background: none;
-      color: #6b6b6b;
-      font: inherit;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .voltar-etapa ng-icon {
-      font-size: 18px;
-    }
     /* Sugestões em faixa que rola para o lado: nome em cima, preço e + embaixo, sem se sobrepor. */
     .sugestoes {
       display: flex;
@@ -430,6 +435,10 @@ function refriLataOuLitro(nome: string): boolean {
       padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
       border-radius: 20px 20px 0 0;
       background: #fff;
+      display: flex;
+      flex-direction: column;
+      max-height: 88vh;
+      max-height: 88dvh;
       animation: subir 0.36s cubic-bezier(0.22, 0.8, 0.26, 1);
     }
     .revisao.saindo {
@@ -453,6 +462,7 @@ function refriLataOuLitro(nome: string): boolean {
     }
     .revisao-alca {
       display: block;
+      flex: none;
       width: 40px;
       height: 4px;
       margin: 0 auto 16px;
@@ -466,8 +476,53 @@ function refriLataOuLitro(nome: string): boolean {
       font-weight: 600;
       color: #1f1f1f;
     }
+    /* Pedido grande: só o miolo rola; o título, o total e os botões ficam sempre à vista. */
+    .revisao-corpo {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .revisao .totais {
+      flex: none;
+      margin-bottom: 16px;
+    }
+    .revisao-itens {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 10px 0 14px;
+      border-bottom: 1px solid #ece6da;
+      list-style: none;
+    }
+    .revisao-itens li {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      font-size: 15px;
+      color: #1f1f1f;
+    }
+    .revisao-quantidade {
+      min-width: 22px;
+      color: #6e6862;
+    }
+    .revisao-item {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    .revisao-item strong {
+      font-weight: 600;
+    }
+    .revisao-item small {
+      font-size: 14px;
+      color: #6e6862;
+    }
+    .revisao-preco {
+      white-space: nowrap;
+    }
     .revisao-linhas {
-      margin: 0 0 20px;
+      margin: 0 0 10px;
       padding: 0;
       list-style: none;
     }
@@ -482,7 +537,7 @@ function refriLataOuLitro(nome: string): boolean {
       font-size: 22px;
       color: #2a2a2a;
     }
-    .revisao-linhas li > span:not(.revisao-total) {
+    .revisao-linhas li > span {
       display: grid;
       gap: 2px;
       min-width: 0;
@@ -495,13 +550,6 @@ function refriLataOuLitro(nome: string): boolean {
     .revisao-linhas small {
       font-size: 14px;
       color: #7a7a7a;
-    }
-    .revisao-total {
-      margin-left: auto;
-      align-self: flex-end;
-      font-size: 15px;
-      color: #2a2a2a;
-      white-space: nowrap;
     }
     .revisao-alterar {
       margin-top: 4px;
@@ -775,6 +823,7 @@ export class FinalizarEntregaComponent {
   protected readonly revisando = signal(false);
   protected readonly etapa = signal<1 | 2>(1);
   private readonly app = inject(ApplicationRef);
+  private readonly voltar = inject(VoltarEntregaService);
   /**
    * Dá para seguir só com comida na sacola, a pizzaria aberta e algo de valor: um pedido de R$ 0,00 só vale
    * quando foi todo pago com pontos.
@@ -811,6 +860,7 @@ export class FinalizarEntregaComponent {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.voltar.acao.set(null));
     if (!this.servico.cliente()) {
       this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.finalizar } });
       return;
@@ -861,7 +911,7 @@ export class FinalizarEntregaComponent {
     this.router.navigateByUrl(ROTAS.entrega.inicio);
   }
 
-  protected voltarEtapa(): void {
+  private voltarEtapa(): void {
     this.snackbar.fechar();
     this.irPara(1);
   }
@@ -881,6 +931,7 @@ export class FinalizarEntregaComponent {
   }
 
   private irPara(etapa: 1 | 2): void {
+    this.voltar.acao.set(etapa === 2 ? () => this.voltarEtapa() : null);
     animarEtapa(etapa === 2 ? 'avanca' : 'volta', () => {
       this.etapa.set(etapa);
       this.app.tick();

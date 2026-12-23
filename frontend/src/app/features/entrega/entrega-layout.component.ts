@@ -1,5 +1,6 @@
 import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { EntregaService } from './entrega.service';
+import { VoltarEntregaService } from './voltar-entrega.service';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { ROTAS } from '../../core/config/caminhos';
 import { registrarTrocaDeTela } from '../../core/config/transicao-telas';
@@ -27,7 +28,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
     <app-toast-entrega />
     <header class="cabecalho">
       @if (destinoVoltar(); as destino) {
-        <button type="button" class="botao-topo voltar" aria-label="Voltar" (click)="ir(destino)">
+        <button type="button" class="botao-topo voltar" aria-label="Voltar" (click)="voltar(destino)">
           <ng-icon name="lucideChevronLeft" />
         </button>
       }
@@ -159,6 +160,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 export class EntregaLayoutComponent {
   private readonly router = inject(Router);
   private readonly entrega = inject(EntregaService);
+  private readonly voltarDaTela = inject(VoltarEntregaService);
   /** A aba Promoções só aparece quando há alguma promoção ativa; Pontos, só para quem fez login. */
   protected readonly abas = computed(() =>
     ABAS_ENTREGA.filter(
@@ -227,7 +229,12 @@ export class EntregaLayoutComponent {
     return ROTAS.entrega.inicio;
   });
 
-  protected ir(url: string): void {
-    this.router.navigateByUrl(url);
+  protected voltar(destino: string): void {
+    const acao = this.voltarDaTela.acao();
+    if (acao) {
+      acao();
+    } else {
+      this.router.navigateByUrl(destino);
+    }
   }
 }
