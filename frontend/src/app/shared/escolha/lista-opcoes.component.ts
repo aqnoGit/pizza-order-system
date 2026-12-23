@@ -92,6 +92,10 @@ export interface OpcaoLista {
       font-weight: 600;
       color: #2a2a2a;
     }
+    /* Sem descrição, o nome fica no meio da linha, alinhado ao preço. */
+    .nome:not(:has(+ .descricao)) {
+      grid-row: 1 / span 2;
+    }
     .descricao {
       grid-column: 1;
       font-size: 12px;

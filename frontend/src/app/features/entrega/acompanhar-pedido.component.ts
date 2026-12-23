@@ -730,8 +730,8 @@ export class AcompanharPedidoComponent {
         this.cancelando.set(false);
         this.snackbar.mostrar(
           erro.status === 409
-            ? 'O pagamento já foi confirmado e o pedido não pode mais ser cancelado por aqui.'
-            : 'Não foi possível cancelar. Tente de novo.',
+            ? 'O pagamento já foi confirmado e o pedido não pode mais ser cancelado por aqui'
+            : 'Não foi possível cancelar, tente de novo',
         );
       },
     });

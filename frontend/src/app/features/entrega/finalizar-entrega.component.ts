@@ -22,7 +22,7 @@ import { FormaPagamentoEntrega, ROTULO_PAGAMENTO, formatarPontos } from './dados
 import { EntregaService, ItemCarrinho } from './entrega.service';
 import { VoltarEntregaService } from './voltar-entrega.service';
 
-const FECHADA = 'Estamos fechados agora. Os pedidos voltam quando abrirmos.';
+const FECHADA = 'Estamos fechados agora, os pedidos voltam quando abrirmos';
 const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 
 /** Refri em lata ("LT", "lata") ou de 1 litro; sucos e águas ficam de fora. */
@@ -840,8 +840,8 @@ export class FinalizarEntregaComponent {
       return FECHADA;
     }
     return this.servico.temComida()
-      ? 'Este pedido está sem valor. Confira os itens da sacola.'
-      : 'Adicione pelo menos uma pizza ou um calzone. Não enviamos pedido só de bebidas.';
+      ? 'Este pedido está sem valor, confira os itens da sacola'
+      : 'Adicione uma pizza ou um calzone para continuar';
   }
 
   /** Quanto os itens custariam sem os pontos: os trocados a preço cheio, com a borda. */
@@ -948,7 +948,7 @@ export class FinalizarEntregaComponent {
     }
     if (!this.servico.retirada() && (!this.ruaOk() || !this.bairroOk())) {
       this.faltaEndereco.set(true);
-      this.snackbar.mostrar('Preencha rua e bairro para a entrega.');
+      this.snackbar.mostrar('Preencha rua e bairro para a entrega');
       this.elemento.nativeElement
         .querySelector(this.ruaOk() ? '.campo-bairro' : '.campo-rua')
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -956,7 +956,7 @@ export class FinalizarEntregaComponent {
     }
     if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() && this.troco() === 0) {
       this.snackbar.mostrar(
-        this.trocoPara() ? 'O valor para troco precisa ser maior que o total do pedido.' : 'Informe para quanto você precisa de troco.',
+        this.trocoPara() ? 'O valor para troco precisa ser maior que o total do pedido' : 'Informe para quanto você precisa de troco',
       );
       return;
     }
@@ -996,7 +996,7 @@ export class FinalizarEntregaComponent {
             this.snackbar.mostrar(FECHADA);
             return;
           }
-          this.snackbar.mostrar('Não foi possível enviar o pedido. Tente de novo.');
+          this.snackbar.mostrar('Não foi possível enviar o pedido, tente de novo');
         },
       });
   }

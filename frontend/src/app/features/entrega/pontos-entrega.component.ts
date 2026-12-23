@@ -496,7 +496,7 @@ export class PontosEntregaComponent {
         return;
       case 'bebida':
         if (this.servico.trocarBebidaPorPontos(acao.produtoId)) {
-          this.snackbar.mostrar(`${item.nome} na sacola.`);
+          this.snackbar.mostrar(`${item.nome} na sacola`);
         }
     }
   }
@@ -507,8 +507,8 @@ export class PontosEntregaComponent {
       const temPizza = this.servico.itens().some((item) => item.chave.startsWith('pizza:'));
       this.snackbar.mostrar(
         temPizza
-          ? 'Todas as pizzas da sacola já têm borda.'
-          : 'Adicione uma pizza à sacola primeiro para resgatar a borda.',
+          ? 'Todas as pizzas da sacola já têm borda'
+          : 'Adicione uma pizza à sacola primeiro para resgatar a borda',
       );
       return;
     }
@@ -522,7 +522,7 @@ export class PontosEntregaComponent {
   protected colocarBorda(chavePizza: string, borda: BordaEntrega): void {
     this.bordaEscolhida.set(null);
     if (this.servico.colocarBordaPorPontos(chavePizza, borda.id)) {
-      this.snackbar.mostrar(`Borda ${borda.nome} na pizza.`);
+      this.snackbar.mostrar(`Borda ${borda.nome} na pizza`);
     }
   }
 

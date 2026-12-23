@@ -149,7 +149,7 @@ export class MontarCalzoneEntregaComponent {
   protected adicionar(): void {
     const id = this.produtoId();
     if (!id) {
-      this.snackbar.mostrar('Escolha um calzone.');
+      this.snackbar.mostrar('Escolha um calzone');
       return;
     }
     const observacao = this.observacao().trim() || null;

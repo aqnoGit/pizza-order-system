@@ -143,11 +143,11 @@ export class EntrarEntregaComponent {
     evento.preventDefault();
     const digitos = this.telefone().replace(/\D/g, '');
     if (this.criando() && this.nome().trim().length < 2) {
-      this.snackbar.mostrar('Informe seu nome.');
+      this.snackbar.mostrar('Informe seu nome');
       return;
     }
     if (digitos.length < 10) {
-      this.snackbar.mostrar('Informe um telefone com DDD.');
+      this.snackbar.mostrar('Informe um telefone com DDD');
       return;
     }
     this.snackbar.fechar();
@@ -175,7 +175,7 @@ export class EntrarEntregaComponent {
           this.aviso.set('Esse telefone já tem conta. É só tocar em Continuar para entrar.');
           return;
         }
-        this.snackbar.mostrar(erro.status === 400 ? 'Confira os dados informados.' : 'Não foi possível entrar agora. Tente de novo.');
+        this.snackbar.mostrar(erro.status === 400 ? 'Confira os dados informados' : 'Não foi possível entrar agora, tente de novo');
       },
     });
   }

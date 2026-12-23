@@ -5,7 +5,6 @@ import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component
 import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { DiscoFatiasComponent } from '../../shared/disco-fatias/disco-fatias.component';
-import { BolinhaComponent } from '../../shared/escolha/bolinha.component';
 import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
 import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opcoes.component';
 import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
@@ -22,7 +21,6 @@ import { EntregaService } from './entrega.service';
     BarraAdicionarComponent,
     CampoObservacaoComponent,
     DiscoFatiasComponent,
-    BolinhaComponent,
     FaixaEscolhaComponent,
     ListaOpcoesComponent,
     SimNaoComponent,
@@ -33,12 +31,11 @@ import { EntregaService } from './entrega.service';
 
     <div class="montador">
       @if (!tamanhoDePontos) {
-      <span class="titulo-tamanho">Escolha o tamanho</span>
-      <div class="tamanhos" role="radiogroup" aria-label="Tamanho da pizza">
+      <span class="titulo-tamanho">Escolha o tamanho <small>Obrigatório</small></span>
+      <div class="tamanhos" role="radiogroup" aria-label="Tamanho da pizza" aria-required="true">
         @for (opcao of tamanhos; track opcao.valor) {
           @let ativo = tamanho() === opcao.valor;
           <button type="button" role="radio" class="tamanho" [class.ativo]="ativo" [attr.aria-checked]="ativo" (click)="escolherTamanho(opcao.valor)">
-            <app-bolinha class="marca" [marcada]="ativo" />
             <span class="disco">
               <app-disco-fatias [fatias]="opcao.fatias" [tamanho]="opcao.disco" />
             </span>
@@ -131,11 +128,22 @@ import { EntregaService } from './entrega.service';
       margin-bottom: 16px;
     }
     .titulo-tamanho {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 14px;
       font-weight: 600;
       color: #2c1d18;
     }
-    /* Os dois cards têm a mesma estrutura; só a borda, o fundo e a bolinha mudam no ativo. */
+    .titulo-tamanho small {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #6b6b6b;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    /* Os dois cards têm a mesma estrutura; só a borda e o fundo mudam no ativo. */
     .tamanho {
       position: relative;
       display: flex;
@@ -157,11 +165,6 @@ import { EntregaService } from './entrega.service';
       box-shadow: inset 0 0 0 0.5px var(--cor-marca, #5c1616);
       background: #faf4f2;
       color: var(--cor-marca, #5c1616);
-    }
-    .marca {
-      position: absolute;
-      top: 10px;
-      right: 10px;
     }
     /* Altura fixa: o disco da Média (menor) fica alinhado pela base com o da Grande. */
     .disco {
@@ -318,7 +321,7 @@ export class MontarPizzaEntregaComponent {
 
   protected adicionar(): void {
     if (this.saboresIds().length === 0) {
-      this.snackbar.mostrar('Escolha pelo menos 1 sabor.');
+      this.snackbar.mostrar('Escolha pelo menos 1 sabor');
       return;
     }
     if (this.tamanhoDePontos) {
@@ -328,7 +331,7 @@ export class MontarPizzaEntregaComponent {
       return;
     }
     if (!this.bordaResolvida()) {
-      this.snackbar.mostrar('Escolha o sabor da borda ou marque Não.');
+      this.snackbar.mostrar('Escolha o sabor da borda para continuar');
       return;
     }
     const montagem = {
