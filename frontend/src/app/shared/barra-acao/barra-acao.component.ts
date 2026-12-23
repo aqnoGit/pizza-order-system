@@ -45,11 +45,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       flex: 1;
       width: 100%;
       max-width: 560px;
-      min-height: 44px;
-      padding: 0;
+      min-height: 48px;
+      padding: 0 16px;
       border: 0;
-      background: transparent;
-      color: #fff;
+      border-radius: 10px;
+      /* Botão branco sobre a barra vinho, para o próximo passo se destacar do menu de baixo. */
+      background: #fff;
+      color: var(--cor-marca, #5c1616);
       font: inherit;
       font-size: 16px;
       font-weight: 700;
@@ -67,22 +69,25 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       min-height: 36px;
       padding: 0 16px;
       border: 1px solid rgba(255, 255, 255, 0.5);
-      border-radius: 10px;
+      background: transparent;
+      color: #fff;
       font-size: 14px;
       font-weight: 500;
     }
     .barra.clara {
       background: #fff;
     }
-    .barra.clara button:not(.discreto) {
-      min-height: 48px;
-      padding: 0 16px;
-      border-radius: 10px;
-      background: var(--cor-marca, #5c1616);
-    }
     button:disabled {
-      opacity: 0.6;
+      background: rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.7);
       cursor: default;
+    }
+    .barra.clara button:not(.discreto) {
+      background: var(--cor-marca, #5c1616);
+      color: #fff;
+    }
+    .barra.clara button:disabled {
+      opacity: 0.6;
     }
     button ::ng-deep ng-icon {
       font-size: 20px;

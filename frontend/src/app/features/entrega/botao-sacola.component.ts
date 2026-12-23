@@ -58,8 +58,8 @@ import { EntregaService } from './entrega.service';
       padding: 0 4px;
       box-sizing: border-box;
       border-radius: 9px;
-      background: #fff;
-      color: var(--cor-marca, #5c1616);
+      background: var(--cor-marca, #5c1616);
+      color: #fff;
       font-size: 11px;
       font-weight: 700;
     }
