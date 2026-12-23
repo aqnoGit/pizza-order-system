@@ -1,3 +1,4 @@
+import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BotaoSacolaComponent } from './botao-sacola.component';
 import { semAcento } from '../../shared/util/texto';
@@ -34,7 +35,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
 
 @Component({
   selector: 'app-cardapio-entrega',
-  imports: [RodapeEntregaComponent, BotaoSacolaComponent, MoedaPipe, NgIcon, VitrineFotosComponent],
+  imports: [EsqueletoComponent, RodapeEntregaComponent, BotaoSacolaComponent, MoedaPipe, NgIcon, VitrineFotosComponent],
   viewProviders: [provideIcons({ lucideArrowRight, lucideMinus, lucidePlus })],
   template: `
     <section class="apresentacao fixo">
@@ -55,7 +56,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       <app-vitrine-fotos />
 
       @if (servico.carregandoCardapio()) {
-        <p class="aviso">Carregando cardápio...</p>
+        <app-esqueleto rotulo="Carregando cardápio" />
       } @else if (servico.erroCardapio()) {
         <p class="aviso" role="alert">
           Não foi possível carregar o cardápio.

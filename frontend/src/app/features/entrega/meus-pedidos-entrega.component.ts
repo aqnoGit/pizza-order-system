@@ -1,3 +1,4 @@
+import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
 import { ROTAS } from '../../core/config/caminhos';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,13 +13,13 @@ import { EntregaService } from './entrega.service';
 
 @Component({
   selector: 'app-meus-pedidos-entrega',
-  imports: [TituloPaginaComponent, MoedaPipe, RouterLink, BotaoSacolaComponent],
+  imports: [EsqueletoComponent, TituloPaginaComponent, MoedaPipe, RouterLink, BotaoSacolaComponent],
   host: { '[class.com-sacola]': 'mostrarSacola()' },
   template: `
     <app-titulo-pagina [fixo]="true">Meus pedidos</app-titulo-pagina>
 
     @if (carregando()) {
-      <p class="aviso">Carregando seus pedidos...</p>
+      <app-esqueleto rotulo="Carregando seus pedidos" />
     } @else if (erro()) {
       <p class="aviso" role="alert">Não foi possível carregar seus pedidos.</p>
     } @else {

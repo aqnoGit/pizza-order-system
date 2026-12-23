@@ -1,3 +1,4 @@
+import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronDown } from '@ng-icons/lucide';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
@@ -40,7 +41,7 @@ interface SecaoDePontos {
 /** Cardápio de pontos: o saldo do cliente e os itens que ele pode trocar, direto para a sacola. */
 @Component({
   selector: 'app-pontos-entrega',
-  imports: [NgIcon, MoedaPipe, TituloPaginaComponent, ModalComponent, BotaoSacolaComponent, BotaoComponent],
+  imports: [EsqueletoComponent, NgIcon, MoedaPipe, TituloPaginaComponent, ModalComponent, BotaoSacolaComponent, BotaoComponent],
   viewProviders: [provideIcons({ lucideChevronDown })],
   host: { '[class.com-sacola]': 'mostrarSacola()' },
   template: `
@@ -105,7 +106,7 @@ interface SecaoDePontos {
     }
 
     @if (servico.carregandoCardapio() && totalDeItens() === 0) {
-      <p class="aviso">Carregando...</p>
+      <app-esqueleto rotulo="Carregando itens" />
     } @else if (totalDeItens() === 0) {
       <p class="aviso">Nenhum item para trocar no momento.</p>
     } @else {

@@ -3,6 +3,7 @@ import { BotaoComponent } from '../../shared/botao/botao.component';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BotaoSacolaComponent } from './botao-sacola.component';
 import { animarEtapa } from '../../core/config/transicao-telas';
+import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
 import { PedidoEnviadoComponent } from './pedido-enviado.component';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
 import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
@@ -48,18 +49,13 @@ const TEMPO_CONFIRMACAO_MS = 2200;
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, RodapeEntregaComponent],
+  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, EsqueletoComponent, RodapeEntregaComponent],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (confirmacao(); as enviado) {
       <app-pedido-enviado [faltaPagar]="esperandoComprovante(enviado)" />
     } @else if (carregando()) {
-      <div class="esqueleto" role="status" aria-label="Carregando seu pedido">
-        <span class="titulo"></span><span class="curta"></span>
-        <span class="linha"></span><span class="linha"></span><span class="linha"></span><span class="linha"></span>
-        <span class="caixa"></span>
-        <span class="linha"></span><span class="curta"></span>
-      </div>
+      <app-esqueleto tipo="pedido" rotulo="Carregando seu pedido" />
     } @else if (pedido(); as pedido) {
       <section class="bloco">
         <h1 class="titulo-acompanhar">
@@ -233,34 +229,6 @@ const TEMPO_CONFIRMACAO_MS = 2200;
     }
   `,
   styles: `
-    /* Contorno da tela enquanto o pedido carrega. */
-    .esqueleto {
-      display: grid;
-      gap: 16px;
-      padding: 16px 0;
-    }
-    .esqueleto span {
-      height: 18px;
-      border-radius: 8px;
-      background: #f0ebe4;
-      animation: pulsar 1.2s ease-in-out infinite alternate;
-    }
-    .esqueleto .titulo {
-      width: 70%;
-      height: 30px;
-    }
-    .esqueleto .curta {
-      width: 35%;
-    }
-    .esqueleto .caixa {
-      height: 48px;
-      margin: 8px 0;
-    }
-    @keyframes pulsar {
-      to {
-        opacity: 0.5;
-      }
-    }
     .bloco {
       display: grid;
       gap: 12px;
@@ -550,7 +518,6 @@ const TEMPO_CONFIRMACAO_MS = 2200;
       to { background-position: 0 200%; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .esqueleto span { animation: none; }
       .etapas li.atual:not(:last-child)::after { animation: none; background-position: 0 0; }
     }
     /* Resumo: Total em destaque; pagamento e troco menores, em tom neutro. */

@@ -1,3 +1,4 @@
+import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { ChangeDetectionStrategy, Component, inject, computed, signal } from '@angular/core';
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
@@ -9,13 +10,13 @@ import { EntregaService } from './entrega.service';
 
 /** Promoções ativas do delivery: combos e itens com preço especial, para pôr na sacola. */
 @Component({
-  imports: [TituloPaginaComponent, ContadorQuantidadeComponent, BotaoSacolaComponent, MoedaPipe],
+  imports: [EsqueletoComponent, TituloPaginaComponent, ContadorQuantidadeComponent, BotaoSacolaComponent, MoedaPipe],
   selector: 'app-promocoes-entrega',
   template: `
     <app-titulo-pagina>Promoções</app-titulo-pagina>
 
     @if (servico.carregandoPromocoes() && servico.promocoes().length === 0) {
-      <p class="aviso">Carregando promoções...</p>
+      <app-esqueleto rotulo="Carregando promoções" />
     } @else {
       <ul class="lista">
         @for (promocao of servico.promocoes(); track promocao.id) {
