@@ -71,19 +71,18 @@ function refriLataOuLitro(nome: string): boolean {
                   <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
                 }
               </div>
-              <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só dá para tirar. -->
-              @if (item.porPontos || item.pontosBorda !== null) {
-                <button type="button" class="alterar-item" (click)="servico.removerItem(item.chave)">Remover</button>
-              } @else {
-                <app-contador-quantidade
-                  class="contador-item"
-                  [capsula]="true"
-                  [quantidade]="item.quantidade"
-                  [lixeiraNoMinimo]="true"
-                  (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
-                  (remover)="servico.removerItem(item.chave)"
-                />
-              }
+              <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só a lixeira funciona. -->
+              @let unidadeUnica = item.porPontos || item.pontosBorda !== null;
+              <app-contador-quantidade
+                class="contador-item"
+                [capsula]="true"
+                [quantidade]="item.quantidade"
+                [minimo]="unidadeUnica ? item.quantidade : 1"
+                [maximo]="unidadeUnica ? item.quantidade : semLimite"
+                [lixeiraNoMinimo]="true"
+                (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
+                (remover)="servico.removerItem(item.chave)"
+              />
             </li>
           } @empty {
             <li class="vazio">Seu carrinho está vazio.</li>
@@ -645,9 +644,6 @@ function refriLataOuLitro(nome: string): boolean {
     .texto-item .alterar-item {
       margin-top: 4px;
     }
-    .item > .alterar-item {
-      line-height: 22px;
-    }
     .alterar-item {
       padding: 0;
       border: none;
@@ -824,6 +820,7 @@ export class FinalizarEntregaComponent {
   private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly formas = FORMAS;
+  protected readonly semLimite = Number.POSITIVE_INFINITY;
   protected readonly iconeDaForma: Record<FormaPagamentoEntrega, string> = {
     PIX: 'iconePix',
     CARTAO: 'lucideCreditCard',
