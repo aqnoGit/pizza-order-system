@@ -46,44 +46,43 @@ function refriLataOuLitro(nome: string): boolean {
         <ul class="itens">
           @for (item of servico.itens(); track item.chave) {
             <li class="item">
-              <span class="titulo-item">{{ tituloItem(item) }}</span>
-              <strong class="preco-item">
-                @if (item.porPontos) {
-                  {{ pontosTexto((item.pontos ?? 0) * item.quantidade) }} <small>pts</small>
-                  @if (item.dinheiro) {
-                    + {{ item.dinheiro * item.quantidade | moeda }}
+              <!-- Texto todo numa coluna só (nome, detalhes, preço e ações); o contador no topo, à direita. -->
+              <div class="texto-item">
+                <span class="titulo-item">{{ tituloItem(item) }}</span>
+                @for (detalhe of detalhesItem(item); track $index) {
+                  <span class="descricao-item">{{ detalhe }}</span>
+                }
+                <strong class="preco-item">
+                  @if (item.porPontos) {
+                    {{ pontosTexto((item.pontos ?? 0) * item.quantidade) }} <small>pts</small>
+                    @if (item.dinheiro) {
+                      + {{ item.dinheiro * item.quantidade | moeda }}
+                    }
+                  } @else {
+                    {{ item.preco * item.quantidade | moeda }}
                   }
-                } @else {
-                  {{ item.preco * item.quantidade | moeda }}
-                }
-              </strong>
-              @if (descricaoItem(item); as descricao) {
-                <span class="descricao-item">{{ descricao }}</span>
-              }
-              <span class="rodape-item">
-                @if (servico.rotaDeEdicao(item.chave); as rota) {
-                  <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
-                }
-                <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só dá para tirar. -->
-                @if (item.porPontos || item.pontosBorda !== null) {
-                  <button type="button" class="alterar-item" (click)="servico.removerItem(item.chave)">Remover</button>
-                } @else {
-                  <app-contador-quantidade
-                    class="contador-item"
-                    [capsula]="true"
-                    [quantidade]="item.quantidade"
-                    [lixeiraNoMinimo]="true"
-                    (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
-                    (remover)="servico.removerItem(item.chave)"
-                  />
-                }
-              </span>
-              @if (item.pontosBorda !== null) {
-                <span class="pontos-item">
+                </strong>
+                @if (item.pontosBorda !== null) {
                   <button type="button" class="pilula-pontos ativa" (click)="servico.tirarBordaPorPontos(item.chave)">
                     ✓ Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts) · Remover
                   </button>
-                </span>
+                }
+                @if (servico.rotaDeEdicao(item.chave); as rota) {
+                  <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
+                }
+              </div>
+              <!-- Item de pontos (ou pizza com borda de pontos) vale uma unidade: só dá para tirar. -->
+              @if (item.porPontos || item.pontosBorda !== null) {
+                <button type="button" class="alterar-item" (click)="servico.removerItem(item.chave)">Remover</button>
+              } @else {
+                <app-contador-quantidade
+                  class="contador-item"
+                  [capsula]="true"
+                  [quantidade]="item.quantidade"
+                  [lixeiraNoMinimo]="true"
+                  (quantidadeChange)="servico.alterarQuantidadeItem(item.chave, $event - item.quantidade)"
+                  (remover)="servico.removerItem(item.chave)"
+                />
               }
             </li>
           } @empty {
@@ -622,26 +621,32 @@ function refriLataOuLitro(nome: string): boolean {
     .item {
       display: grid;
       grid-template-columns: 1fr auto;
-      align-items: center;
-      column-gap: 12px;
-      row-gap: 2px;
-      padding: 10px 0;
+      align-items: start;
+      gap: 16px;
+      padding: 16px 0;
+    }
+    .texto-item {
+      display: grid;
+      justify-items: start;
+      gap: 4px;
+      min-width: 0;
     }
     .titulo-item {
       font-size: 15px;
+      line-height: 22px;
       font-weight: 600;
       color: #2a2a2a;
     }
     .preco-item {
+      margin-top: 4px;
       font-size: 15px;
       white-space: nowrap;
     }
-    .rodape-item {
-      grid-column: 1 / -1;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 2px;
+    .texto-item .alterar-item {
+      margin-top: 4px;
+    }
+    .item > .alterar-item {
+      line-height: 22px;
     }
     .alterar-item {
       padding: 0;
@@ -656,16 +661,9 @@ function refriLataOuLitro(nome: string): boolean {
     .alterar-item:hover {
       text-decoration: underline;
     }
+    /* Cápsula de 32px centralizada na linha do nome, de 22px. */
     .contador-item {
-      margin-left: auto;
-    }
-    .pontos-item {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 6px;
+      margin-top: -5px;
     }
     .pilula-pontos {
       padding: 6px 12px;
@@ -696,7 +694,6 @@ function refriLataOuLitro(nome: string): boolean {
       gap: 12px;
     }
     .descricao-item {
-      grid-column: 1;
       min-width: 0;
       font-size: 13px;
       color: #8a8a8a;
@@ -921,11 +918,14 @@ export class FinalizarEntregaComponent {
     return item.chave.startsWith('calzone:') ? 'Calzone' : item.nome;
   }
 
-  protected descricaoItem(item: ItemCarrinho): string {
+  /** Sabores, borda e observação, um por linha na sacola. */
+  protected detalhesItem(item: ItemCarrinho): string[] {
     const ehMontado = !!item.tamanho || item.chave.startsWith('calzone:');
-    return [ehMontado ? item.nome : '', item.rotulo, item.observacao ? `Obs: ${item.observacao}` : '']
-      .filter((parte) => !!parte)
-      .join(' · ');
+    return [ehMontado ? item.nome : '', item.rotulo, item.observacao ? `Obs: ${item.observacao}` : ''].filter((parte) => !!parte);
+  }
+
+  protected descricaoItem(item: ItemCarrinho): string {
+    return this.detalhesItem(item).join(' · ');
   }
 
   protected editar(evento: Event, rota: string): void {
