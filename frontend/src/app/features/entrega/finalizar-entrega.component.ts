@@ -1,4 +1,3 @@
-import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
@@ -21,6 +20,7 @@ import { MoedaPipe } from '../../shared/moeda.pipe';
 import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { FormaPagamentoEntrega, ROTULO_PAGAMENTO, formatarPontos } from './dados';
 import { EntregaService, ItemCarrinho } from './entrega.service';
+import { EnderecoPizzariaComponent } from './endereco-pizzaria.component';
 import { VoltarEntregaService } from './voltar-entrega.service';
 
 const FECHADA = 'Estamos fechados agora, os pedidos voltam quando abrirmos';
@@ -33,7 +33,7 @@ function refriLataOuLitro(nome: string): boolean {
 
 @Component({
   selector: 'app-finalizar-entrega',
-  imports: [BarraAcaoComponent, BotaoComponent, CartaoOpcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon, NgTemplateOutlet, SimNaoComponent],
+  imports: [BarraAcaoComponent, BotaoComponent, EnderecoPizzariaComponent, CartaoOpcaoComponent, CampoObservacaoComponent, ContadorQuantidadeComponent, MoedaPipe, NgIcon, NgTemplateOutlet, SimNaoComponent],
   viewProviders: [provideIcons({ lucideBanknote, lucideBike, lucideCreditCard, iconePix, lucideMapPin, lucidePlus, lucideStar, lucideStore })],
   template: `
     <!-- A sacola vai em 2 etapas: os itens; depois entrega e pagamento. No fim, a revisão.
@@ -144,10 +144,10 @@ function refriLataOuLitro(nome: string): boolean {
           />
         </div>
         @if (servico.retirada()) {
-          <p class="endereco-retirada">
-            <ng-icon name="lucideMapPin" aria-hidden="true" />
-            <span>Retire em <strong>{{ dadosPizzaria.dados().endereco }}</strong></span>
-          </p>
+          <div class="endereco-retirada">
+            <span class="onde"><ng-icon name="lucideMapPin" aria-hidden="true" /> Onde retirar</span>
+            <app-endereco-pizzaria />
+          </div>
         }
         <p class="somente-delivery">
           Pedidos aqui são só para entrega ou retirada. Para comer no salão, o pedido deve ser feito direto ao atendente.
@@ -293,12 +293,11 @@ function refriLataOuLitro(nome: string): boolean {
               </span>
             </li>
           } @else {
-            <li>
+            <!-- O endereço usa a linha toda, embaixo do ícone, para a letra não ficar pequena demais. -->
+            <li class="revisao-retirada">
               <ng-icon name="lucideMapPin" aria-hidden="true" />
-              <span>
-                <strong>Onde retirar</strong>
-                <small>{{ dadosPizzaria.dados().endereco }}</small>
-              </span>
+              <span><strong>Onde retirar</strong></span>
+              <app-endereco-pizzaria />
             </li>
           }
           @if (servico.pontosUsados() > 0) {
@@ -547,6 +546,11 @@ function refriLataOuLitro(nome: string): boolean {
       gap: 16px;
       padding: 14px 0;
     }
+    .revisao-linhas .revisao-retirada {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      color: #6e6862;
+    }
     .revisao-linhas ng-icon {
       flex: none;
       font-size: 22px;
@@ -584,23 +588,23 @@ function refriLataOuLitro(nome: string): boolean {
       width: 100%;
     }
     .endereco-retirada {
-      display: flex;
-      gap: 10px;
-      margin: 0;
+      display: grid;
+      gap: 6px;
       padding: 12px 14px;
       border-radius: 10px;
       background: var(--creme, #f6f1ea);
-      font-size: 14px;
-      line-height: 1.45;
       color: #2a2a2a;
     }
-    .endereco-retirada ng-icon {
-      flex: none;
-      font-size: 20px;
-      color: var(--cor-marca, #5c1616);
-    }
-    .endereco-retirada strong {
+    .endereco-retirada .onde {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
       font-weight: 600;
+    }
+    .endereco-retirada ng-icon {
+      font-size: 18px;
+      color: var(--cor-marca, #5c1616);
     }
     .somente-delivery {
       margin: 0;
@@ -817,7 +821,6 @@ export class FinalizarEntregaComponent {
   protected readonly servico = inject(EntregaService);
   protected readonly funcionamento = inject(FuncionamentoService);
   private readonly router = inject(Router);
-  protected readonly dadosPizzaria = inject(DadosPizzariaService);
   protected readonly snackbar = inject(SnackbarService);
   private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
 

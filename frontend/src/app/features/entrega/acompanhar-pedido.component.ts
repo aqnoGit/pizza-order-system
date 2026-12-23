@@ -6,8 +6,8 @@ import { animarEtapa } from '../../core/config/transicao-telas';
 import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
 import { TresPontosComponent } from '../../shared/tres-pontos/tres-pontos.component';
 import { PedidoEnviadoComponent } from './pedido-enviado.component';
+import { EnderecoPizzariaComponent } from './endereco-pizzaria.component';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
-import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsapp.component';
 import { TOPICOS, ROTAS } from '../../core/config/caminhos';
 import { NgTemplateOutlet } from '@angular/common';
@@ -50,7 +50,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, EsqueletoComponent, RodapeEntregaComponent, TresPontosComponent],
+  imports: [EnderecoPizzariaComponent, IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, EsqueletoComponent, RodapeEntregaComponent, TresPontosComponent],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (confirmacao()) {
@@ -107,7 +107,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       @if (pedido.retirada && pedido.status !== 'ENTREGUE' && pedido.status !== 'CANCELADO') {
         <section class="bloco">
           <h2>Onde retirar</h2>
-          <p class="endereco-retirada">{{ dadosPizzaria.dados().endereco }}</p>
+          <app-endereco-pizzaria />
         </section>
       }
 
@@ -450,11 +450,6 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       background: var(--cor-marca, #5c1616);
       color: #fff;
     }
-    .endereco-retirada {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.45;
-    }
     .aviso-comprovante {
       margin: 0;
       text-align: center;
@@ -631,7 +626,6 @@ export class AcompanharPedidoComponent {
       : null;
   });
   private readonly funcionamento = inject(FuncionamentoService);
-  protected readonly dadosPizzaria = inject(DadosPizzariaService);
   protected readonly mostrarSacola = computed(
     () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
   );
