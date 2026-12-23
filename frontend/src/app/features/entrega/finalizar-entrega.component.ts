@@ -237,8 +237,8 @@ function refriLataOuLitro(nome: string): boolean {
     }
 
     @if (etapa() === 1) {
-      <!-- Barra branca: o total à esquerda e "Continuar" à direita. -->
-      <app-barra-acao [clara]="true" [semAcao]="true">
+      <!-- Barra vinho, como "Ver sacola": o total à esquerda e "Continuar" à direita. -->
+      <app-barra-acao [semAcao]="true">
         <div antesDoBotao class="rodape-etapa">
           <span class="rodape-total">
             <strong>{{ servico.total() | moeda }}</strong>
@@ -246,11 +246,11 @@ function refriLataOuLitro(nome: string): boolean {
               · com entrega
             }
           </span>
-          <app-botao [desabilitado]="!podeSeguir()" (acionar)="continuar()">Continuar</app-botao>
+          <app-botao variante="claro" [desabilitado]="!podeSeguir()" (acionar)="continuar()">Continuar</app-botao>
         </div>
       </app-barra-acao>
     } @else {
-      <app-barra-acao [clara]="true" [desabilitado]="enviando() || !podeSeguir()" (acionar)="confirmar()">
+      <app-barra-acao [desabilitado]="enviando() || !podeSeguir()" (acionar)="confirmar()">
         Revisar pedido · {{ servico.total() | moeda }}
       </app-barra-acao>
     }
@@ -422,12 +422,12 @@ function refriLataOuLitro(nome: string): boolean {
     }
     .rodape-total {
       font-size: 14px;
-      color: #6e6862;
+      color: rgba(255, 255, 255, 0.85);
       white-space: nowrap;
     }
     .rodape-total strong {
       font-size: 17px;
-      color: #1f1f1f;
+      color: #fff;
     }
     .revisao-fundo {
       position: fixed;

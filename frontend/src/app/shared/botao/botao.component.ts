@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 /**
- * Botão do delivery. "principal": vinho com texto branco; "texto": só o texto em vinho.
+ * Botão do delivery. "principal": vinho com texto branco; "texto": só o texto em vinho;
+ * "claro": branco com texto vinho, para usar sobre fundo vinho.
  * "pequeno" é a pílula das listas (ex.: Resgatar); "larga" ocupa a linha toda.
  */
 @Component({
@@ -11,6 +12,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     <button
       type="button"
       [class.texto]="variante() === 'texto'"
+      [class.claro]="variante() === 'claro'"
       [class.pequeno]="tamanho() === 'pequeno'"
       [disabled]="desabilitado()"
       (click)="acionar.emit()"
@@ -57,6 +59,17 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       background: none;
       text-decoration: underline;
     }
+    button.claro {
+      background: #fff;
+      color: var(--cor-marca, #5c1616);
+    }
+    button.claro:hover:not(:disabled) {
+      background: var(--creme, #f6f1ea);
+    }
+    button.claro:disabled {
+      background: rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.7);
+    }
     button.pequeno {
       min-height: 0;
       padding: 6px 16px;
@@ -68,7 +81,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BotaoComponent {
-  readonly variante = input<'principal' | 'texto'>('principal');
+  readonly variante = input<'principal' | 'texto' | 'claro'>('principal');
   readonly tamanho = input<'normal' | 'pequeno'>('normal');
   readonly larga = input(false);
   readonly desabilitado = input(false);
