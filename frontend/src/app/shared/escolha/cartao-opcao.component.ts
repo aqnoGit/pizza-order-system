@@ -1,39 +1,35 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
+import { BolinhaComponent } from './bolinha.component';
 
 /**
- * Uma opção de escolha única (entrega/retirada, forma de pagamento): borda cinza e, escolhida,
- * fundo vinho com texto branco. "compacta" é o botão curto com ícone e nome no centro; a normal
- * tem o nome, um detalhe embaixo e um valor na direita. Os ícones vêm do provideIcons de quem usa.
+ * Uma opção de escolha única (entrega/retirada, forma de pagamento): nome, um detalhe embaixo, um valor
+ * na direita e a bolinha que marca a escolhida. Os ícones vêm do provideIcons de quem usa.
  */
 @Component({
   selector: 'app-cartao-opcao',
-  imports: [NgIcon],
+  imports: [BolinhaComponent, NgIcon],
   template: `
     <button
       type="button"
       role="radio"
       [class.ativa]="ativa()"
-      [class.compacta]="compacta()"
       [attr.aria-checked]="ativa()"
       (click)="escolher.emit()"
     >
       @if (icone(); as nome) {
         <ng-icon [name]="nome" aria-hidden="true" />
       }
-      @if (compacta()) {
-        {{ titulo() }}
-      } @else {
-        <span class="texto">
-          <strong>{{ titulo() }}</strong>
-          @if (detalhe(); as texto) {
-            <small>{{ texto }}</small>
-          }
-        </span>
-        @if (valor(); as texto) {
-          <span class="valor">{{ texto }}</span>
+      <span class="texto">
+        <strong>{{ titulo() }}</strong>
+        @if (detalhe(); as texto) {
+          <small>{{ texto }}</small>
         }
+      </span>
+      @if (valor(); as texto) {
+        <span class="valor">{{ texto }}</span>
       }
+      <app-bolinha [marcada]="ativa()" />
     </button>
   `,
   styles: `
@@ -53,28 +49,22 @@ import { NgIcon } from '@ng-icons/core';
       text-align: left;
       color: #2a2a2a;
       cursor: pointer;
-    }
-    button.compacta {
-      justify-content: center;
-      gap: 7px;
-      height: 44px;
-      padding: 0 8px;
-      color: #6b6b6b;
+      transition: border-color 0.2s ease, scale 0.15s ease;
     }
     button.ativa {
       border-color: var(--cor-marca, #5c1616);
-      background: var(--cor-marca, #5c1616);
-      color: #fff;
+    }
+    .ativa ng-icon {
+      color: var(--cor-marca, #5c1616);
     }
     ng-icon {
       flex: none;
       font-size: 20px;
-    }
-    .compacta ng-icon {
-      font-size: 17px;
+      transition: color 0.2s ease;
     }
     .texto {
       display: grid;
+      flex: 1;
       gap: 2px;
       min-width: 0;
     }
@@ -86,11 +76,7 @@ import { NgIcon } from '@ng-icons/core';
       font-size: 13px;
       color: #7a7a7a;
     }
-    .ativa small {
-      color: rgba(255, 255, 255, 0.8);
-    }
     .valor {
-      margin-left: auto;
       font-size: 15px;
       white-space: nowrap;
     }
@@ -103,6 +89,5 @@ export class CartaoOpcaoComponent {
   readonly detalhe = input<string | null>(null);
   readonly valor = input<string | null>(null);
   readonly ativa = input(false);
-  readonly compacta = input(false);
   readonly escolher = output<void>();
 }

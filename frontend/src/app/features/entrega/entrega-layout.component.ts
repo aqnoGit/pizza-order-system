@@ -52,6 +52,8 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
     }
     :host.com-abas {
       --altura-abas: calc(71px + env(safe-area-inset-bottom));
+      /* Com o menu embaixo, é ele quem respeita a borda do celular, não a barra de ação. */
+      --folga-barra: 0px;
     }
     .abas {
       flex: none;
@@ -96,7 +98,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
     .conteudo::after {
       content: '';
       flex: none;
-      height: 88px;
+      height: calc(88px + var(--folga-barra, env(safe-area-inset-bottom)));
     }
     .conteudo > app-rodape-entrega {
       margin-top: auto;
@@ -117,11 +119,24 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
       margin: 0 auto;
       flex: 1;
       min-height: 0;
+      overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: none;
       padding: 16px 16px 0;
       display: flex;
       flex-direction: column;
+    }
+    /* Resposta ao toque em todos os botões do delivery. */
+    :host ::ng-deep button {
+      transition: scale 0.15s ease;
+    }
+    :host ::ng-deep button:active:not(:disabled) {
+      scale: 0.97;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host ::ng-deep button {
+        transition: none;
+      }
     }
     /* No iPhone, campo com letra menor que 16px faz o Safari dar zoom ao digitar. */
     :host ::ng-deep input,
@@ -141,9 +156,13 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 export class EntregaLayoutComponent {
   private readonly router = inject(Router);
   private readonly entrega = inject(EntregaService);
-  /** A aba Promoções só aparece quando há alguma promoção ativa. */
+  /** A aba Promoções só aparece quando há alguma promoção ativa; Pontos, só para quem fez login. */
   protected readonly abas = computed(() =>
-    this.entrega.promocoes().length > 0 ? ABAS_ENTREGA : ABAS_ENTREGA.filter((aba) => aba.rota !== ROTAS.entrega.promocoes),
+    ABAS_ENTREGA.filter(
+      (aba) =>
+        (aba.rota !== ROTAS.entrega.promocoes || this.entrega.promocoes().length > 0) &&
+        (aba.rota !== ROTAS.entrega.pontos || this.entrega.cliente() !== null),
+    ),
   );
 
   constructor() {
@@ -187,7 +206,8 @@ export class EntregaLayoutComponent {
 
   protected readonly caminho = computed(() => this.url().split('?')[0]);
   protected readonly naInicial = computed(() => [ROTAS.entrega.inicio, ''].includes(this.caminho()));
-  protected readonly mostrarAbas = computed(() => !/^\/(pizza|calzone)(\/|$)/.test(this.caminho()));
+  /** Durante o pedido (montagem e sacola) o menu sai, e fica só a barra de ação. */
+  protected readonly mostrarAbas = computed(() => !/^\/(pizza|calzone|finalizar)(\/|$)/.test(this.caminho()));
 
   protected readonly destinoVoltar = computed(() => {
     const caminho = this.caminho();

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MoedaPipe } from '../moeda.pipe';
+import { BolinhaComponent } from './bolinha.component';
 
 export interface OpcaoLista {
   id: string;
@@ -15,7 +16,7 @@ export interface OpcaoLista {
 
 @Component({
   selector: 'app-lista-opcoes',
-  imports: [MoedaPipe],
+  imports: [BolinhaComponent, MoedaPipe],
   host: { '[class.compacta]': 'compacta()' },
   template: `
     <ul>
@@ -37,6 +38,7 @@ export interface OpcaoLista {
             } @else if (opcao.preco !== undefined) {
               <span class="preco">{{ opcao.preco | moeda }}</span>
             }
+            <app-bolinha class="bolinha" [marcada]="ativa" />
           </button>
         </li>
       } @empty {
@@ -60,7 +62,7 @@ export interface OpcaoLista {
     }
     .opcao {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr auto auto;
       column-gap: 12px;
       row-gap: 2px;
       align-items: center;
@@ -81,13 +83,9 @@ export interface OpcaoLista {
       opacity: 0.45;
       cursor: not-allowed;
     }
-    .opcao.ativa {
-      background: var(--cor-marca, #5c1616);
-    }
-    .opcao.ativa .nome,
-    .opcao.ativa .descricao,
-    .opcao.ativa .preco {
-      color: #fff;
+    .bolinha {
+      grid-column: 3;
+      grid-row: 1 / span 2;
     }
     .nome {
       grid-column: 1;

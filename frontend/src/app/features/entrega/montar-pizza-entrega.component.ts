@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCheck } from '@ng-icons/lucide';
 import { ROTAS } from '../../core/config/caminhos';
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { DiscoFatiasComponent } from '../../shared/disco-fatias/disco-fatias.component';
+import { BolinhaComponent } from '../../shared/escolha/bolinha.component';
 import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
 import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opcoes.component';
 import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
@@ -22,13 +21,12 @@ import { EntregaService } from './entrega.service';
     BarraAdicionarComponent,
     CampoObservacaoComponent,
     DiscoFatiasComponent,
+    BolinhaComponent,
     FaixaEscolhaComponent,
     ListaOpcoesComponent,
-    NgIcon,
     SimNaoComponent,
     TituloPaginaComponent,
   ],
-  viewProviders: [provideIcons({ lucideCheck })],
   template: `
     <app-titulo-pagina [comLinha]="true" [fixo]="true" [comFechar]="true" (fechar)="fechar()">{{ titulo }}</app-titulo-pagina>
 
@@ -39,9 +37,7 @@ import { EntregaService } from './entrega.service';
         @for (opcao of tamanhos; track opcao.valor) {
           @let ativo = tamanho() === opcao.valor;
           <button type="button" role="radio" class="tamanho" [class.ativo]="ativo" [attr.aria-checked]="ativo" (click)="escolherTamanho(opcao.valor)">
-            @if (ativo) {
-              <ng-icon class="check" name="lucideCheck" aria-hidden="true" />
-            }
+            <app-bolinha class="marca" [marcada]="ativo" />
             <span class="disco">
               <app-disco-fatias [fatias]="opcao.fatias" [tamanho]="opcao.disco" />
             </span>
@@ -90,7 +86,7 @@ import { EntregaService } from './entrega.service';
       <app-campo-observacao [(valor)]="observacao" />
 
       @if (tamanhoDePontos) {
-        <app-barra-acao [clara]="true" [desabilitado]="saboresIds().length === 0 || !cabeNoSaldo()" (acionar)="adicionar()">
+        <app-barra-acao [desabilitado]="saboresIds().length === 0 || !cabeNoSaldo()" (acionar)="adicionar()">
           <span class="acao-pontos">
             @if (saboresIds().length > 0 && !cabeNoSaldo()) {
               Pontos insuficientes
@@ -139,7 +135,7 @@ import { EntregaService } from './entrega.service';
       font-weight: 600;
       color: #2c1d18;
     }
-    /* Os dois cards têm a mesma estrutura; só a borda, o fundo e o check mudam no ativo. */
+    /* Os dois cards têm a mesma estrutura; só a borda, o fundo e a bolinha mudam no ativo. */
     .tamanho {
       position: relative;
       display: flex;
@@ -153,7 +149,7 @@ import { EntregaService } from './entrega.service';
       font: inherit;
       color: #b9b2a8;
       cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, scale 0.15s ease;
     }
     .tamanho.ativo {
       /* 1.5px sem mexer no tamanho do card: 1px de borda + 0.5px de sombra interna. */
@@ -162,12 +158,10 @@ import { EntregaService } from './entrega.service';
       background: #faf4f2;
       color: var(--cor-marca, #5c1616);
     }
-    .check {
+    .marca {
       position: absolute;
       top: 10px;
       right: 10px;
-      color: var(--cor-marca, #5c1616);
-      font-size: 16px;
     }
     /* Altura fixa: o disco da Média (menor) fica alinhado pela base com o da Grande. */
     .disco {

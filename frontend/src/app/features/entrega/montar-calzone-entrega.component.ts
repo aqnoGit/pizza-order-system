@@ -37,7 +37,7 @@ import { EntregaService } from './entrega.service';
       <app-campo-observacao [(valor)]="observacao" />
 
       @if (dePontos) {
-        <app-barra-acao [clara]="true" [desabilitado]="!produtoId() || !cabeNoSaldo()" (acionar)="adicionar()">
+        <app-barra-acao [desabilitado]="!produtoId() || !cabeNoSaldo()" (acionar)="adicionar()">
           <span class="acao-pontos">
             @if (produtoId() && !cabeNoSaldo()) {
               Pontos insuficientes

@@ -3,9 +3,10 @@ import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
 import { ROTAS } from '../../core/config/caminhos';
+import { animarEtapa } from '../../core/config/transicao-telas';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBanknote, lucideBike, lucideChevronLeft, lucideCreditCard, lucideMapPin, lucidePlus, lucideStar, lucideStore } from '@ng-icons/lucide';
@@ -183,7 +184,6 @@ function refriLataOuLitro(nome: string): boolean {
         <div class="formas" role="radiogroup" aria-label="Forma de pagamento">
           @for (forma of formas; track forma) {
             <app-cartao-opcao
-              [compacta]="true"
               [titulo]="rotulo(forma)"
               [icone]="iconeDaForma[forma]"
               [ativa]="pagamento() === forma"
@@ -236,29 +236,20 @@ function refriLataOuLitro(nome: string): boolean {
       <p class="erro" role="alert">{{ erro() }}</p>
     }
 
-    @if (etapa() === 1) {
-      <!-- Barra vinho, como "Ver sacola": o total à esquerda e "Continuar" à direita. -->
-      <app-barra-acao [semAcao]="true">
-        <div antesDoBotao class="rodape-etapa">
-          <span class="rodape-total">
-            <strong>{{ servico.total() | moeda }}</strong>
-            @if (!servico.retirada()) {
-              · com entrega
-            }
-          </span>
-          <app-botao variante="claro" [desabilitado]="!podeSeguir()" (acionar)="continuar()">Continuar</app-botao>
-        </div>
-      </app-barra-acao>
-    } @else {
-      <app-barra-acao [desabilitado]="enviando() || !podeSeguir()" (acionar)="confirmar()">
-        Revisar pedido · {{ servico.total() | moeda }}
-      </app-barra-acao>
-    }
+    <!-- A mesma barra nas duas etapas: o total à esquerda e o próximo passo à direita. -->
+    <app-barra-acao
+      [detalhe]="servico.retirada() ? 'Total' : 'Total com entrega'"
+      [valor]="servico.total() | moeda"
+      [desabilitado]="!podeSeguir() || (etapa() === 2 && enviando())"
+      (acionar)="etapa() === 1 ? continuar() : confirmar()"
+    >
+      {{ etapa() === 1 ? 'Continuar' : 'Revisar pedido' }}
+    </app-barra-acao>
 
     <!-- Revisão antes de enviar: sobe de baixo, com o resumo da entrega e do pagamento. -->
     @if (revisando()) {
-      <div class="revisao-fundo" (click)="revisando.set(false)"></div>
-      <section class="revisao" role="dialog" aria-modal="true" aria-labelledby="titulo-revisao" (keydown.escape)="revisando.set(false)">
+      <div class="revisao-fundo" animate.leave="saindo" (click)="revisando.set(false)"></div>
+      <section class="revisao" animate.leave="saindo" role="dialog" aria-modal="true" aria-labelledby="titulo-revisao" (keydown.escape)="revisando.set(false)">
         <span class="revisao-alca" aria-hidden="true"></span>
         <h2 id="titulo-revisao">Revise o seu pedido</h2>
         <ul class="revisao-linhas">
@@ -411,29 +402,27 @@ function refriLataOuLitro(nome: string): boolean {
       display: grid;
       gap: 10px;
     }
-    /* Selecionada fica vinho, como as formas de pagamento e os outros botões de escolha. */
-    .rodape-etapa {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex: 1;
-      max-width: 560px;
-    }
-    .rodape-total {
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.85);
-      white-space: nowrap;
-    }
-    .rodape-total strong {
-      font-size: 17px;
-      color: #fff;
-    }
     .revisao-fundo {
       position: fixed;
       inset: 0;
       z-index: 30;
       background: rgba(0, 0, 0, 0.45);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      animation: aparecer 0.28s ease-out;
+    }
+    .revisao-fundo.saindo {
+      animation: sumir 0.24s ease-in forwards;
+    }
+    @keyframes sumir {
+      to {
+        opacity: 0;
+      }
+    }
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+      }
     }
     .revisao {
       position: fixed;
@@ -446,9 +435,23 @@ function refriLataOuLitro(nome: string): boolean {
       max-width: 560px;
       margin: 0 auto;
       padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
-      border-radius: 16px 16px 0 0;
+      border-radius: 20px 20px 0 0;
       background: #fff;
-      animation: subir 0.2s ease-out;
+      animation: subir 0.36s cubic-bezier(0.22, 0.8, 0.26, 1);
+    }
+    .revisao.saindo {
+      animation: descer 0.24s ease-in forwards;
+    }
+    @keyframes descer {
+      to {
+        transform: translateY(100%);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .revisao-fundo,
+      .revisao {
+        animation-duration: 0.01ms !important;
+      }
     }
     @keyframes subir {
       from {
@@ -594,14 +597,11 @@ function refriLataOuLitro(nome: string): boolean {
       font-weight: 500;
       cursor: pointer;
     }
-    /* Pontos já aplicados: a pílula fica preenchida e tocar nela remove a troca. */
+    /* Pontos já aplicados: a pílula ganha a borda vinho e tocar nela remove a troca. */
     .pilula-pontos.ativa {
-      border-color: #6b1d1d;
-      background: #6b1d1d;
-      color: #fff;
-    }
-    .pilula-pontos.ativa:hover {
-      background: #5a1717;
+      border-color: var(--cor-marca, #5c1616);
+      background: #fff;
+      color: var(--cor-marca, #5c1616);
     }
     .preco-item small {
       font-size: 12px;
@@ -719,8 +719,7 @@ function refriLataOuLitro(nome: string): boolean {
     }
     .formas {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: 10px;
     }
     /* Pergunta complementar (cartão / troco) agrupada num card suave. */
     .sub-pergunta {
@@ -778,6 +777,7 @@ export class FinalizarEntregaComponent {
   protected readonly enviando = signal(false);
   protected readonly revisando = signal(false);
   protected readonly etapa = signal<1 | 2>(1);
+  private readonly app = inject(ApplicationRef);
   /**
    * Dá para seguir só com comida na sacola, a pizzaria aberta e algo de valor: um pedido de R$ 0,00 só vale
    * quando foi todo pago com pontos.
@@ -873,8 +873,11 @@ export class FinalizarEntregaComponent {
   }
 
   private irPara(etapa: 1 | 2): void {
-    this.etapa.set(etapa);
-    document.querySelector('.conteudo')?.scrollTo({ top: 0 });
+    animarEtapa(etapa === 2 ? 'avanca' : 'volta', () => {
+      this.etapa.set(etapa);
+      this.app.tick();
+      document.querySelector('.conteudo')?.scrollTo({ top: 0 });
+    });
     window.scrollTo({ top: 0 });
   }
 

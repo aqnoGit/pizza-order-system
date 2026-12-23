@@ -193,7 +193,7 @@ interface MensagemStatus {
       }
 
       @if (pedido.status === 'ENTREGUE') {
-        <app-barra-acao [clara]="true" (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
+        <app-barra-acao (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
       }
     } @else {
       <section class="bloco">

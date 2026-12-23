@@ -185,3 +185,64 @@ body .admin h2 {
     display: none !important;
   }
 }
+
+/* Transição entre as telas do delivery (core/config/transicao-telas.ts): só o conteúdo desliza;
+   o cabeçalho e o menu ficam parados. Sem suporte no navegador, a troca é direta. */
+html[data-transicao] .tema-pizzaria .conteudo {
+  background: #fff;
+  view-transition-name: tela;
+}
+html[data-transicao] .tema-pizzaria app-barra-acao .barra {
+  view-transition-name: barra-acao;
+}
+html[data-transicao]::view-transition-old(root) {
+  display: none;
+}
+html[data-transicao]::view-transition-new(root) {
+  animation: none;
+}
+html[data-transicao]::view-transition-group(tela),
+html[data-transicao]::view-transition-group(barra-acao) {
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+html[data-transicao='avanca']::view-transition-old(tela),
+html[data-transicao='avanca']::view-transition-new(tela),
+html[data-transicao='volta']::view-transition-old(tela),
+html[data-transicao='volta']::view-transition-new(tela) {
+  animation: 0.34s cubic-bezier(0.22, 0.8, 0.26, 1) both;
+  mix-blend-mode: normal;
+}
+html[data-transicao='avanca']::view-transition-old(tela) {
+  animation-name: tela-recua;
+}
+html[data-transicao='avanca']::view-transition-new(tela) {
+  animation-name: tela-entra;
+}
+html[data-transicao='volta']::view-transition-old(tela) {
+  z-index: 1;
+  animation-name: tela-sai;
+}
+html[data-transicao='volta']::view-transition-new(tela) {
+  animation-name: tela-retorna;
+}
+@keyframes tela-entra {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes tela-sai {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes tela-recua {
+  to {
+    transform: translateX(-24%);
+  }
+}
+@keyframes tela-retorna {
+  from {
+    transform: translateX(-24%);
+  }
+}

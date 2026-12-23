@@ -7,7 +7,7 @@ import { BarraAcaoComponent } from './barra-acao.component';
   selector: 'app-barra-adicionar',
   imports: [BarraAcaoComponent, ContadorQuantidadeComponent, MoedaPipe],
   template: `
-    <app-barra-acao [clara]="true" [desabilitado]="desabilitado()" (acionar)="acionar.emit()">
+    <app-barra-acao [desabilitado]="desabilitado()" (acionar)="acionar.emit()">
       <app-contador-quantidade antesDoBotao [(quantidade)]="quantidade" />
       <span class="acao">
         <span>{{ rotulo() }}</span>

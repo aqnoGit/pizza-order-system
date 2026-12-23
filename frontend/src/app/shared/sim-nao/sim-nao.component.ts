@@ -1,12 +1,21 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideX } from '@ng-icons/lucide';
+import { ChaveDeslizanteComponent } from '../escolha/chave-deslizante.component';
 
 @Component({
   selector: 'app-sim-nao',
-  imports: [NgIcon],
+  imports: [ChaveDeslizanteComponent, NgIcon],
   viewProviders: [provideIcons({ lucideCheck, lucideX })],
   template: `
+    @if (!icones() && !secundario()) {
+      <app-chave-deslizante
+        [rotulo]="rotulo()"
+        [opcoes]="opcoes"
+        [escolhida]="resposta() === null ? null : resposta() ? 0 : 1"
+        (escolher)="resposta.set($event === 0)"
+      />
+    } @else {
     <div role="radiogroup" [attr.aria-label]="rotulo()" [class.tatil]="icones()" [class.secundario]="secundario()">
       <button type="button" role="radio" [class.ativo]="resposta() === true" [attr.aria-checked]="resposta() === true" (click)="resposta.set(true)">
         @if (icones()) {
@@ -27,6 +36,7 @@ import { lucideCheck, lucideX } from '@ng-icons/lucide';
         Não
       </button>
     </div>
+    }
   `,
   styles: `
     :host {
@@ -111,6 +121,7 @@ import { lucideCheck, lucideX } from '@ng-icons/lucide';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SimNaoComponent {
+  protected readonly opcoes = ['Sim', 'Não'] as const;
   readonly rotulo = input.required<string>();
   /** Botões táteis com ícone (✓ / ✕) e destaque claro quando escolhidos. */
   readonly icones = input(false);

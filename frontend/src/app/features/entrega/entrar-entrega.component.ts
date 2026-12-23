@@ -2,12 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { formatarTelefone } from '../../shared/util/texto';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ChaveDeslizanteComponent } from '../../shared/escolha/chave-deslizante.component';
 import { EntregaService } from './entrega.service';
 import { ROTAS } from '../../core/config/caminhos';
 
 /** Entrar ou criar conta: o telefone recebe um código de 6 dígitos, que é digitado nesta tela. */
 @Component({
   selector: 'app-entrar-entrega',
+  imports: [ChaveDeslizanteComponent],
   template: `
     <section class="cartao">
         <h1>{{ criando() ? 'Criar conta' : 'Entrar' }}</h1>
@@ -16,10 +18,12 @@ import { ROTAS } from '../../core/config/caminhos';
           {{ aviso() ?? (criando() ? 'Cadastre seu telefone para acompanhar seus pedidos.' : 'Informe seu telefone para continuar.') }}
         </p>
 
-        <div class="alternar" role="tablist">
-          <button type="button" role="tab" [class.ativa]="!criando()" (click)="trocar(false)">Já tenho conta</button>
-          <button type="button" role="tab" [class.ativa]="criando()" (click)="trocar(true)">Criar conta</button>
-        </div>
+        <app-chave-deslizante
+          rotulo="Entrar ou criar conta"
+          [opcoes]="modos"
+          [escolhida]="criando() ? 1 : 0"
+          (escolher)="trocar($event === 1)"
+        />
 
         <form (submit)="enviarTelefone($event)" novalidate>
           @if (criando()) {
@@ -60,27 +64,6 @@ import { ROTAS } from '../../core/config/caminhos';
     .subtitulo {
       margin: 0;
       color: #6b6b6b;
-    }
-    .alternar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 10px;
-      background: #f5f0e8;
-    }
-    .alternar button {
-      height: 40px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      font: inherit;
-      color: #6b6b6b;
-      cursor: pointer;
-    }
-    .alternar button.ativa {
-      background: var(--cor-marca, #5c1616);
-      color: #fff;
     }
     form {
       display: grid;
@@ -155,6 +138,8 @@ export class EntrarEntregaComponent {
   protected valor(evento: Event): string {
     return (evento.target as HTMLInputElement).value;
   }
+
+  protected readonly modos = ['Já tenho conta', 'Criar conta'] as const;
 
   protected trocar(criando: boolean): void {
     this.criando.set(criando);

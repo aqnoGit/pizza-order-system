@@ -1,23 +1,25 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
+/**
+ * Barra fixa no pé da tela, branca com sombra. Com "valor", ele fica à esquerda (e o "detalhe" em cima)
+ * e o botão à direita; sem "valor", o botão ocupa a linha toda.
+ */
 @Component({
   selector: 'app-barra-acao',
   template: `
-    <div class="barra" [class.clara]="clara()">
-      <ng-content select="[antesDoBotao]" />
-      @if (semAcao()) {
-        <span class="vazio"></span>
-      } @else {
-        <button
-          type="button"
-          [class.discreto]="discreto()"
-          [disabled]="desabilitado()"
-          [attr.aria-label]="rotulo()"
-          (click)="acionar.emit()"
-        >
+    <div class="barra">
+      <div class="linha">
+        <ng-content select="[antesDoBotao]" />
+        @if (valor(); as texto) {
+          <span class="resumo">
+            <small>{{ detalhe() }}</small>
+            <strong>{{ texto }}</strong>
+          </span>
+        }
+        <button type="button" [class.ao-lado]="valor()" [disabled]="desabilitado()" (click)="acionar.emit()">
           <ng-content />
         </button>
-      }
+      </div>
     </div>
   `,
   styles: `
@@ -27,15 +29,39 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       right: 0;
       bottom: var(--altura-abas, 0px);
       z-index: 10;
+      box-sizing: border-box;
+      padding: 12px 16px calc(12px + var(--folga-barra, env(safe-area-inset-bottom)));
+      background: #fff;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+      /* A sombra só aparece para cima, sem escurecer o menu que fica logo abaixo. */
+      clip-path: inset(-32px 0 0 0);
+      animation: subir 0.32s cubic-bezier(0.22, 0.8, 0.26, 1);
+    }
+    @keyframes subir {
+      from {
+        transform: translateY(24px);
+      }
+    }
+    .linha {
       display: flex;
-      justify-content: center;
       align-items: center;
       gap: 12px;
-      box-sizing: border-box;
-      padding: 12px 16px;
-      background: var(--cor-marca, #5c1616);
-      /* Sombra suave para cima, separando a barra fixa do conteúdo que rola por baixo. */
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .resumo {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .resumo small {
+      font-size: 13px;
+      color: #6e6862;
+    }
+    .resumo strong {
+      font-size: 18px;
+      color: #1f1f1f;
     }
     button {
       display: inline-flex;
@@ -43,63 +69,49 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       justify-content: center;
       gap: 8px;
       flex: 1;
-      width: 100%;
-      max-width: 560px;
       min-height: 48px;
       padding: 0 16px;
       border: 0;
-      border-radius: 10px;
-      /* Botão branco sobre a barra vinho, para o próximo passo se destacar do menu de baixo. */
-      background: #fff;
-      color: var(--cor-marca, #5c1616);
+      border-radius: 12px;
+      background: var(--cor-marca, #5c1616);
+      color: #fff;
       font: inherit;
       font-size: 16px;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
+      transition: scale 0.15s ease, background-color 0.2s ease, color 0.2s ease;
     }
-    .vazio {
-      display: block;
-      min-height: 44px;
-      /* Anula o gap da barra, para o conteúdo encostar na margem direita. */
-      margin-left: -12px;
-    }
-    button.discreto {
+    button.ao-lado {
       flex: none;
-      width: auto;
-      min-height: 36px;
-      padding: 0 16px;
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      background: transparent;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 500;
+      min-width: 160px;
+      padding: 0 24px;
     }
-    .barra.clara {
-      background: #fff;
+    button:active:not(:disabled) {
+      scale: 0.97;
     }
     button:disabled {
-      background: rgba(255, 255, 255, 0.2);
-      color: rgba(255, 255, 255, 0.7);
+      background: #ece8e3;
+      color: #7d7772;
       cursor: default;
-    }
-    .barra.clara button:not(.discreto) {
-      background: var(--cor-marca, #5c1616);
-      color: #fff;
-    }
-    .barra.clara button:disabled {
-      opacity: 0.6;
     }
     button ::ng-deep ng-icon {
       font-size: 20px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .barra {
+        animation: none;
+      }
+      button {
+        transition: none;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BarraAcaoComponent {
   readonly desabilitado = input(false);
-  readonly rotulo = input<string | null>(null);
-  readonly discreto = input(false);
-  readonly semAcao = input(false);
-  readonly clara = input(false);
+  readonly detalhe = input<string | null>(null);
+  readonly valor = input<string | null>(null);
   readonly acionar = output<void>();
 }
