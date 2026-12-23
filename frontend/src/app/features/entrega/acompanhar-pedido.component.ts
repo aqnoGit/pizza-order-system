@@ -4,6 +4,7 @@ import { FuncionamentoService } from '../../core/funcionamento/funcionamento.ser
 import { BotaoSacolaComponent } from './botao-sacola.component';
 import { animarEtapa } from '../../core/config/transicao-telas';
 import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
+import { TresPontosComponent } from '../../shared/tres-pontos/tres-pontos.component';
 import { PedidoEnviadoComponent } from './pedido-enviado.component';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
 import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
@@ -49,7 +50,7 @@ const TEMPO_CONFIRMACAO_MS = 2200;
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, EsqueletoComponent, RodapeEntregaComponent],
+  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, EsqueletoComponent, RodapeEntregaComponent, TresPontosComponent],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (confirmacao(); as enviado) {
@@ -198,7 +199,11 @@ const TEMPO_CONFIRMACAO_MS = 2200;
           <div class="acoes-cancelamento">
             <button type="button" (click)="confirmandoCancelamento.set(false)">Voltar</button>
             <button type="button" class="sim" [disabled]="cancelando()" (click)="cancelar()">
-              {{ cancelando() ? 'Cancelando...' : 'Sim' }}
+              @if (cancelando()) {
+                <app-tres-pontos />
+              } @else {
+                Sim
+              }
             </button>
           </div>
         </app-modal>

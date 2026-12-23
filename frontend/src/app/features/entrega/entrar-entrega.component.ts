@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { formatarTelefone } from '../../shared/util/texto';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { TresPontosComponent } from '../../shared/tres-pontos/tres-pontos.component';
 import { ChaveDeslizanteComponent } from '../../shared/escolha/chave-deslizante.component';
 import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
@@ -10,7 +11,7 @@ import { ROTAS } from '../../core/config/caminhos';
 /** Entrar ou criar conta: o telefone recebe um código de 6 dígitos, que é digitado nesta tela. */
 @Component({
   selector: 'app-entrar-entrega',
-  imports: [ChaveDeslizanteComponent],
+  imports: [ChaveDeslizanteComponent, TresPontosComponent],
   template: `
     <section class="cartao">
         <h1>{{ criando() ? 'Criar conta' : 'Entrar' }}</h1>
@@ -39,7 +40,11 @@ import { ROTAS } from '../../core/config/caminhos';
           </label>
 
           <button type="submit" class="botao" [disabled]="enviando()">
-            {{ enviando() ? 'Entrando...' : 'Continuar' }}
+            @if (enviando()) {
+              <app-tres-pontos />
+            } @else {
+              Continuar
+            }
           </button>
         </form>
     </section>
@@ -105,7 +110,6 @@ import { ROTAS } from '../../core/config/caminhos';
       cursor: pointer;
     }
     .botao:disabled {
-      opacity: 0.6;
       cursor: default;
     }
   `,

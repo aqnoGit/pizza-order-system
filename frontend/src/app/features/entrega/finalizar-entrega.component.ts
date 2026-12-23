@@ -329,8 +329,8 @@ function refriLataOuLitro(nome: string): boolean {
         </ul>
         </div>
         <ng-container [ngTemplateOutlet]="resumo" />
-        <app-botao [larga]="true" [desabilitado]="enviando()" (acionar)="enviar()">
-          {{ enviando() ? 'Enviando...' : 'Fazer pedido' }}
+        <app-botao [larga]="true" [carregando]="enviando()" (acionar)="enviar()">
+          Fazer pedido
         </app-botao>
         <app-botao class="revisao-alterar" variante="texto" [larga]="true" (acionar)="revisando.set(false)">Alterar pedido</app-botao>
       </section>
@@ -876,7 +876,7 @@ export class FinalizarEntregaComponent {
     }
     return this.servico.temComida()
       ? 'Este pedido está sem valor, confira os itens da sacola'
-      : 'Adicione uma pizza ou um calzone para continuar';
+      : 'Não aceitamos pedidos apenas de bebidas';
   }
 
   /** Quanto os itens custariam sem os pontos: os trocados a preço cheio, com a borda. */

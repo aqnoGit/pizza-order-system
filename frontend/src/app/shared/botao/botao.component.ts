@@ -1,21 +1,29 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TresPontosComponent } from '../tres-pontos/tres-pontos.component';
 
 /**
  * Botão do delivery. "principal": vinho com texto branco; "texto": só o texto em vinho.
  * "pequeno" é a pílula das listas (ex.: Resgatar); "larga" ocupa a linha toda.
+ * "carregando" troca o texto pelos três pontinhos e segura novos toques.
  */
 @Component({
   selector: 'app-botao',
+  imports: [TresPontosComponent],
   host: { '[class.larga]': 'larga()' },
   template: `
     <button
       type="button"
       [class.texto]="variante() === 'texto'"
       [class.pequeno]="tamanho() === 'pequeno'"
-      [disabled]="desabilitado()"
+      [class.carregando]="carregando()"
+      [disabled]="desabilitado() || carregando()"
       (click)="acionar.emit()"
     >
-      <ng-content />
+      @if (carregando()) {
+        <app-tres-pontos />
+      } @else {
+        <ng-content />
+      }
     </button>
   `,
   styles: `
@@ -47,6 +55,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       color: #9a9a9a;
       cursor: default;
     }
+    button.carregando:disabled {
+      background: var(--cor-marca, #5c1616);
+      color: #fff;
+    }
     button.texto {
       background: none;
       color: var(--cor-marca, #5c1616);
@@ -72,5 +84,6 @@ export class BotaoComponent {
   readonly tamanho = input<'normal' | 'pequeno'>('normal');
   readonly larga = input(false);
   readonly desabilitado = input(false);
+  readonly carregando = input(false);
   readonly acionar = output<void>();
 }
