@@ -173,6 +173,8 @@ export class EntregaLayoutComponent {
     inject(DestroyRef).onDestroy(() => fundos.forEach((el) => el.style.removeProperty('background-color')));
     inject(FotosVitrineService).carregar();
     inject(EntregaService).carregarPromocoes();
+    // O saldo já vem na abertura, para a aba Pontos abrir pronta.
+    inject(EntregaService).carregarPontos();
     // Aberto/fechado: confere ao abrir e a cada minuto, para o aviso aparecer sem recarregar.
     const funcionamento = inject(FuncionamentoService);
     funcionamento.carregar();

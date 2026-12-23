@@ -100,11 +100,18 @@ interface SecaoDePontos {
         </ul>
         }
       </section>
-    } @else {
+    } @else if (servico.erroPontos()) {
       <app-titulo-pagina>Programa de pontos</app-titulo-pagina>
+      <p class="aviso" role="alert">Não foi possível carregar seu saldo.</p>
+      <app-botao tamanho="pequeno" (acionar)="servico.carregarPontos()">Tentar de novo</app-botao>
     }
 
-    @if (servico.carregandoCardapio() && totalDeItens() === 0) {
+    <!-- O cardápio costuma chegar antes do saldo: sem ele, tudo pareceria bloqueado. Espera os dois. -->
+    @if (!servico.pontos() && !servico.erroPontos()) {
+      <app-esqueleto tipo="pontos" rotulo="Carregando seus pontos" />
+    } @else if (servico.erroPontos() && !servico.pontos()) {
+      <!-- O aviso acima já explica; a lista só aparece com o saldo. -->
+    } @else if (servico.carregandoCardapio() && totalDeItens() === 0) {
       <app-esqueleto rotulo="Carregando itens" />
     } @else if (totalDeItens() === 0) {
       <p class="aviso">Nenhum item para trocar no momento.</p>

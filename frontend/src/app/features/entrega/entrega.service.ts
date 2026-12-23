@@ -171,6 +171,7 @@ export class EntregaService {
   readonly produtosDisponiveis = signal<ProdutoApi[]>([]);
   /** Saldo de pontos do cliente logado (null enquanto não carregou). */
   readonly pontos = signal<PontosEntrega | null>(null);
+  readonly erroPontos = signal(false);
   /** Pontos que a sacola está usando e quantos sobram do saldo. */
   readonly pontosUsados = computed(() =>
     this.itens().reduce(
@@ -311,10 +312,11 @@ export class EntregaService {
     if (!this.cliente()) {
       return;
     }
+    this.erroPontos.set(false);
     this.http
       .get<PontosEntrega>(API.entrega.pontos, { headers: this.cabecalhos() })
       .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)))
-      .subscribe({ next: (pontos) => this.pontos.set(pontos), error: () => undefined });
+      .subscribe({ next: (pontos) => this.pontos.set(pontos), error: () => this.erroPontos.set(true) });
   }
 
   /** Pontos de uma pizza do cardápio de pontos (o sabor mais caro); null se algum sabor não está nele. */

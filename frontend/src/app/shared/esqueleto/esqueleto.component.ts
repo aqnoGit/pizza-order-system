@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
  * Contorno da tela enquanto a API responde, no lugar de "Carregando...".
- * "lista": linhas com nome, detalhe e valor; "pedido": título, etapas e resumo.
+ * "lista": linhas com nome, detalhe e valor; "pedido": título, etapas e resumo;
+ * "pontos": o saldo e, embaixo, a lista.
  */
 @Component({
   selector: 'app-esqueleto',
@@ -20,6 +21,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         <div class="par"><span class="forma media"></span><span class="forma valor"></span></div>
       }
     } @else {
+      @if (tipo() === 'pontos') {
+        <span class="forma curta"></span>
+        <span class="forma saldo"></span>
+        <span class="forma longa"></span>
+        <span class="forma secao"></span>
+      }
       @for (linha of [1, 2, 3, 4, 5]; track linha) {
         <div class="item">
           <div class="textos"><span class="forma media"></span><span class="forma longa"></span></div>
@@ -44,6 +51,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .titulo {
       width: 72%;
       height: 30px;
+      border-radius: 10px;
+    }
+    .saldo {
+      width: 46%;
+      height: 38px;
       border-radius: 10px;
     }
     .secao {
@@ -114,5 +126,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class EsqueletoComponent {
   readonly rotulo = input('Carregando');
-  readonly tipo = input<'lista' | 'pedido'>('lista');
+  readonly tipo = input<'lista' | 'pedido' | 'pontos'>('lista');
 }

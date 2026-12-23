@@ -251,12 +251,10 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     h1 {
       font-size: 26px;
     }
-    .titulo-acompanhar {
-      font-size: 18px;
-    }
+    /* "Acompanhe seu pedido", "Onde retirar" e "Resumo" no mesmo tamanho. */
+    .titulo-acompanhar,
     h2 {
-      margin-bottom: 4px;
-      font-size: 22px;
+      font-size: 18px;
     }
     .rotulo {
       margin: 0;
