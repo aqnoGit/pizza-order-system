@@ -1,3 +1,4 @@
+import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { ContadorQuantidadeComponent } from '../../shared/contador-quantidade/contador-quantidade.component';
@@ -142,6 +143,12 @@ function refriLataOuLitro(nome: string): boolean {
             (escolher)="mudarRecebimento(true)"
           />
         </div>
+        @if (servico.retirada()) {
+          <p class="endereco-retirada">
+            <ng-icon name="lucideMapPin" aria-hidden="true" />
+            <span>Retire em <strong>{{ dadosPizzaria.dados().endereco }}</strong></span>
+          </p>
+        }
         <p class="somente-delivery">
           Pedidos aqui são só para entrega ou retirada. Para comer no salão, o pedido deve ser feito direto ao atendente.
         </p>
@@ -283,6 +290,14 @@ function refriLataOuLitro(nome: string): boolean {
               <span>
                 <strong>{{ rua().trim() }}{{ numero().trim() ? ', ' + numero().trim() : '' }}</strong>
                 <small>{{ bairro().trim() }}{{ complemento().trim() ? ' · ' + complemento().trim() : '' }}</small>
+              </span>
+            </li>
+          } @else {
+            <li>
+              <ng-icon name="lucideMapPin" aria-hidden="true" />
+              <span>
+                <strong>Onde retirar</strong>
+                <small>{{ dadosPizzaria.dados().endereco }}</small>
               </span>
             </li>
           }
@@ -568,6 +583,25 @@ function refriLataOuLitro(nome: string): boolean {
       align-items: center;
       width: 100%;
     }
+    .endereco-retirada {
+      display: flex;
+      gap: 10px;
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--creme, #f6f1ea);
+      font-size: 14px;
+      line-height: 1.45;
+      color: #2a2a2a;
+    }
+    .endereco-retirada ng-icon {
+      flex: none;
+      font-size: 20px;
+      color: var(--cor-marca, #5c1616);
+    }
+    .endereco-retirada strong {
+      font-weight: 600;
+    }
     .somente-delivery {
       margin: 0;
       font-size: 13px;
@@ -783,6 +817,7 @@ export class FinalizarEntregaComponent {
   protected readonly servico = inject(EntregaService);
   protected readonly funcionamento = inject(FuncionamentoService);
   private readonly router = inject(Router);
+  protected readonly dadosPizzaria = inject(DadosPizzariaService);
   protected readonly snackbar = inject(SnackbarService);
   private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
 

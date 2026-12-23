@@ -13,14 +13,13 @@ import { lucideChevronLeft } from '@ng-icons/lucide';
 import { filter, map } from 'rxjs';
 import { AbasComponent } from '../../shared/abas/abas.component';
 import { ABAS_ENTREGA, ICONES_ABAS_ENTREGA } from './abas-entrega';
-import { RodapeEntregaComponent } from './rodape-entrega.component';
 import { ToastEntregaComponent } from './toast-entrega.component';
 import { AberturaEntregaComponent } from './abertura-entrega.component';
 import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 
 @Component({
   selector: 'app-entrega-layout',
-  imports: [AbasComponent, AberturaEntregaComponent, NgIcon, RodapeEntregaComponent, RouterOutlet, ToastEntregaComponent],
+  imports: [AbasComponent, AberturaEntregaComponent, NgIcon, RouterOutlet, ToastEntregaComponent],
   viewProviders: [provideIcons({ lucideChevronLeft, ...ICONES_ABAS_ENTREGA })],
   host: { class: 'tema-pizzaria', '[class.com-abas]': 'mostrarAbas()' },
   template: `
@@ -37,9 +36,6 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 
     <main class="conteudo">
       <router-outlet />
-      @if (!naInicial()) {
-        <app-rodape-entrega />
-      }
     </main>
     @if (mostrarAbas()) {
       <app-abas class="abas" [abas]="abas()" [caminho]="caminho()" />
@@ -103,9 +99,6 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
       content: '';
       flex: none;
       height: calc(88px + var(--folga-barra, max(20px, env(safe-area-inset-bottom))));
-    }
-    .conteudo > app-rodape-entrega {
-      margin-top: auto;
     }
     .conteudo:not(:has(app-barra-acao))::after {
       height: 12px;
@@ -211,7 +204,6 @@ export class EntregaLayoutComponent {
   );
 
   protected readonly caminho = computed(() => this.url().split('?')[0]);
-  protected readonly naInicial = computed(() => [ROTAS.entrega.inicio, ''].includes(this.caminho()));
   /** Durante o pedido (montagem e sacola) o menu sai, e fica só a barra de ação. */
   protected readonly mostrarAbas = computed(() => !/^\/(pizza|calzone|finalizar)(\/|$)/.test(this.caminho()));
 

@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsapp.component';
 import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 
+/** Informações da pizzaria: completas no Início; "soAjuda" deixa apenas o contato (pedido já encerrado). */
 @Component({
   selector: 'app-rodape-entrega',
   imports: [IconeWhatsappComponent],
   template: `
     <footer class="rodape">
-      @if (funcionamento.gruposDeHorario().length > 0) {
+      @if (!soAjuda() && funcionamento.gruposDeHorario().length > 0) {
         <div class="bloco">
           <p>Horário de funcionamento:</p>
           @for (grupo of funcionamento.gruposDeHorario(); track grupo) {
@@ -16,10 +17,12 @@ import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service
           }
         </div>
       }
-      <div class="bloco">
-        <p>Onde estamos localizados:</p>
-        <p class="endereco">{{ dadosPizzaria.dados().endereco }}</p>
-      </div>
+      @if (!soAjuda()) {
+        <div class="bloco">
+          <p>Onde estamos localizados:</p>
+          <p class="endereco">{{ dadosPizzaria.dados().endereco }}</p>
+        </div>
+      }
       <div class="bloco">
         <p>Precisa de ajuda? Entre em contato:</p>
         <a class="whatsapp" [href]="'https://wa.me/' + dadosPizzaria.dados().whatsapp" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
@@ -73,4 +76,5 @@ import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service
 export class RodapeEntregaComponent {
   protected readonly dadosPizzaria = inject(DadosPizzariaService);
   protected readonly funcionamento = inject(FuncionamentoService);
+  readonly soAjuda = input(false);
 }

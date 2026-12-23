@@ -2,6 +2,8 @@ import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component
 import { BotaoComponent } from '../../shared/botao/botao.component';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BotaoSacolaComponent } from './botao-sacola.component';
+import { RodapeEntregaComponent } from './rodape-entrega.component';
+import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsapp.component';
 import { TOPICOS, ROTAS } from '../../core/config/caminhos';
 import { NgTemplateOutlet } from '@angular/common';
@@ -42,7 +44,7 @@ interface MensagemStatus {
 
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet],
+  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, RodapeEntregaComponent],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
     @if (carregando()) {
@@ -98,6 +100,13 @@ interface MensagemStatus {
           </a>
         </ng-template>
       </section>
+
+      @if (pedido.retirada && pedido.status !== 'ENTREGUE' && pedido.status !== 'CANCELADO') {
+        <section class="bloco">
+          <h2>Onde retirar</h2>
+          <p class="endereco-retirada">{{ dadosPizzaria.dados().endereco }}</p>
+        </section>
+      }
 
       @if (codigoPix(); as codigo) {
         <section class="bloco">
@@ -191,6 +200,11 @@ interface MensagemStatus {
             </button>
           </div>
         </app-modal>
+      }
+
+      <!-- Pedido encerrado não tem mais o botão do WhatsApp lá em cima: fica só o contato. -->
+      @if (!linkWhatsApp()) {
+        <app-rodape-entrega [soAjuda]="true" />
       }
 
       <!-- Com itens na sacola, a barra de baixo é dela, e "Pedir de novo" vai para o corpo da tela. -->
@@ -432,6 +446,11 @@ interface MensagemStatus {
       background: var(--cor-marca, #5c1616);
       color: #fff;
     }
+    .endereco-retirada {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+    }
     .aviso-comprovante {
       margin: 0;
       text-align: center;
@@ -603,6 +622,7 @@ export class AcompanharPedidoComponent {
       : null;
   });
   private readonly funcionamento = inject(FuncionamentoService);
+  protected readonly dadosPizzaria = inject(DadosPizzariaService);
   protected readonly mostrarSacola = computed(
     () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
   );
