@@ -195,6 +195,9 @@ html[data-transicao] .tema-pizzaria .conteudo {
 html[data-transicao] .tema-pizzaria app-barra-acao .barra {
   view-transition-name: barra-acao;
 }
+html[data-transicao] .tema-pizzaria app-toast-entrega .toast {
+  view-transition-name: toast;
+}
 html[data-transicao]::view-transition-old(root) {
   display: none;
 }

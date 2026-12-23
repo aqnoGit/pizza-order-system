@@ -28,6 +28,7 @@ import {
 function isCalzone(item: ItemPedidoEntrega): boolean {
   return /calzone/i.test(item.categoria ?? '');
 }
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
 import { pixCopiaECola } from './pix';
 
@@ -180,9 +181,6 @@ interface MensagemStatus {
 
       @if (confirmandoCancelamento()) {
         <app-modal titulo="Você tem certeza que deseja cancelar o pedido?" [aviso]="true" (fechar)="confirmandoCancelamento.set(false)">
-          @if (erroCancelamento()) {
-            <p class="erro-cancelamento" role="alert">{{ erroCancelamento() }}</p>
-          }
           <div class="acoes-cancelamento">
             <button type="button" (click)="confirmandoCancelamento.set(false)">Voltar</button>
             <button type="button" class="sim" [disabled]="cancelando()" (click)="cancelar()">
@@ -402,11 +400,6 @@ interface MensagemStatus {
       background: #fbf6f6;
     }
     /* Pontos do pedido num box separado, entre o total e a forma de pagamento. */
-    .erro-cancelamento {
-      margin: 0 0 12px;
-      font-weight: 600;
-      color: var(--cor-marca, #5c1616);
-    }
     .acoes-cancelamento {
       display: flex;
       gap: 10px;
@@ -600,7 +593,7 @@ export class AcompanharPedidoComponent {
   protected readonly pixCopiado = signal(false);
   protected readonly confirmandoCancelamento = signal(false);
   protected readonly cancelando = signal(false);
-  protected readonly erroCancelamento = signal<string | null>(null);
+  private readonly snackbar = inject(SnackbarService);
 
   /** Itens de promoção juntos numa linha por promoção, com o total dela e o que veio dentro. */
   protected readonly promocoesDoPedido = computed(() => {
@@ -705,7 +698,7 @@ export class AcompanharPedidoComponent {
   }
 
   protected abrirCancelamento(): void {
-    this.erroCancelamento.set(null);
+    this.snackbar.fechar();
     this.confirmandoCancelamento.set(true);
   }
 
@@ -719,7 +712,7 @@ export class AcompanharPedidoComponent {
       },
       error: (erro: HttpErrorResponse) => {
         this.cancelando.set(false);
-        this.erroCancelamento.set(
+        this.snackbar.mostrar(
           erro.status === 409
             ? 'O pagamento já foi confirmado e o pedido não pode mais ser cancelado por aqui.'
             : 'Não foi possível cancelar. Tente de novo.',

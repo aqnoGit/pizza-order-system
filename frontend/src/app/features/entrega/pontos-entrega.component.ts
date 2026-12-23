@@ -10,6 +10,7 @@ import { ROTAS } from '../../core/config/caminhos';
 import { ModalComponent } from '../../shared/admin-ui/modal.component';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { BordaEntrega, TamanhoEntrega, formatarPontos, formatarPorReal } from './dados';
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
 
 type AcaoDePontos =
@@ -101,10 +102,6 @@ interface SecaoDePontos {
       </section>
     } @else {
       <app-titulo-pagina>Programa de pontos</app-titulo-pagina>
-    }
-
-    @if (aviso(); as texto) {
-      <p class="aviso-troca" role="status">{{ texto }}</p>
     }
 
     @if (servico.carregandoCardapio() && totalDeItens() === 0) {
@@ -299,26 +296,6 @@ interface SecaoDePontos {
       font-size: 13px;
       color: #6e6a65;
     }
-    /* Aviso discreto no pé da tela, acima da barra da sacola, perto de onde a pessoa tocou. */
-    .aviso-troca {
-      position: fixed;
-      left: 50%;
-      bottom: 92px;
-      z-index: 15;
-      width: max-content;
-      max-width: calc(100vw - 32px);
-      margin: 0;
-      padding: 10px 14px;
-      box-sizing: border-box;
-      border: 1px solid #ebe6e0;
-      border-radius: 10px;
-      background: #f7f5f2;
-      box-shadow: 0 6px 18px rgba(40, 20, 15, 0.12);
-      font-size: 14px;
-      text-align: center;
-      color: #2a2a2a;
-      transform: translateX(-50%);
-    }
     h2 {
       margin: 24px 0 4px;
       font-family: var(--fonte-titulo);
@@ -435,7 +412,7 @@ export class PontosEntregaComponent {
     () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
   );
   protected readonly bordaEscolhida = signal<BordaEntrega | null>(null);
-  protected readonly aviso = signal<string | null>(null);
+  private readonly snackbar = inject(SnackbarService);
   protected readonly regrasAbertas = signal(true);
   /** Os itens da sacola trocados por pontos gastam primeiro os mais antigos: desconta deles o que vence. */
   protected readonly pontosVencendo = computed(() => {
@@ -449,7 +426,6 @@ export class PontosEntregaComponent {
     return Math.min(vencendo, this.servico.pontosRestantes());
   });
   protected readonly porReal = formatarPorReal;
-  private avisoTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly secoes = computed<SecaoDePontos[]>(() => {
     const linhas = this.servico.linhas().filter((linha) => linha.pontos !== null);
@@ -520,7 +496,7 @@ export class PontosEntregaComponent {
         return;
       case 'bebida':
         if (this.servico.trocarBebidaPorPontos(acao.produtoId)) {
-          this.avisar(`${item.nome} na sacola.`);
+          this.snackbar.mostrar(`${item.nome} na sacola.`);
         }
     }
   }
@@ -529,7 +505,7 @@ export class PontosEntregaComponent {
     const pizzas = this.servico.pizzasSemBorda();
     if (pizzas.length === 0) {
       const temPizza = this.servico.itens().some((item) => item.chave.startsWith('pizza:'));
-      this.avisar(
+      this.snackbar.mostrar(
         temPizza
           ? 'Todas as pizzas da sacola já têm borda.'
           : 'Adicione uma pizza à sacola primeiro para resgatar a borda.',
@@ -546,7 +522,7 @@ export class PontosEntregaComponent {
   protected colocarBorda(chavePizza: string, borda: BordaEntrega): void {
     this.bordaEscolhida.set(null);
     if (this.servico.colocarBordaPorPontos(chavePizza, borda.id)) {
-      this.avisar(`Borda ${borda.nome} na pizza.`);
+      this.snackbar.mostrar(`Borda ${borda.nome} na pizza.`);
     }
   }
 
@@ -554,12 +530,6 @@ export class PontosEntregaComponent {
   protected dataCurta(data: string): string {
     const [ano, mes, dia] = data.slice(0, 10).split('-');
     return `${dia}/${mes}/${ano}`;
-  }
-
-  private avisar(texto: string): void {
-    this.aviso.set(texto);
-    clearTimeout(this.avisoTimer);
-    this.avisoTimer = setTimeout(() => this.aviso.set(null), 3000);
   }
 }
 

@@ -3,6 +3,7 @@ import { formatarTelefone } from '../../shared/util/texto';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChaveDeslizanteComponent } from '../../shared/escolha/chave-deslizante.component';
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
 import { ROTAS } from '../../core/config/caminhos';
 
@@ -36,10 +37,6 @@ import { ROTAS } from '../../core/config/caminhos';
             <span>Telefone</span>
             <input type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" [value]="telefone()" (input)="telefone.set(formatarTelefone(valor($event)))" />
           </label>
-
-          @if (erro()) {
-            <p class="erro" role="alert">{{ erro() }}</p>
-          }
 
           <button type="submit" class="botao" [disabled]="enviando()">
             {{ enviando() ? 'Entrando...' : 'Continuar' }}
@@ -93,11 +90,6 @@ import { ROTAS } from '../../core/config/caminhos';
       outline: none;
       border-color: var(--cor-marca, #5c1616);
     }
-    .erro {
-      margin: 0;
-      color: var(--cor-marca, #5c1616);
-      font-weight: 600;
-    }
     .subtitulo.destaque {
       color: var(--cor-marca, #5c1616);
       font-weight: 500;
@@ -122,6 +114,7 @@ import { ROTAS } from '../../core/config/caminhos';
 export class EntrarEntregaComponent {
   protected readonly formatarTelefone = formatarTelefone;
   private readonly servico = inject(EntregaService);
+  private readonly snackbar = inject(SnackbarService);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
@@ -130,7 +123,6 @@ export class EntrarEntregaComponent {
   protected readonly criando = signal(false);
   protected readonly nome = signal('');
   protected readonly telefone = signal('');
-  protected readonly erro = signal<string | null>(null);
   /** Orientação quando o telefone não tem conta (ou já tem): troca de aba sem tratar como erro. */
   protected readonly aviso = signal<string | null>(null);
   protected readonly enviando = signal(false);
@@ -143,7 +135,7 @@ export class EntrarEntregaComponent {
 
   protected trocar(criando: boolean): void {
     this.criando.set(criando);
-    this.erro.set(null);
+    this.snackbar.fechar();
     this.aviso.set(null);
   }
 
@@ -151,14 +143,14 @@ export class EntrarEntregaComponent {
     evento.preventDefault();
     const digitos = this.telefone().replace(/\D/g, '');
     if (this.criando() && this.nome().trim().length < 2) {
-      this.erro.set('Informe seu nome.');
+      this.snackbar.mostrar('Informe seu nome.');
       return;
     }
     if (digitos.length < 10) {
-      this.erro.set('Informe um telefone com DDD.');
+      this.snackbar.mostrar('Informe um telefone com DDD.');
       return;
     }
-    this.erro.set(null);
+    this.snackbar.fechar();
     this.aviso.set(null);
     this.enviando.set(true);
     const acao = this.criando() ? this.servico.cadastrar(this.nome(), digitos) : this.servico.entrar(digitos);
@@ -183,7 +175,7 @@ export class EntrarEntregaComponent {
           this.aviso.set('Esse telefone já tem conta. É só tocar em Continuar para entrar.');
           return;
         }
-        this.erro.set(erro.status === 400 ? 'Confira os dados informados.' : 'Não foi possível entrar agora. Tente de novo.');
+        this.snackbar.mostrar(erro.status === 400 ? 'Confira os dados informados.' : 'Não foi possível entrar agora. Tente de novo.');
       },
     });
   }

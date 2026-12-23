@@ -6,7 +6,7 @@ import { ROTAS } from '../../core/config/caminhos';
 import { animarEtapa } from '../../core/config/transicao-telas';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApplicationRef, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBanknote, lucideBike, lucideChevronLeft, lucideCreditCard, lucideMapPin, lucidePlus, lucideStar, lucideStore } from '@ng-icons/lucide';
@@ -17,9 +17,11 @@ import { CartaoOpcaoComponent } from '../../shared/escolha/cartao-opcao.componen
 import { descreverDuracao } from '../../shared/util/data';
 import { formatarValorDigitado, lerValorEmReais } from '../../shared/util/texto';
 import { MoedaPipe } from '../../shared/moeda.pipe';
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { FormaPagamentoEntrega, ROTULO_PAGAMENTO, formatarPontos } from './dados';
 import { EntregaService, ItemCarrinho } from './entrega.service';
 
+const FECHADA = 'Estamos fechados agora. Os pedidos voltam quando abrirmos.';
 const FORMAS: FormaPagamentoEntrega[] = ['PIX', 'CARTAO', 'DINHEIRO'];
 
 /** Refri em lata ("LT", "lata") ou de 1 litro; sucos e águas ficam de fora. */
@@ -93,9 +95,6 @@ function refriLataOuLitro(nome: string): boolean {
           }
         </ul>
         <app-botao [larga]="true" (acionar)="adicionarMais()">Adicionar mais itens</app-botao>
-        @if (servico.itens().length > 0 && !servico.temComida()) {
-          <p class="erro" role="alert">Adicione pelo menos uma pizza ou um calzone. Não enviamos pedido só de bebidas.</p>
-        }
       </section>
 
       @if (sugestoes().length > 0) {
@@ -159,7 +158,7 @@ function refriLataOuLitro(nome: string): boolean {
           <div class="grade">
             <label class="larga">
               <span>Rua *</span>
-              <input type="text" autocomplete="address-line1" [value]="rua()" (input)="rua.set(valor($event)); erro.set(null)" />
+              <input type="text" class="campo-rua" autocomplete="address-line1" [class.falta]="faltaEndereco() && !ruaOk()" [attr.aria-invalid]="faltaEndereco() && !ruaOk()" [value]="rua()" (input)="rua.set(valor($event)); snackbar.fechar()" />
             </label>
             <label>
               <span>Número</span>
@@ -167,7 +166,7 @@ function refriLataOuLitro(nome: string): boolean {
             </label>
             <label>
               <span>Bairro *</span>
-              <input type="text" [value]="bairro()" (input)="bairro.set(valor($event)); erro.set(null)" />
+              <input type="text" class="campo-bairro" [class.falta]="faltaEndereco() && !bairroOk()" [attr.aria-invalid]="faltaEndereco() && !bairroOk()" [value]="bairro()" (input)="bairro.set(valor($event)); snackbar.fechar()" />
             </label>
             <label class="larga">
               <span>Ponto de referência</span>
@@ -187,14 +186,14 @@ function refriLataOuLitro(nome: string): boolean {
               [titulo]="rotulo(forma)"
               [icone]="iconeDaForma[forma]"
               [ativa]="pagamento() === forma"
-              (escolher)="pagamento.set(forma); erro.set(null)"
+              (escolher)="pagamento.set(forma); snackbar.fechar()"
             />
           }
         </div>
         @if (pagamento() === 'DINHEIRO') {
           <div class="sub-pergunta">
             <p class="pergunta">Precisa de troco?</p>
-            <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="erro.set(null)" />
+            <app-sim-nao rotulo="Precisa de troco?" [(resposta)]="querTroco" (respostaChange)="snackbar.fechar()" />
             @if (querTroco()) {
               <label class="larga">
                 <span>Troco para quanto? (R$) *</span>
@@ -230,17 +229,11 @@ function refriLataOuLitro(nome: string): boolean {
       </div>
     </ng-template>
 
-    @if (funcionamento.aberta() === false) {
-      <p class="erro" role="alert">Estamos fechados agora. Os pedidos voltam quando abrirmos.</p>
-    } @else if (erro()) {
-      <p class="erro" role="alert">{{ erro() }}</p>
-    }
-
     <!-- A mesma barra nas duas etapas: o total à esquerda e o próximo passo à direita. -->
     <app-barra-acao
       [detalhe]="servico.retirada() ? 'Total' : 'Total com entrega'"
       [valor]="servico.total() | moeda"
-      [desabilitado]="!podeSeguir() || (etapa() === 2 && enviando())"
+      [desabilitado]="enviando()"
       (acionar)="etapa() === 1 ? continuar() : confirmar()"
     >
       {{ etapa() === 1 ? 'Continuar' : 'Revisar pedido' }}
@@ -713,6 +706,10 @@ function refriLataOuLitro(nome: string): boolean {
       font: inherit;
       font-size: 15px;
     }
+    input.falta {
+      border-color: #b3261e;
+      background: #fdf6f5;
+    }
     input:focus {
       outline: none;
       border-color: var(--cor-marca, #5c1616);
@@ -731,11 +728,6 @@ function refriLataOuLitro(nome: string): boolean {
     .sub-pergunta .pergunta {
       margin: 0;
     }
-    .erro {
-      margin: 0 0 12px;
-      color: var(--cor-marca, #5c1616);
-      font-weight: 600;
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -743,6 +735,8 @@ export class FinalizarEntregaComponent {
   protected readonly servico = inject(EntregaService);
   protected readonly funcionamento = inject(FuncionamentoService);
   private readonly router = inject(Router);
+  protected readonly snackbar = inject(SnackbarService);
+  private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly formas = FORMAS;
   protected readonly iconeDaForma: Record<FormaPagamentoEntrega, string> = {
@@ -755,6 +749,8 @@ export class FinalizarEntregaComponent {
   protected readonly numero = signal('');
   protected readonly bairro = signal('');
   protected readonly complemento = signal('');
+  protected readonly ruaOk = computed(() => this.rua().trim().length >= 3);
+  protected readonly bairroOk = computed(() => this.bairro().trim().length >= 2);
   protected readonly pagamento = signal<FormaPagamentoEntrega>('PIX');
   protected readonly semPagamento = computed(() => this.servico.itens().length > 0 && this.servico.total() === 0);
   protected readonly observacao = signal('');
@@ -769,11 +765,12 @@ export class FinalizarEntregaComponent {
     const campo = evento.target as HTMLInputElement;
     campo.value = formatarValorDigitado(campo.value);
     this.trocoTexto.set(campo.value);
-    this.erro.set(null);
+    this.snackbar.fechar();
   }
 
   protected readonly troco = computed(() => Math.max((this.trocoPara() ?? 0) - this.servico.total(), 0));
-  protected readonly erro = signal<string | null>(null);
+  /** Tentou revisar sem rua ou bairro: marca os campos que faltam. */
+  protected readonly faltaEndereco = signal(false);
   protected readonly enviando = signal(false);
   protected readonly revisando = signal(false);
   protected readonly etapa = signal<1 | 2>(1);
@@ -788,6 +785,16 @@ export class FinalizarEntregaComponent {
       this.funcionamento.aberta() !== false &&
       (this.servico.total() > 0 || this.servico.pontosUsados() > 0),
   );
+  /** O que falta para seguir, dito no toque do botão. */
+  private motivoParaNaoSeguir(): string {
+    if (this.funcionamento.aberta() === false) {
+      return FECHADA;
+    }
+    return this.servico.temComida()
+      ? 'Este pedido está sem valor. Confira os itens da sacola.'
+      : 'Adicione pelo menos uma pizza ou um calzone. Não enviamos pedido só de bebidas.';
+  }
+
   /** Quanto os itens custariam sem os pontos: os trocados a preço cheio, com a borda. */
   protected readonly itensSemPontos = computed(() =>
     this.servico.itens().reduce((soma, item) => soma + (item.precoCheio ?? item.preco) * item.quantidade, 0),
@@ -847,7 +854,7 @@ export class FinalizarEntregaComponent {
   /** Trocar entrega/retirada apaga o aviso da escolha anterior (ex.: endereço que faltava). */
   protected mudarRecebimento(retirada: boolean): void {
     this.servico.retirada.set(retirada);
-    this.erro.set(null);
+    this.snackbar.fechar();
   }
 
   protected adicionarMais(): void {
@@ -855,7 +862,7 @@ export class FinalizarEntregaComponent {
   }
 
   protected voltarEtapa(): void {
-    this.erro.set(null);
+    this.snackbar.fechar();
     this.irPara(1);
   }
 
@@ -866,9 +873,10 @@ export class FinalizarEntregaComponent {
       return;
     }
     if (!this.podeSeguir()) {
+      this.snackbar.mostrar(this.motivoParaNaoSeguir());
       return;
     }
-    this.erro.set(null);
+    this.snackbar.fechar();
     this.irPara(2);
   }
 
@@ -884,21 +892,26 @@ export class FinalizarEntregaComponent {
   /** "Revisar pedido": confere endereço e troco e abre a revisão. */
   protected confirmar(): void {
     if (!this.podeSeguir()) {
+      this.snackbar.mostrar(this.motivoParaNaoSeguir());
       return;
     }
-    if (!this.servico.retirada() && (this.rua().trim().length < 3 || this.bairro().trim().length < 2)) {
-      this.erro.set('Preencha rua e bairro para a entrega.');
+    if (!this.servico.retirada() && (!this.ruaOk() || !this.bairroOk())) {
+      this.faltaEndereco.set(true);
+      this.snackbar.mostrar('Preencha rua e bairro para a entrega.');
+      this.elemento.nativeElement
+        .querySelector(this.ruaOk() ? '.campo-bairro' : '.campo-rua')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() === null) {
-      this.erro.set('Diga se você precisa de troco.');
+      this.snackbar.mostrar('Diga se você precisa de troco.');
       return;
     }
     if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() && this.troco() === 0) {
-      this.erro.set('O valor para troco precisa ser maior que o total do pedido.');
+      this.snackbar.mostrar('O valor para troco precisa ser maior que o total do pedido.');
       return;
     }
-    this.erro.set(null);
+    this.snackbar.fechar();
     this.revisando.set(true);
   }
 
@@ -931,9 +944,10 @@ export class FinalizarEntregaComponent {
           if (erro.status === 409) {
             // A pizzaria fechou enquanto o cliente montava o pedido.
             this.funcionamento.carregar();
+            this.snackbar.mostrar(FECHADA);
             return;
           }
-          this.erro.set('Não foi possível enviar o pedido. Tente de novo.');
+          this.snackbar.mostrar('Não foi possível enviar o pedido. Tente de novo.');
         },
       });
   }

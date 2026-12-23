@@ -12,16 +12,18 @@ import { filter, map } from 'rxjs';
 import { AbasComponent } from '../../shared/abas/abas.component';
 import { ABAS_ENTREGA, ICONES_ABAS_ENTREGA } from './abas-entrega';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
+import { ToastEntregaComponent } from './toast-entrega.component';
 import { AberturaEntregaComponent } from './abertura-entrega.component';
 import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
 
 @Component({
   selector: 'app-entrega-layout',
-  imports: [AbasComponent, AberturaEntregaComponent, NgIcon, RodapeEntregaComponent, RouterOutlet],
+  imports: [AbasComponent, AberturaEntregaComponent, NgIcon, RodapeEntregaComponent, RouterOutlet, ToastEntregaComponent],
   viewProviders: [provideIcons({ lucideChevronLeft, ...ICONES_ABAS_ENTREGA })],
   host: { class: 'tema-pizzaria', '[class.com-abas]': 'mostrarAbas()' },
   template: `
     <app-abertura-entrega />
+    <app-toast-entrega />
     <header class="cabecalho">
       @if (destinoVoltar(); as destino) {
         <button type="button" class="botao-topo voltar" aria-label="Voltar" (click)="ir(destino)">
