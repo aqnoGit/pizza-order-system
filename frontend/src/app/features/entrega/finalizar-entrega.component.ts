@@ -754,7 +754,7 @@ export class FinalizarEntregaComponent {
   protected readonly pagamento = signal<FormaPagamentoEntrega>('PIX');
   protected readonly semPagamento = computed(() => this.servico.itens().length > 0 && this.servico.total() === 0);
   protected readonly observacao = signal('');
-  protected readonly querTroco = signal<boolean | null>(null);
+  protected readonly querTroco = signal<boolean | null>(true);
   protected readonly trocoTexto = signal('');
   private readonly trocoPara = computed(() =>
     this.pagamento() === 'DINHEIRO' && this.querTroco() ? lerValorEmReais(this.trocoTexto()) : null,
@@ -903,12 +903,10 @@ export class FinalizarEntregaComponent {
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() === null) {
-      this.snackbar.mostrar('Diga se você precisa de troco.');
-      return;
-    }
     if (!this.semPagamento() && this.pagamento() === 'DINHEIRO' && this.querTroco() && this.troco() === 0) {
-      this.snackbar.mostrar('O valor para troco precisa ser maior que o total do pedido.');
+      this.snackbar.mostrar(
+        this.trocoPara() ? 'O valor para troco precisa ser maior que o total do pedido.' : 'Informe para quanto você precisa de troco.',
+      );
       return;
     }
     this.snackbar.fechar();

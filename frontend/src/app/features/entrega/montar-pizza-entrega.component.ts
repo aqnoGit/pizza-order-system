@@ -12,6 +12,7 @@ import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { semAcento } from '../../shared/util/texto';
 import { TamanhoEntrega, TipoPizzaEntrega } from './dados';
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
 
 @Component({
@@ -99,7 +100,6 @@ import { EntregaService } from './entrega.service';
         <app-barra-adicionar
           [rotulo]="editando ? 'Salvar' : 'Adicionar'"
           [precoUnitario]="precoMontagem()"
-          [desabilitado]="saboresIds().length === 0 || !bordaResolvida()"
           [(quantidade)]="quantidade"
           (acionar)="adicionar()"
         />
@@ -203,6 +203,7 @@ import { EntregaService } from './entrega.service';
 export class MontarPizzaEntregaComponent {
   protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
+  private readonly snackbar = inject(SnackbarService);
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoPizzaEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgada';
@@ -219,7 +220,7 @@ export class MontarPizzaEntregaComponent {
   protected readonly tamanho = signal<TamanhoEntrega>('MEDIA');
   protected readonly saboresIds = signal<string[]>([]);
   protected readonly bordaId = signal<string | null>(null);
-  protected readonly querBorda = signal<boolean | null>(null);
+  protected readonly querBorda = signal<boolean | null>(true);
   protected readonly observacao = signal('');
   protected readonly buscaSabor = signal('');
   protected readonly quantidade = signal(1);
@@ -317,12 +318,17 @@ export class MontarPizzaEntregaComponent {
 
   protected adicionar(): void {
     if (this.saboresIds().length === 0) {
+      this.snackbar.mostrar('Escolha pelo menos 1 sabor.');
       return;
     }
     if (this.tamanhoDePontos) {
       if (this.servico.trocarPizzaPorPontos(this.saboresIds(), this.tamanhoDePontos, this.observacao().trim() || null)) {
         this.router.navigateByUrl(ROTAS.entrega.pontos);
       }
+      return;
+    }
+    if (!this.bordaResolvida()) {
+      this.snackbar.mostrar('Escolha o sabor da borda ou marque Não.');
       return;
     }
     const montagem = {

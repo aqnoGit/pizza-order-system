@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { trocandoDeTela } from '../../core/config/transicao-telas';
 
 /**
  * Barra fixa no pé da tela, branca com sombra. Com "valor", ele fica à esquerda (e o "detalhe" em cima)
@@ -7,7 +8,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 @Component({
   selector: 'app-barra-acao',
   template: `
-    <div class="barra">
+    <div class="barra" [class.sobe]="sobe">
       <div class="linha">
         <ng-content select="[antesDoBotao]" />
         @if (valor(); as texto) {
@@ -35,11 +36,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
       /* A sombra só aparece para cima, sem escurecer o menu que fica logo abaixo. */
       clip-path: inset(-32px 0 0 0);
+    }
+    .barra.sobe {
       animation: subir 0.32s cubic-bezier(0.22, 0.8, 0.26, 1);
     }
     @keyframes subir {
       from {
-        transform: translateY(24px);
+        transform: translateY(100%);
       }
     }
     .linha {
@@ -99,7 +102,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       font-size: 20px;
     }
     @media (prefers-reduced-motion: reduce) {
-      .barra {
+      .barra.sobe {
         animation: none;
       }
       button {
@@ -110,6 +113,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BarraAcaoComponent {
+  protected readonly sobe = !trocandoDeTela();
   readonly desabilitado = input(false);
   readonly detalhe = input<string | null>(null);
   readonly valor = input<string | null>(null);

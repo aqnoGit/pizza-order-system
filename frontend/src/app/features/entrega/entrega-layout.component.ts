@@ -2,9 +2,10 @@ import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service
 import { EntregaService } from './entrega.service';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { ROTAS } from '../../core/config/caminhos';
+import { registrarTrocaDeTela } from '../../core/config/transicao-telas';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft } from '@ng-icons/lucide';
@@ -168,6 +169,7 @@ export class EntregaLayoutComponent {
   );
 
   constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(() => registrarTrocaDeTela());
     // A área da barra de status do celular usa o fundo da página (no iPhone, o do body); no delivery
     // ela fica no vermelho do header. O conteúdo continua branco porque o layout tem fundo próprio.
     const documento = inject(DOCUMENT);

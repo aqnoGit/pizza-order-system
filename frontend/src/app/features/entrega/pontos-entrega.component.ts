@@ -413,7 +413,7 @@ export class PontosEntregaComponent {
   );
   protected readonly bordaEscolhida = signal<BordaEntrega | null>(null);
   private readonly snackbar = inject(SnackbarService);
-  protected readonly regrasAbertas = signal(true);
+  protected readonly regrasAbertas = signal(false);
   /** Os itens da sacola trocados por pontos gastam primeiro os mais antigos: desconta deles o que vence. */
   protected readonly pontosVencendo = computed(() => {
     const pontos = this.servico.pontos();

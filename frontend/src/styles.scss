@@ -186,28 +186,41 @@ body .admin h2 {
   }
 }
 
-/* Transição entre as telas do delivery (core/config/transicao-telas.ts): só o conteúdo desliza;
-   o cabeçalho e o menu ficam parados. Sem suporte no navegador, a troca é direta. */
-html[data-transicao] .tema-pizzaria .conteudo {
+/* Transição entre as telas do delivery (core/config/transicao-telas.ts). Entre rotas, a tela inteira
+   desliza, com a barra de ação e o menu dentro dela: nada se move na vertical. Entre abas e entre as
+   etapas da sacola só o conteúdo muda; o rodapé fica parado. Sem suporte no navegador, a troca é direta. */
+html[data-transicao-alcance='rota']:not([data-transicao='troca']) .tema-pizzaria {
+  view-transition-name: tela;
+}
+html[data-transicao-alcance='etapa'] .tema-pizzaria .conteudo,
+html[data-transicao='troca'] .tema-pizzaria .conteudo {
   background: #fff;
   view-transition-name: tela;
 }
-html[data-transicao] .tema-pizzaria app-barra-acao .barra {
+html[data-transicao] .tema-pizzaria .cabecalho {
+  view-transition-name: cabecalho;
+}
+html[data-transicao-alcance='etapa'] .tema-pizzaria app-barra-acao .barra,
+html[data-transicao='troca'] .tema-pizzaria app-barra-acao .barra {
   view-transition-name: barra-acao;
 }
 html[data-transicao] .tema-pizzaria app-toast-entrega .toast {
   view-transition-name: toast;
 }
-html[data-transicao]::view-transition-old(root) {
+html[data-transicao]::view-transition-old(root),
+html[data-transicao]::view-transition-old(cabecalho),
+html[data-transicao]::view-transition-old(barra-acao) {
   display: none;
 }
-html[data-transicao]::view-transition-new(root) {
+html[data-transicao]::view-transition-new(root),
+html[data-transicao]::view-transition-new(cabecalho),
+html[data-transicao]::view-transition-new(barra-acao),
+html[data-transicao]::view-transition-group(*) {
   animation: none;
 }
-html[data-transicao]::view-transition-group(tela),
-html[data-transicao]::view-transition-group(barra-acao) {
-  animation-duration: 0.34s;
-  animation-timing-function: cubic-bezier(0.22, 0.8, 0.26, 1);
+html[data-transicao='troca']::view-transition-old(tela),
+html[data-transicao='troca']::view-transition-new(tela) {
+  animation-duration: 0.18s;
 }
 html[data-transicao='avanca']::view-transition-old(tela),
 html[data-transicao='avanca']::view-transition-new(tela),
@@ -241,11 +254,11 @@ html[data-transicao='volta']::view-transition-new(tela) {
 }
 @keyframes tela-recua {
   to {
-    transform: translateX(-24%);
+    transform: translateX(-16%);
   }
 }
 @keyframes tela-retorna {
   from {
-    transform: translateX(-24%);
+    transform: translateX(-16%);
   }
 }

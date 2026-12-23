@@ -9,6 +9,7 @@ import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opc
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { semAcento } from '../../shared/util/texto';
 import { TipoCalzoneEntrega } from './dados';
+import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
 
 @Component({
@@ -50,7 +51,6 @@ import { EntregaService } from './entrega.service';
         <app-barra-adicionar
           [rotulo]="editando ? 'Salvar' : 'Adicionar'"
           [precoUnitario]="precoSelecionado()"
-          [desabilitado]="!produtoId()"
           [(quantidade)]="quantidade"
           (acionar)="adicionar()"
         />
@@ -79,6 +79,7 @@ import { EntregaService } from './entrega.service';
 export class MontarCalzoneEntregaComponent {
   protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
+  private readonly snackbar = inject(SnackbarService);
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoCalzoneEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgado';
@@ -148,6 +149,7 @@ export class MontarCalzoneEntregaComponent {
   protected adicionar(): void {
     const id = this.produtoId();
     if (!id) {
+      this.snackbar.mostrar('Escolha um calzone.');
       return;
     }
     const observacao = this.observacao().trim() || null;
