@@ -58,6 +58,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .vazio {
       display: block;
       min-height: 44px;
+      /* Anula o gap da barra, para o conteúdo encostar na margem direita. */
+      margin-left: -12px;
     }
     button.discreto {
       flex: none;
