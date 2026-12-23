@@ -46,15 +46,15 @@ interface MensagemStatus {
   status: StatusEntrega;
 }
 
-const TEMPO_CONFIRMACAO_MS = 2200;
+const TEMPO_CONFIRMACAO_MS = 2800;
 
 @Component({
   selector: 'app-acompanhar-pedido',
   imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, EsqueletoComponent, RodapeEntregaComponent, TresPontosComponent],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
-    @if (confirmacao(); as enviado) {
-      <app-pedido-enviado [faltaPagar]="esperandoComprovante(enviado)" />
+    @if (confirmacao()) {
+      <app-pedido-enviado />
     } @else if (carregando()) {
       <app-esqueleto tipo="pedido" rotulo="Carregando seu pedido" />
     } @else if (pedido(); as pedido) {
