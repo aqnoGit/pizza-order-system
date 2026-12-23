@@ -145,8 +145,9 @@ function refriLataOuLitro(nome: string): boolean {
         </div>
         @if (servico.retirada()) {
           <div class="endereco-retirada">
-            <span class="onde"><ng-icon name="lucideMapPin" aria-hidden="true" /> Onde retirar</span>
-            <app-endereco-pizzaria />
+            <ng-icon name="lucideMapPin" aria-hidden="true" />
+            <strong>Onde retirar</strong>
+            <app-endereco-pizzaria [duasLinhas]="true" />
           </div>
         }
         <p class="somente-delivery">
@@ -293,11 +294,12 @@ function refriLataOuLitro(nome: string): boolean {
               </span>
             </li>
           } @else {
-            <!-- O endereço usa a linha toda, embaixo do ícone, para a letra não ficar pequena demais. -->
-            <li class="revisao-retirada">
+            <li>
               <ng-icon name="lucideMapPin" aria-hidden="true" />
-              <span><strong>Onde retirar</strong></span>
-              <app-endereco-pizzaria />
+              <span class="revisao-endereco">
+                <strong>Onde retirar</strong>
+                <app-endereco-pizzaria [duasLinhas]="true" />
+              </span>
             </li>
           }
           @if (servico.pontosUsados() > 0) {
@@ -546,10 +548,9 @@ function refriLataOuLitro(nome: string): boolean {
       gap: 16px;
       padding: 14px 0;
     }
-    .revisao-linhas .revisao-retirada {
-      flex-wrap: wrap;
-      row-gap: 6px;
-      color: #6e6862;
+    .revisao-endereco {
+      flex: 1;
+      color: #7a7a7a;
     }
     .revisao-linhas ng-icon {
       flex: none;
@@ -587,24 +588,25 @@ function refriLataOuLitro(nome: string): boolean {
       align-items: center;
       width: 100%;
     }
+    /* Mesmas medidas dos cartões acima (margem, ícone e distância), para os textos ficarem na mesma linha. */
     .endereco-retirada {
       display: grid;
-      gap: 6px;
-      padding: 12px 14px;
+      grid-template-columns: 20px 1fr;
+      align-items: center;
+      gap: 2px 12px;
+      padding: 14px 17px;
       border-radius: 10px;
       background: var(--creme, #f6f1ea);
       color: #2a2a2a;
     }
-    .endereco-retirada .onde {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-    }
     .endereco-retirada ng-icon {
-      font-size: 18px;
+      grid-row: 1 / span 2;
+      font-size: 20px;
       color: var(--cor-marca, #5c1616);
+    }
+    .endereco-retirada strong {
+      font-size: 15px;
+      font-weight: 600;
     }
     .somente-delivery {
       margin: 0;
