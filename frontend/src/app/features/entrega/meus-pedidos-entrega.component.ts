@@ -4,6 +4,7 @@ import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { tap } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { PedidoEntrega, rotuloDoStatus } from './dados';
@@ -116,11 +117,12 @@ export class MeusPedidosEntregaComponent {
   /** Pedidos do cliente; sem cliente logado o recurso fica parado e a tela manda para o login. */
   private readonly recurso = rxResource({
     params: () => (this.servico.cliente() ? true : undefined),
-    stream: () => this.servico.listarPedidos(),
+    stream: () => this.servico.listarPedidos().pipe(tap((pedidos) => this.servico.pedidos.set(pedidos))),
   });
-  protected readonly pedidos = computed<PedidoEntrega[]>(() => (this.recurso.hasValue() ? this.recurso.value() : []));
-  protected readonly carregando = computed(() => this.recurso.isLoading());
-  protected readonly erro = computed(() => !!this.recurso.error() && !this.sessaoExpirada());
+  protected readonly pedidos = computed<PedidoEntrega[]>(() => this.servico.pedidos() ?? []);
+  /** Só na primeira vez: depois a lista guardada aparece na hora e é trocada quando a nova chega. */
+  protected readonly carregando = computed(() => this.recurso.isLoading() && this.servico.pedidos() === null);
+  protected readonly erro = computed(() => !!this.recurso.error() && !this.sessaoExpirada() && this.servico.pedidos() === null);
   private readonly sessaoExpirada = computed(() => (this.recurso.error() as HttpErrorResponse | undefined)?.status === 401);
 
   constructor() {

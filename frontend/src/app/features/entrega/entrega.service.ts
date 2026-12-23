@@ -172,6 +172,8 @@ export class EntregaService {
   /** Saldo de pontos do cliente logado (null enquanto não carregou). */
   readonly pontos = signal<PontosEntrega | null>(null);
   readonly erroPontos = signal(false);
+  /** Última lista de pedidos recebida: as telas abrem com ela e atualizam por trás (null: ainda não veio). */
+  readonly pedidos = signal<PedidoEntrega[] | null>(null);
   /** Pontos que a sacola está usando e quantos sobram do saldo. */
   readonly pontosUsados = computed(() =>
     this.itens().reduce(
@@ -771,6 +773,7 @@ export class EntregaService {
   sair(): void {
     this.cliente.set(null);
     this.pontos.set(null);
+    this.pedidos.set(null);
     try {
       localStorage.removeItem(CHAVE_CLIENTE);
       localStorage.removeItem(CHAVE_TOKEN);
@@ -847,6 +850,18 @@ export class EntregaService {
     return this.http
       .get<PedidoEntrega[]>(API.entrega.pedidos, { headers: this.cabecalhos() })
       .pipe(catchError((erro: HttpErrorResponse) => this.tratarErro(erro)));
+  }
+
+  /** Mantém a lista em dia com o que a tela do pedido recebeu (status novo, cancelamento, pedido recém-enviado). */
+  guardarPedido(pedido: PedidoEntrega): void {
+    this.pedidos.update((lista) => {
+      if (!lista) {
+        return lista;
+      }
+      return lista.some((atual) => atual.id === pedido.id)
+        ? lista.map((atual) => (atual.id === pedido.id ? pedido : atual))
+        : [pedido, ...lista];
+    });
   }
 
   buscarPedido(id: string): Observable<PedidoEntrega> {

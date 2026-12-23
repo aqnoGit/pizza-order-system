@@ -11,7 +11,7 @@ import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsa
 import { TOPICOS, ROTAS } from '../../core/config/caminhos';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IMessage } from '@stomp/stompjs';
@@ -265,7 +265,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     }
     .etapas {
       display: grid;
-      gap: 12px;
+      gap: 20px;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -286,11 +286,12 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       top: calc(50% + 15px);
       width: 3px;
       border-radius: 2px;
-      height: calc(50% - 3px);
-      background: #ece6da;
+      height: calc(50% + 5px);
+      background: #ece6da linear-gradient(var(--cor-marca, #5c1616), var(--cor-marca, #5c1616)) no-repeat top / 100% 0;
+      transition: background-size 0.5s ease-out;
     }
     .etapas li.feita:not(.atual)::after {
-      background: var(--cor-marca, #5c1616);
+      background-size: 100% 100%;
     }
     .etapas li.feita,
     .etapas li.atual {
@@ -309,6 +310,14 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       background: #ece6da;
       font-size: 13px;
       font-weight: 700;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+    /* Etapa concluída: o check aparece com um pequeno salto. */
+    .marca ng-icon {
+      animation: surgir 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+    @keyframes surgir {
+      from { scale: 0; }
     }
     .etapas li.feita .marca {
       background: var(--cor-marca, #5c1616);
@@ -493,6 +502,12 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       font-size: 12.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      animation: pulsar 2.4s ease-out infinite;
+    }
+    /* Halo que se abre em volta da etapa em andamento. */
+    @keyframes pulsar {
+      0% { box-shadow: 0 0 0 0 rgba(92, 22, 22, 0.35); }
+      60%, 100% { box-shadow: 0 0 0 9px rgba(92, 22, 22, 0); }
     }
     /* Etapas futuras: círculo branco com borda fina e número discreto. */
     .etapas li:not(.feita) .marca {
@@ -504,18 +519,19 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
-    /* Da etapa atual para a próxima: um trecho vinho descendo pela linha, indicando o caminho. */
+    /* Da etapa atual para a próxima: a linha enche de vinho até embaixo e escoa, no ritmo do halo. */
     .etapas li.atual:not(:last-child)::after {
-      background: #ece6da linear-gradient(var(--cor-marca, #5c1616), var(--cor-marca, #5c1616)) no-repeat;
-      background-size: 100% 45%;
-      animation: fluxo 1.4s ease-in-out infinite;
+      animation: fluxo 2.4s ease-in-out infinite;
     }
     @keyframes fluxo {
-      from { background-position: 0 -100%; }
-      to { background-position: 0 200%; }
+      0% { background-position: top; background-size: 100% 0; }
+      45% { background-position: top; background-size: 100% 100%; }
+      55% { background-position: bottom; background-size: 100% 100%; }
+      90%, 100% { background-position: bottom; background-size: 100% 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .etapas li.atual:not(:last-child)::after { animation: none; background-position: 0 0; }
+      .etapas li::after, .marca { transition: none; }
+      .etapas li.atual:not(:last-child)::after, .marca ng-icon, .etapas li .marca.em-andamento { animation: none; }
     }
     /* Resumo: Total em destaque; pagamento e troco menores, em tom neutro. */
     .totais {
@@ -571,9 +587,13 @@ export class AcompanharPedidoComponent {
     initialValue: this.rota.snapshot.paramMap.get('id') ?? '',
   });
 
-  protected readonly carregando = signal(true);
   private readonly app = inject(ApplicationRef);
   private readonly recemEnviado = this.servico.consumirRecemEnviado(this.idPedido());
+  /** Abre com o que já se sabe do pedido (da lista ou do envio) e atualiza quando a API responde. */
+  protected readonly pedido = signal<PedidoEntrega | null>(
+    this.recemEnviado ?? this.servico.pedidos()?.find((pedido) => pedido.id === this.idPedido()) ?? null,
+  );
+  protected readonly carregando = signal(this.pedido() === null);
   /** Pedido recém-enviado: mostra a confirmação até os detalhes chegarem (e por um tempo que dê para ler). */
   protected readonly confirmacao = signal(this.recemEnviado);
   private confirmacaoLida = false;
@@ -609,7 +629,6 @@ export class AcompanharPedidoComponent {
   protected esperandoComprovante(pedido: PedidoEntrega): boolean {
     return pagaNoAtoDoPedido(pedido) && pedido.status === 'AGUARDANDO_PAGAMENTO' && !pedido.pagamentoConfirmadoEm;
   }
-  protected readonly pedido = signal<PedidoEntrega | null>(null);
   protected readonly indiceAtual = computed(() => {
     const pedido = this.pedido();
     const status = pedido?.status === 'RECEBIDO' && pedido.pagamentoConfirmadoEm ? 'AGUARDANDO_PAGAMENTO' : pedido?.status;
@@ -676,6 +695,12 @@ export class AcompanharPedidoComponent {
     if (this.servico.linhas().length === 0) {
       this.servico.carregarCardapio();
     }
+    effect(() => {
+      const pedido = this.pedido();
+      if (pedido) {
+        untracked(() => this.servico.guardarPedido(pedido));
+      }
+    });
     this.servico.buscarPedido(this.idPedido()).subscribe({
       next: (pedido) => {
         this.pedido.set(pedido);
@@ -686,12 +711,6 @@ export class AcompanharPedidoComponent {
         this.carregando.set(false);
         if (erro.status === 401) {
           this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.pedido(this.idPedido()) } });
-          return;
-        }
-        if (this.recemEnviado) {
-          // O envio deu certo: usa a resposta dele em vez de dizer que o pedido não existe.
-          this.pedido.set(this.recemEnviado);
-          this.mostrarDetalhes();
         }
       },
     });
