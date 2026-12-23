@@ -41,7 +41,7 @@ export interface Aba {
       justify-content: space-between;
       height: 100%;
       box-sizing: border-box;
-      padding: 8px max(16px, calc((100% - 560px) / 2)) calc(8px + env(safe-area-inset-bottom));
+      padding: 8px max(16px, calc((100% - 560px) / 2)) max(20px, env(safe-area-inset-bottom));
       background: #fff;
       border-top: 1px solid #eeeae5;
       box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);

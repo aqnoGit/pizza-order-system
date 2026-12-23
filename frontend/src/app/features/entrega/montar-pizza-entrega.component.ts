@@ -10,7 +10,7 @@ import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opc
 import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
 import { TituloPaginaComponent } from '../../shared/titulo-pagina/titulo-pagina.component';
 import { semAcento } from '../../shared/util/texto';
-import { TamanhoEntrega, TipoPizzaEntrega } from './dados';
+import { LinhaCardapio, TamanhoEntrega, TipoPizzaEntrega } from './dados';
 import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
 
@@ -207,6 +207,7 @@ export class MontarPizzaEntregaComponent {
   protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarService);
+  private readonly elemento: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly rota = inject(ActivatedRoute);
 
   private readonly tipo: TipoPizzaEntrega = this.rota.snapshot.paramMap.get('tipo') === 'doce' ? 'doce' : 'salgada';
@@ -220,7 +221,8 @@ export class MontarPizzaEntregaComponent {
     { valor: 'GRANDE', nome: 'Grande', fatias: 8, disco: 54 },
   ];
 
-  protected readonly tamanho = signal<TamanhoEntrega>('MEDIA');
+  /** Começa sem nenhum marcado: o cliente precisa escolher antes dos sabores. */
+  protected readonly tamanho = signal<TamanhoEntrega | null>(null);
   protected readonly saboresIds = signal<string[]>([]);
   protected readonly bordaId = signal<string | null>(null);
   protected readonly querBorda = signal<boolean | null>(true);
@@ -242,24 +244,33 @@ export class MontarPizzaEntregaComponent {
         .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo))
         .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, pontos: sabor.pontos ?? 0, dinheiro: sabor.dinheiro ?? 0 }));
     }
-    return this.servico
-      .saboresDoTipo(this.tipo, this.tamanho())
+    const tamanho = this.tamanho();
+    return (tamanho ? this.servico.saboresDoTipo(this.tipo, tamanho) : this.saboresSemTamanho())
       .filter((sabor) => !termo || semAcento(sabor.nome).includes(termo) || semAcento(sabor.descricao ?? '').includes(termo))
-      .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, preco: sabor.preco }));
+      .map((sabor) => ({ id: sabor.produtoId, nome: sabor.nome, descricao: sabor.descricao, preco: tamanho ? sabor.preco : undefined }));
   });
+
+  /** Antes de escolher o tamanho: todos os sabores, uma vez cada (e sem preço, que depende do tamanho). */
+  private saboresSemTamanho(): LinhaCardapio[] {
+    const medias = this.servico.saboresDoTipo(this.tipo, 'MEDIA');
+    const nasMedias = new Set(medias.map((sabor) => sabor.produtoId));
+    return [...medias, ...this.servico.saboresDoTipo(this.tipo, 'GRANDE').filter((sabor) => !nasMedias.has(sabor.produtoId))];
+  }
 
   protected readonly bordas = computed<OpcaoLista[]>(() =>
     this.servico.bordas().map((borda) => ({ id: borda.id, nome: borda.nome, preco: borda.preco })),
   );
 
-  protected readonly precoMontagem = computed(() =>
-    this.saboresIds().length ? this.servico.precoPizza(this.tamanho(), this.saboresIds(), this.bordaId()) : 0,
-  );
+  protected readonly precoMontagem = computed(() => {
+    const tamanho = this.tamanho();
+    return tamanho && this.saboresIds().length ? this.servico.precoPizza(tamanho, this.saboresIds(), this.bordaId()) : 0;
+  });
 
   /** Pontos da pizza montada (o sabor mais caro); antes de escolher, o menor valor do tamanho. */
   protected readonly pontosMontagem = computed(() => {
-    if (this.saboresIds().length > 0) {
-      return this.servico.pontosDaPizza(this.tamanho(), this.saboresIds()) ?? 0;
+    const tamanho = this.tamanho();
+    if (tamanho && this.saboresIds().length > 0) {
+      return this.servico.pontosDaPizza(tamanho, this.saboresIds()) ?? 0;
     }
     const valores = this.sabores().map((sabor) => sabor.pontos ?? 0);
     return valores.length ? Math.min(...valores) : 0;
@@ -300,7 +311,17 @@ export class MontarPizzaEntregaComponent {
     }
   }
 
+  /** Avisa e leva até os tamanhos, que podem estar fora da tela. */
+  private pedirTamanho(): void {
+    this.snackbar.mostrar('Escolha o tamanho para continuar');
+    this.elemento.nativeElement.querySelector('.titulo-tamanho')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   protected alternarSabor(produtoId: string): void {
+    if (!this.tamanho()) {
+      this.pedirTamanho();
+      return;
+    }
     const antes = this.saboresIds().length;
     this.saboresIds.update((ids) => {
       if (ids.includes(produtoId)) {
@@ -320,6 +341,11 @@ export class MontarPizzaEntregaComponent {
   }
 
   protected adicionar(): void {
+    const tamanho = this.tamanho();
+    if (!tamanho) {
+      this.pedirTamanho();
+      return;
+    }
     if (this.saboresIds().length === 0) {
       this.snackbar.mostrar('Escolha pelo menos 1 sabor');
       return;
@@ -335,7 +361,7 @@ export class MontarPizzaEntregaComponent {
       return;
     }
     const montagem = {
-      tamanho: this.tamanho(),
+      tamanho,
       saboresIds: this.saboresIds(),
       bordaId: this.bordaId(),
       observacao: this.observacao().trim() || null,

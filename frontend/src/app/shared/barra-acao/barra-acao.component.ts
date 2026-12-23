@@ -31,7 +31,8 @@ import { trocandoDeTela } from '../../core/config/transicao-telas';
       bottom: var(--altura-abas, 0px);
       z-index: 10;
       box-sizing: border-box;
-      padding: 12px 16px calc(12px + var(--folga-barra, env(safe-area-inset-bottom)));
+      /* A folga de baixo afasta o botão dos cantos arredondados da tela do celular. */
+      padding: 12px 16px calc(12px + var(--folga-barra, max(20px, env(safe-area-inset-bottom))));
       background: #fff;
       box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
       /* A sombra só aparece para cima, sem escurecer o menu que fica logo abaixo. */

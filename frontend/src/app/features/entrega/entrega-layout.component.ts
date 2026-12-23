@@ -55,7 +55,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
       color: #2a2a2a;
     }
     :host.com-abas {
-      --altura-abas: calc(71px + env(safe-area-inset-bottom));
+      --altura-abas: calc(63px + max(20px, env(safe-area-inset-bottom)));
       /* Com o menu embaixo, é ele quem respeita a borda do celular, não a barra de ação. */
       --folga-barra: 0px;
     }
@@ -102,7 +102,7 @@ import { FotosVitrineService } from '../../core/vitrine/fotos-vitrine.service';
     .conteudo::after {
       content: '';
       flex: none;
-      height: calc(88px + var(--folga-barra, env(safe-area-inset-bottom)));
+      height: calc(88px + var(--folga-barra, max(20px, env(safe-area-inset-bottom))));
     }
     .conteudo > app-rodape-entrega {
       margin-top: auto;

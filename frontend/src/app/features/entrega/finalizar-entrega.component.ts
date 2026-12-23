@@ -432,7 +432,7 @@ function refriLataOuLitro(nome: string): boolean {
       width: 100%;
       max-width: 560px;
       margin: 0 auto;
-      padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
+      padding: 10px 20px calc(8px + max(20px, env(safe-area-inset-bottom)));
       border-radius: 20px 20px 0 0;
       background: #fff;
       display: flex;
