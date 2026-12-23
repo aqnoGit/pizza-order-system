@@ -917,12 +917,17 @@ export class FinalizarEntregaComponent {
 
   /** Sabores, borda e observação, um por linha na sacola. */
   protected detalhesItem(item: ItemCarrinho): string[] {
-    const ehMontado = !!item.tamanho || item.chave.startsWith('calzone:');
-    return [ehMontado ? item.nome : '', item.rotulo, item.observacao ? `Obs: ${item.observacao}` : ''].filter((parte) => !!parte);
+    return [...this.composicaoItem(item), ...(item.observacao ? [`Obs: ${item.observacao}`] : [])];
   }
 
+  /** Na revisão vão só os sabores e a borda; a observação já aparece na sacola. */
   protected descricaoItem(item: ItemCarrinho): string {
-    return this.detalhesItem(item).join(' · ');
+    return this.composicaoItem(item).join(' · ');
+  }
+
+  private composicaoItem(item: ItemCarrinho): string[] {
+    const ehMontado = !!item.tamanho || item.chave.startsWith('calzone:');
+    return [ehMontado ? item.nome : '', item.rotulo].filter((parte) => !!parte);
   }
 
   protected editar(evento: Event, rota: string): void {
