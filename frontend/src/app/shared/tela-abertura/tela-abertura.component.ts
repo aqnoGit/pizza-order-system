@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TresPontosComponent } from '../tres-pontos/tres-pontos.component';
 
 /**
  * Foto de abertura com a logo por cima. A logo usa % da tela (largura e distância do topo),
@@ -6,6 +7,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  */
 @Component({
   selector: 'app-tela-abertura',
+  imports: [TresPontosComponent],
   template: `
     @if (imagem(); as src) {
       <img class="foto" [src]="src" alt="" />
@@ -13,7 +15,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     <div class="veu"></div>
     <img class="logo" src="logo-branca.png" alt="" [style.width.%]="logoLargura()" [style.top.%]="logoTopo()" />
     @if (carregando()) {
-      <span class="carregando"><span></span><span></span><span></span></span>
+      <app-tres-pontos class="carregando" />
     }
   `,
   styles: `
@@ -21,12 +23,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .veu { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.4) 100%); }
     .logo { position: absolute; left: 50%; height: auto; transform: translateX(-50%); }
-    .carregando { position: absolute; left: 50%; bottom: 6%; display: flex; gap: 3cqw; transform: translateX(-50%); }
-    .carregando span { width: 2.2cqw; height: 2.2cqw; border-radius: 50%; background: #fff; animation: pulo 1s infinite ease-in-out; }
-    .carregando span:nth-child(2) { animation-delay: 0.15s; }
-    .carregando span:nth-child(3) { animation-delay: 0.3s; }
-    @keyframes pulo { 0%, 80%, 100% { opacity: 0.35; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
-    @media (prefers-reduced-motion: reduce) { .carregando span { animation: none; } }
+    .carregando { position: absolute; left: 50%; bottom: 6%; height: auto; color: #fff; transform: translateX(-50%); --ponto: 2.2cqw; --ponto-espaco: 3cqw; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

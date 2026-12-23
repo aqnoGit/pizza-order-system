@@ -52,7 +52,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       }
     </section>
 
-    <div class="rolagem" [class.com-sacola]="servico.quantidadeTotal() > 0 && !fechada()">
+    <div class="rolagem" [class.com-sacola]="servico.mostrarSacola()">
       <app-vitrine-fotos />
 
       @if (servico.carregandoCardapio()) {
@@ -122,7 +122,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       <app-rodape-entrega />
     </div>
 
-    @if (servico.quantidadeTotal() > 0 && !fechada()) {
+    @if (servico.mostrarSacola()) {
       <app-botao-sacola />
     }
   `,

@@ -79,7 +79,7 @@ import { EntregaService } from './entrega.service';
       </ul>
     }
 
-    @if (servico.quantidadeTotal() > 0 && funcionamento.aberta() !== false) {
+    @if (servico.mostrarSacola()) {
       <!-- A mesma barra da sacola do Início e dos Pontos. -->
       <app-botao-sacola />
     }

@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** Os três pontinhos da tela de abertura, para o botão que está esperando a API. Usam a cor do texto. */
+/**
+ * Os três pontinhos da tela de abertura, para o botão que está esperando a API. Usam a cor do texto;
+ * --ponto e --ponto-espaco mudam o tamanho e a distância.
+ */
 @Component({
   selector: 'app-tres-pontos',
   host: { role: 'status', '[attr.aria-label]': 'rotulo()' },
@@ -10,13 +13,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: var(--ponto-espaco, 8px);
       height: 1em;
       vertical-align: middle;
     }
     span {
-      width: 8px;
-      height: 8px;
+      width: var(--ponto, 8px);
+      height: var(--ponto, 8px);
       border-radius: 50%;
       background: currentColor;
       animation: pulo 1s infinite ease-in-out;

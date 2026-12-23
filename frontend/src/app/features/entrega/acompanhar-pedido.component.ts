@@ -1,6 +1,5 @@
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { BotaoComponent } from '../../shared/botao/botao.component';
-import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BotaoSacolaComponent } from './botao-sacola.component';
 import { animarEtapa } from '../../core/config/transicao-telas';
 import { EsqueletoComponent } from '../../shared/esqueleto/esqueleto.component';
@@ -216,7 +215,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
 
       <!-- Com itens na sacola, a barra de baixo é dela, e "Pedir de novo" vai para o corpo da tela. -->
       @if (pedido.status === 'ENTREGUE') {
-        @if (mostrarSacola()) {
+        @if (servico.mostrarSacola()) {
           <app-botao [larga]="true" (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-botao>
         } @else {
           <app-barra-acao (acionar)="pedirDeNovo(pedido.itens)">Pedir de novo</app-barra-acao>
@@ -229,7 +228,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       </section>
     }
 
-    @if (mostrarSacola()) {
+    @if (servico.mostrarSacola()) {
       <app-botao-sacola />
     }
   `,
@@ -554,7 +553,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AcompanharPedidoComponent {
-  private readonly servico = inject(EntregaService);
+  protected readonly servico = inject(EntregaService);
   private readonly rota = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -625,10 +624,6 @@ export class AcompanharPedidoComponent {
       ? pixCopiaECola(pedido.total, pedido.id)
       : null;
   });
-  private readonly funcionamento = inject(FuncionamentoService);
-  protected readonly mostrarSacola = computed(
-    () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
-  );
   protected readonly pixCopiado = signal(false);
   protected readonly confirmandoCancelamento = signal(false);
   protected readonly cancelando = signal(false);

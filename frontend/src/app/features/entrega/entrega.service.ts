@@ -1,3 +1,4 @@
+import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { ROTAS } from '../../core/config/caminhos';
 import { API } from '../../core/config/caminhos';
@@ -144,6 +145,7 @@ export class EntregaService {
   private readonly http = inject(HttpClient);
 
   private readonly dadosPizzaria = inject(DadosPizzariaService);
+  private readonly funcionamento = inject(FuncionamentoService);
   /** Taxa de entrega configurada pela gestão. */
   readonly taxa = computed(() => this.dadosPizzaria.dados().taxaEntrega);
   readonly cliente = signal<ClienteEntrega | null>(ler<ClienteEntrega | null>(CHAVE_CLIENTE, null));
@@ -293,6 +295,8 @@ export class EntregaService {
     ),
   );
   readonly quantidadeTotal = computed(() => this.itens().reduce((soma, item) => soma + item.quantidade, 0));
+  /** A barra "Ver sacola" aparece com itens na sacola e a pizzaria aberta: a mesma regra em todas as telas. */
+  readonly mostrarSacola = computed(() => this.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false);
   /** Só o que é pago em dinheiro: dos itens trocados por pontos entra só a parte em dinheiro (pizza grande). */
   readonly subtotal = computed(() =>
     this.itens().reduce((soma, item) => soma + (item.porPontos ? (item.dinheiro ?? 0) : item.preco) * item.quantidade, 0),

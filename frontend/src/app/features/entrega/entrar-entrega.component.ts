@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { formatarTelefone } from '../../shared/util/texto';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, Injector, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TresPontosComponent } from '../../shared/tres-pontos/tres-pontos.component';
+import { BotaoComponent } from '../../shared/botao/botao.component';
 import { ChaveDeslizanteComponent } from '../../shared/escolha/chave-deslizante.component';
 import { SnackbarService } from '../../shared/snackbar/snackbar.service';
 import { EntregaService } from './entrega.service';
@@ -11,7 +11,7 @@ import { ROTAS } from '../../core/config/caminhos';
 /** Entrar ou criar conta: o telefone recebe um código de 6 dígitos, que é digitado nesta tela. */
 @Component({
   selector: 'app-entrar-entrega',
-  imports: [ChaveDeslizanteComponent, TresPontosComponent],
+  imports: [BotaoComponent, ChaveDeslizanteComponent],
   template: `
     <section class="cartao">
         <h1>{{ criando() ? 'Criar conta' : 'Entrar' }}</h1>
@@ -39,13 +39,7 @@ import { ROTAS } from '../../core/config/caminhos';
             <input type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" [value]="telefone()" (input)="telefone.set(formatarTelefone(valor($event)))" />
           </label>
 
-          <button type="submit" class="botao" [disabled]="enviando()">
-            @if (enviando()) {
-              <app-tres-pontos />
-            } @else {
-              Continuar
-            }
-          </button>
+          <app-botao tipo="submit" [larga]="true" [carregando]="enviando()">Continuar</app-botao>
         </form>
     </section>
   `,
@@ -98,19 +92,6 @@ import { ROTAS } from '../../core/config/caminhos';
     .subtitulo.destaque {
       color: var(--cor-marca, #5c1616);
       font-weight: 500;
-    }
-    .botao {
-      height: 48px;
-      border: none;
-      border-radius: 10px;
-      background: var(--cor-marca, #5c1616);
-      color: #fff;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .botao:disabled {
-      cursor: default;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

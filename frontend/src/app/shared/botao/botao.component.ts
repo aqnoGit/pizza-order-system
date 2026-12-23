@@ -12,7 +12,7 @@ import { TresPontosComponent } from '../tres-pontos/tres-pontos.component';
   host: { '[class.larga]': 'larga()' },
   template: `
     <button
-      type="button"
+      [type]="tipo()"
       [class.texto]="variante() === 'texto'"
       [class.pequeno]="tamanho() === 'pequeno'"
       [class.carregando]="carregando()"
@@ -80,6 +80,8 @@ import { TresPontosComponent } from '../tres-pontos/tres-pontos.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BotaoComponent {
+  /** "submit" dentro de um formulário: envia com o toque ou com o Enter do teclado. */
+  readonly tipo = input<'button' | 'submit'>('button');
   readonly variante = input<'principal' | 'texto'>('principal');
   readonly tamanho = input<'normal' | 'pequeno'>('normal');
   readonly larga = input(false);

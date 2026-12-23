@@ -7,16 +7,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     <section class="enviado" role="status">
       <svg class="selo" viewBox="-16 -16 96 96" aria-hidden="true">
         <circle class="onda" cx="32" cy="32" r="30" />
-        <g class="raios">
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(0 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(45 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(90 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(135 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(180 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(225 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(270 32 32)" />
-          <path d="M32 -5v-8" pathLength="1" transform="rotate(315 32 32)" />
-        </g>
         <circle class="anel" cx="32" cy="32" r="29" pathLength="1" transform="rotate(-90 32 32)" />
         <circle class="fundo" cx="32" cy="32" r="30" />
         <path class="check" d="M20 33.500 28.500 42 45 24" pathLength="1" />
@@ -47,10 +37,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       overflow: visible;
     }
     /* Em sequência, depois que a tela termina de deslizar: o anel se desenha, enche, o check risca
-       e saem a onda e os raios. */
+       e sai a onda. */
     .anel,
-    .check,
-    .raios path {
+    .check {
       fill: none;
       stroke-linecap: round;
       stroke-linejoin: round;
@@ -78,12 +67,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     .onda {
       opacity: 0;
       animation: espalhar 0.7s 1.08s ease-out;
-    }
-    .raios path {
-      stroke: var(--cor-marca, #5c1616);
-      stroke-width: 3;
-      opacity: 0;
-      animation: disparar 0.55s 1.1s ease-out;
     }
     h1 {
       margin: 0;
@@ -144,20 +127,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         transform: scale(1.55);
       }
     }
-    @keyframes disparar {
-      0% {
-        opacity: 1;
-        stroke-dashoffset: 1;
-      }
-      50% {
-        opacity: 1;
-        stroke-dashoffset: 0;
-      }
-      100% {
-        opacity: 0;
-        stroke-dashoffset: -1;
-      }
-    }
     @keyframes correr {
       from {
         transform: translateX(-100%);
@@ -171,7 +140,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       .fundo,
       .check,
       .onda,
-      .raios path,
       .barra::after {
         animation: none;
       }

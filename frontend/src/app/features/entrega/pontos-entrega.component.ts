@@ -3,7 +3,6 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronDown } from '@ng-icons/lucide';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { MoedaPipe } from '../../shared/moeda.pipe';
 import { BotaoComponent } from '../../shared/botao/botao.component';
 import { BotaoSacolaComponent } from './botao-sacola.component';
@@ -43,7 +42,7 @@ interface SecaoDePontos {
   selector: 'app-pontos-entrega',
   imports: [EsqueletoComponent, NgIcon, MoedaPipe, TituloPaginaComponent, ModalComponent, BotaoSacolaComponent, BotaoComponent],
   viewProviders: [provideIcons({ lucideChevronDown })],
-  host: { '[class.com-sacola]': 'mostrarSacola()' },
+  host: { '[class.com-sacola]': 'servico.mostrarSacola()' },
   template: `
     @if (servico.pontos(); as pontos) {
       <!-- Topo aberto no branco: saldo com o nível, a meta em segmentos (um por pedido) e o vencimento. -->
@@ -141,7 +140,7 @@ interface SecaoDePontos {
       }
     }
 
-    @if (mostrarSacola()) {
+    @if (servico.mostrarSacola()) {
       <app-botao-sacola />
     }
 
@@ -406,12 +405,8 @@ export class PontosEntregaComponent {
   protected readonly servico = inject(EntregaService);
   private readonly router = inject(Router);
 
-  private readonly funcionamento = inject(FuncionamentoService);
 
   protected readonly texto = formatarPontos;
-  protected readonly mostrarSacola = computed(
-    () => this.servico.quantidadeTotal() > 0 && this.funcionamento.aberta() !== false,
-  );
   protected readonly bordaEscolhida = signal<BordaEntrega | null>(null);
   private readonly snackbar = inject(SnackbarService);
   protected readonly regrasAbertas = signal(false);
