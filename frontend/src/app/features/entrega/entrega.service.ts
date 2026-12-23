@@ -151,6 +151,8 @@ export class EntregaService {
   readonly bordas = signal<BordaEntrega[]>([]);
   readonly carregandoCardapio = signal(false);
   readonly erroCardapio = signal(false);
+  /** Pedido que acabou de sair da sacola: a tela dele abre com a confirmação de envio (uma vez só). */
+  private recemEnviado: PedidoEntrega | null = null;
   private readonly carrinhoSinal = signal<Record<string, number>>(ler<Record<string, number>>(CHAVE_CARRINHO, {}));
   readonly pizzasSinal = signal<PizzaMontada[]>(ler<PizzaMontada[]>(CHAVE_PIZZAS, []));
   readonly calzonesSinal = signal<CalzoneMontado[]>(ler<CalzoneMontado[]>(CHAVE_CALZONES, []));
@@ -806,12 +808,20 @@ export class EntregaService {
     return this.http
       .post<PedidoEntrega>(API.entrega.pedidos, corpo, { headers: this.cabecalhos() })
       .pipe(
-        tap(() => {
+        tap((pedido) => {
+          this.recemEnviado = pedido;
           this.limparCarrinho();
           this.carregarPontos();
         }),
         catchError((erro: HttpErrorResponse) => this.tratarErro(erro)),
       );
+  }
+
+  /** Devolve o pedido só se ele acabou de ser enviado, e esquece: recarregar ou voltar não confirma de novo. */
+  consumirRecemEnviado(id: string): PedidoEntrega | null {
+    const pedido = this.recemEnviado?.id === id ? this.recemEnviado : null;
+    this.recemEnviado = null;
+    return pedido;
   }
 
   private itemDoPedido(item: ItemCarrinho, quantidade: number) {

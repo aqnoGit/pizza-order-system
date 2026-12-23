@@ -230,9 +230,9 @@ export function bordasDoCardapio(produtos: ProdutoApi[]): BordaEntrega[] {
     .map((produto) => ({ id: produto.id, nome: produto.nome, preco: produto.preco ?? 0, pontos: produto.pontos ?? null }));
 }
 
-/** Forma de pagamento como o cliente e a equipe leem, incluindo o cartão na maquininha. */
-export function rotuloPagamentoDoPedido(pedido: Pick<PedidoEntrega, 'pagamento' | 'cartaoNaEntrega'>): string {
-  return pedido.pagamento === 'CARTAO' && pedido.cartaoNaEntrega ? 'Cartão na maquininha' : ROTULO_PAGAMENTO[pedido.pagamento];
+/** Forma de pagamento como o cliente e a equipe leem. Cartão é sempre na maquininha, então basta "Cartão". */
+export function rotuloPagamentoDoPedido(pedido: Pick<PedidoEntrega, 'pagamento'>): string {
+  return ROTULO_PAGAMENTO[pedido.pagamento];
 }
 
 /** Pix e cartão pelo link são pagos no ato do pedido; cartão na maquininha é cobrado na entrega. */

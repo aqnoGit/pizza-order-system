@@ -997,6 +997,8 @@ export class FinalizarEntregaComponent {
     }
     this.snackbar.fechar();
     this.revisando.set(true);
+    // Já baixa a próxima tela, para a confirmação aparecer na hora ao enviar.
+    void import('./acompanhar-pedido.component').catch(() => undefined);
   }
 
   /** "Fazer pedido" na revisão: envia de fato. */
@@ -1017,7 +1019,7 @@ export class FinalizarEntregaComponent {
         !this.semPagamento() && this.pagamento() === 'CARTAO',
       )
       .subscribe({
-        next: (pedido) => this.router.navigateByUrl(ROTAS.entrega.pedido(pedido.id)),
+        next: (pedido) => this.router.navigateByUrl(ROTAS.entrega.pedido(pedido.id), { replaceUrl: true }),
         error: (erro: HttpErrorResponse) => {
           this.enviando.set(false);
           this.revisando.set(false);

@@ -2,13 +2,15 @@ import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component
 import { BotaoComponent } from '../../shared/botao/botao.component';
 import { FuncionamentoService } from '../../core/funcionamento/funcionamento.service';
 import { BotaoSacolaComponent } from './botao-sacola.component';
+import { animarEtapa } from '../../core/config/transicao-telas';
+import { PedidoEnviadoComponent } from './pedido-enviado.component';
 import { RodapeEntregaComponent } from './rodape-entrega.component';
 import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service';
 import { IconeWhatsappComponent } from '../../shared/icone-whatsapp/icone-whatsapp.component';
 import { TOPICOS, ROTAS } from '../../core/config/caminhos';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IMessage } from '@stomp/stompjs';
@@ -42,13 +44,22 @@ interface MensagemStatus {
   status: StatusEntrega;
 }
 
+const TEMPO_CONFIRMACAO_MS = 2200;
+
 @Component({
   selector: 'app-acompanhar-pedido',
-  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, RodapeEntregaComponent],
+  imports: [IconeWhatsappComponent, BarraAcaoComponent, BotaoComponent, BotaoSacolaComponent, ModalComponent, MoedaPipe, NgIcon, NgTemplateOutlet, PedidoEnviadoComponent, RodapeEntregaComponent],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy, lucideSend })],
   template: `
-    @if (carregando()) {
-      <p class="aviso">Carregando seu pedido...</p>
+    @if (confirmacao(); as enviado) {
+      <app-pedido-enviado [faltaPagar]="esperandoComprovante(enviado)" />
+    } @else if (carregando()) {
+      <div class="esqueleto" role="status" aria-label="Carregando seu pedido">
+        <span class="titulo"></span><span class="curta"></span>
+        <span class="linha"></span><span class="linha"></span><span class="linha"></span><span class="linha"></span>
+        <span class="caixa"></span>
+        <span class="linha"></span><span class="curta"></span>
+      </div>
     } @else if (pedido(); as pedido) {
       <section class="bloco">
         <h1 class="titulo-acompanhar">
@@ -81,11 +92,6 @@ interface MensagemStatus {
               </li>
             }
           </ol>
-        }
-        @if (pedido.pagamento === 'CARTAO' && pedido.status === 'AGUARDANDO_PAGAMENTO') {
-          <p class="aviso-atual">
-            Vamos enviar o link para pagar com cartão no seu WhatsApp. Depois de pagar, envie o print do comprovante por lá para o seu pedido ir para a cozinha.
-          </p>
         }
         @if (linkWhatsApp(); as link) {
           <!-- Enquanto o Pix não é pago, o botão fica junto do código Pix, logo abaixo. -->
@@ -227,8 +233,33 @@ interface MensagemStatus {
     }
   `,
   styles: `
-    .aviso {
-      color: #6b6b6b;
+    /* Contorno da tela enquanto o pedido carrega. */
+    .esqueleto {
+      display: grid;
+      gap: 16px;
+      padding: 16px 0;
+    }
+    .esqueleto span {
+      height: 18px;
+      border-radius: 8px;
+      background: #f0ebe4;
+      animation: pulsar 1.2s ease-in-out infinite alternate;
+    }
+    .esqueleto .titulo {
+      width: 70%;
+      height: 30px;
+    }
+    .esqueleto .curta {
+      width: 35%;
+    }
+    .esqueleto .caixa {
+      height: 48px;
+      margin: 8px 0;
+    }
+    @keyframes pulsar {
+      to {
+        opacity: 0.5;
+      }
     }
     .bloco {
       display: grid;
@@ -519,6 +550,7 @@ interface MensagemStatus {
       to { background-position: 0 200%; }
     }
     @media (prefers-reduced-motion: reduce) {
+      .esqueleto span { animation: none; }
       .etapas li.atual:not(:last-child)::after { animation: none; background-position: 0 0; }
     }
     /* Resumo: Total em destaque; pagamento e troco menores, em tom neutro. */
@@ -576,6 +608,11 @@ export class AcompanharPedidoComponent {
   });
 
   protected readonly carregando = signal(true);
+  private readonly app = inject(ApplicationRef);
+  private readonly recemEnviado = this.servico.consumirRecemEnviado(this.idPedido());
+  /** Pedido recém-enviado: mostra a confirmação até os detalhes chegarem (e por um tempo que dê para ler). */
+  protected readonly confirmacao = signal(this.recemEnviado);
+  private confirmacaoLida = false;
   protected readonly pontosTexto = formatarPontos;
 
   /** "+65 pts": os ganhos depois de entregue e pago, ou os a receber antes; vazio se não rende. */
@@ -684,15 +721,40 @@ export class AcompanharPedidoComponent {
       next: (pedido) => {
         this.pedido.set(pedido);
         this.carregando.set(false);
+        this.mostrarDetalhes();
       },
       error: (erro: HttpErrorResponse) => {
         this.carregando.set(false);
         if (erro.status === 401) {
           this.router.navigate([ROTAS.entrega.entrar], { queryParams: { retorno: ROTAS.entrega.pedido(this.idPedido()) } });
+          return;
+        }
+        if (this.recemEnviado) {
+          // O envio deu certo: usa a resposta dele em vez de dizer que o pedido não existe.
+          this.pedido.set(this.recemEnviado);
+          this.mostrarDetalhes();
         }
       },
     });
+    if (this.recemEnviado) {
+      const leitura = setTimeout(() => {
+        this.confirmacaoLida = true;
+        this.mostrarDetalhes();
+      }, TEMPO_CONFIRMACAO_MS);
+      this.destroyRef.onDestroy(() => clearTimeout(leitura));
+    }
     this.escutarStatus();
+  }
+
+  /** Sai da confirmação quando ela já foi lida e o pedido já carregou, o que vier por último. */
+  private mostrarDetalhes(): void {
+    if (!this.confirmacao() || !this.confirmacaoLida || this.carregando()) {
+      return;
+    }
+    animarEtapa('troca', () => {
+      this.confirmacao.set(null);
+      this.app.tick();
+    });
   }
 
   protected horaDaEtapa(status: StatusEntrega): string | null {
