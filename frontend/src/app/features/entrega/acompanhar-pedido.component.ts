@@ -420,10 +420,12 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     }
     .cancelar-pedido {
       display: block;
-      margin: 0 auto;
-      padding: 10px 20px;
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      padding: 0 14px;
       border: 1px solid #e6d5d5;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fff;
       font: inherit;
       font-size: 15px;
@@ -471,7 +473,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 42px;
+      min-height: 44px;
       box-sizing: border-box;
       padding: 0 14px;
       border: 1px solid #e5ddd3;
