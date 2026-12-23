@@ -187,6 +187,7 @@ import { EntregaService } from './entrega.service';
       color: #8a8a8a;
     }
     .secao-escolha {
+      scroll-margin-top: 60px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -311,10 +312,14 @@ export class MontarPizzaEntregaComponent {
     }
   }
 
-  /** Avisa e leva até os tamanhos, que podem estar fora da tela. */
+  /** Avisa o que falta e leva até lá, que pode estar fora da tela. */
+  private pedir(mensagem: string, seletor: string, bloco: ScrollLogicalPosition = 'center'): void {
+    this.snackbar.mostrar(mensagem);
+    this.elemento.nativeElement.querySelector(seletor)?.scrollIntoView({ behavior: 'smooth', block: bloco });
+  }
+
   private pedirTamanho(): void {
-    this.snackbar.mostrar('Escolha o tamanho para continuar');
-    this.elemento.nativeElement.querySelector('.titulo-tamanho')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    this.pedir('Escolha o tamanho para continuar', '.titulo-tamanho');
   }
 
   protected alternarSabor(produtoId: string): void {
@@ -347,7 +352,7 @@ export class MontarPizzaEntregaComponent {
       return;
     }
     if (this.saboresIds().length === 0) {
-      this.snackbar.mostrar('Escolha pelo menos 1 sabor');
+      this.pedir('Escolha pelo menos 1 sabor', '.secao-escolha', 'start');
       return;
     }
     if (this.tamanhoDePontos) {
@@ -357,7 +362,7 @@ export class MontarPizzaEntregaComponent {
       return;
     }
     if (!this.bordaResolvida()) {
-      this.snackbar.mostrar('Escolha o sabor da borda para continuar');
+      this.pedir('Escolha o sabor da borda para continuar', '.bordas');
       return;
     }
     const montagem = {

@@ -502,12 +502,6 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       font-size: 12.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      animation: pulsar 2.4s ease-out infinite;
-    }
-    /* Halo que se abre em volta da etapa em andamento. */
-    @keyframes pulsar {
-      0% { box-shadow: 0 0 0 0 rgba(92, 22, 22, 0.35); }
-      60%, 100% { box-shadow: 0 0 0 9px rgba(92, 22, 22, 0); }
     }
     /* Etapas futuras: círculo branco com borda fina e número discreto. */
     .etapas li:not(.feita) .marca {
@@ -519,7 +513,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
-    /* Da etapa atual para a próxima: a linha enche de vinho até embaixo e escoa, no ritmo do halo. */
+    /* Da etapa atual para a próxima: a linha enche de vinho até embaixo e escoa. */
     .etapas li.atual:not(:last-child)::after {
       animation: fluxo 2.4s ease-in-out infinite;
     }
@@ -531,7 +525,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     }
     @media (prefers-reduced-motion: reduce) {
       .etapas li::after, .marca { transition: none; }
-      .etapas li.atual:not(:last-child)::after, .marca ng-icon, .etapas li .marca.em-andamento { animation: none; }
+      .etapas li.atual:not(:last-child)::after, .marca ng-icon { animation: none; }
     }
     /* Resumo: Total em destaque; pagamento e troco menores, em tom neutro. */
     .totais {
