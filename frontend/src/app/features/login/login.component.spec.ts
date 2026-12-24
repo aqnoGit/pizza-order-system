@@ -44,13 +44,13 @@ describe('LoginComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('bloqueia o envio e nao chama a API com campos vazios', () => {
-    const botao = elemento.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(botao.disabled).toBe(true);
-
+  it('com campos vazios nao chama a API e pede para preencher usuario e senha', () => {
     enviar();
+    fixture.detectChanges();
 
     http.expectNone(API.auth.funcionario);
+    const avisos = Array.from(elemento.querySelectorAll('.erro-campo')).map((aviso) => aviso.textContent?.trim());
+    expect(avisos).toEqual(['Preencha o usuário.', 'Preencha a senha.']);
   });
 
   function tokenDoPerfil(perfil: string): string {

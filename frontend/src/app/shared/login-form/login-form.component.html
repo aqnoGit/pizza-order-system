@@ -2,7 +2,7 @@
   <aside class="painel-marca">
 
     <div class="chamada">
-      <h2 class="chamada-titulo">Não dá pra explicar, tem que experimentar!</h2>
+      <h2 class="chamada-titulo">Não dá para explicar, tem que experimentar!</h2>
       <span class="chamada-traco" aria-hidden="true"></span>
     </div>
 
@@ -24,33 +24,38 @@
       <form [formGroup]="formulario" (ngSubmit)="entrar()">
         <div class="campo">
           <label for="usuario">Usuário</label>
-          <div class="campo-com-icone">
+          <div class="campo-com-icone" [class.invalido]="faltaUsuario()">
             <ng-icon class="icone-inicio" name="lucideUser" aria-hidden="true" />
-            <input id="usuario" type="text" formControlName="usuario" placeholder="Seu usuário" autocomplete="username" />
+            <input #campoUsuario id="usuario" type="text" formControlName="usuario" placeholder="Seu usuário" autocomplete="username" />
           </div>
+          @if (faltaUsuario()) {
+            <p class="erro-campo" role="alert">Preencha o usuário.</p>
+          }
         </div>
 
         <div class="campo">
           <label for="senha">Senha</label>
-          <div class="campo-com-icone">
+          <div class="campo-com-icone" [class.invalido]="faltaSenha()">
             <ng-icon class="icone-inicio" name="lucideLock" aria-hidden="true" />
-            <input id="senha" [type]="senhaVisivel() ? 'text' : 'password'" formControlName="senha" placeholder="Sua senha" autocomplete="current-password" />
+            <input #campoSenha id="senha" [type]="senhaVisivel() ? 'text' : 'password'" formControlName="senha" placeholder="Sua senha" autocomplete="current-password" />
             <button type="button" class="botao-icone" [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'" (click)="alternarSenhaVisivel()">
               <ng-icon [name]="senhaVisivel() ? 'lucideEye' : 'lucideEyeOff'" aria-hidden="true" />
             </button>
           </div>
+          @if (faltaSenha()) {
+            <p class="erro-campo" role="alert">Preencha a senha.</p>
+          }
         </div>
 
         @if (erro()) {
           <p class="mensagem-erro erro" role="alert">{{ erro() }}</p>
         }
 
-        <button type="submit" class="botao-primario" [disabled]="formulario.invalid || enviando()">
+        <button type="submit" class="botao-primario" [disabled]="enviando()">
           @if (enviando()) {
             <!-- Enquanto entra, só os três pontinhos, igual aos botões do delivery. -->
             <app-tres-pontos rotulo="Entrando" />
           } @else {
-            <ng-icon name="lucideArrowRight" aria-hidden="true" />
             Entrar
           }
         </button>

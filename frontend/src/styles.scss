@@ -268,3 +268,19 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/*
+ * Senha e usuário salvos pelo navegador: sem o fundo azul que ele pinta por cima. O campo fica
+ * com o fundo e a letra de sempre.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  /* Adia a troca de fundo do navegador "para sempre": o campo continua transparente, com o fundo
+     da caixa em volta, sem um retângulo de outra cor dentro dela. */
+  -webkit-text-fill-color: #2a2a2a;
+  caret-color: #2a2a2a;
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s;
+}

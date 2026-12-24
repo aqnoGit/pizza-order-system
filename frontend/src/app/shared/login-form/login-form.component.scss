@@ -566,3 +566,13 @@ form {
   color: #5c1616;
   font-weight: 600;
 }
+
+.campo-com-icone.invalido {
+  border-color: #b3261e;
+}
+
+.erro-campo {
+  margin: 6px 0 0;
+  color: #b3261e;
+  font-size: 13px;
+}
