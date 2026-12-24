@@ -199,7 +199,9 @@ class EntregaControllerIntegrationTest extends PostgresIntegrationTest {
                         .value("1x M · Mussarela · Borda Catupiry"))
                 .andExpect(jsonPath("$[?(@.id == '" + pedidoEntrega + "')].pizzas[0].observacao").value("sem cebola"))
                 .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].retirada").value(true))
-                .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].outros[0].observacao").value("gelada"))
+                // Filtra pelo item (não pela posição): o banco não garante a ordem dos itens.
+                .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].outros[?(@.bebida == false)].observacao")
+                        .value("gelada"))
                 .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].outros[?(@.bebida == true)].descricao")
                         .value("1x Refrigerante"))
                 .andExpect(jsonPath("$[?(@.id == '" + pedidoRetirada + "')].outros[?(@.bebida == false)].descricao")
