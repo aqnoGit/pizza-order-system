@@ -11,7 +11,7 @@ const HOST_EQUIPE = 'ipconfig.gestor.pedepizza.app';
 const GESTAO = {
   titulo: 'Pede Pizza - Gestão',
   descricao: 'Painel da equipe do Pede Pizza.',
-  imagem: '/icones/equipe-icone-512.png',
+  imagem: '/icones/equipe-app-512.png',
 };
 
 function enderecoNovo(url) {

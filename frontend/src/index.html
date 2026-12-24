@@ -27,7 +27,7 @@
       var cliente = !equipe;
       var manifest = document.createElement('link');
       manifest.rel = 'manifest';
-      manifest.href = cliente ? 'manifest.webmanifest' : 'manifest-equipe.webmanifest';
+      manifest.href = cliente ? 'manifest.webmanifest' : 'manifest-equipe.webmanifest?v=2';
       var icone = document.createElement('link');
       icone.rel = 'apple-touch-icon';
       icone.href = cliente ? 'icones/apple-touch-icon.png' : 'icones/equipe-apple-touch-icon.png';
@@ -35,7 +35,7 @@
       var favicon = document.createElement('link');
       favicon.rel = 'icon';
       favicon.type = 'image/png';
-      favicon.href = cliente ? 'icones/icone-192.png' : 'icones/equipe-icone-192.png';
+      favicon.href = cliente ? 'icones/icone-192.png' : 'icones/equipe-app-192.png';
       document.head.append(manifest, icone, favicon);
     })();
   </script>

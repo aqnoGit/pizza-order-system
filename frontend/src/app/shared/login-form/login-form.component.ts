@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight, lucideCircleHelp, lucideEye, lucideEyeOff, lucideLock, lucideShieldCheck, lucideUser } from '@ng-icons/lucide';
+import { TresPontosComponent } from '../tres-pontos/tres-pontos.component';
 import { saudacaoPorHora } from '../util/saudacao';
 
 export interface CredenciaisLogin {
@@ -13,7 +14,7 @@ export const VERSAO_APLICACAO = '1.0v';
 
 @Component({
   selector: 'app-login-form',
-  imports: [ReactiveFormsModule, NgIcon],
+  imports: [ReactiveFormsModule, NgIcon, TresPontosComponent],
   viewProviders: [provideIcons({ lucideUser, lucideLock, lucideEye, lucideEyeOff, lucideCircleHelp, lucideArrowRight, lucideShieldCheck })],
   templateUrl: './login-form.component.html',
   styleUrl: './login-form.component.scss',
