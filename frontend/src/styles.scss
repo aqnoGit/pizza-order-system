@@ -262,3 +262,9 @@ html[data-transicao='volta']::view-transition-new(tela) {
     transform: translateX(-16%);
   }
 }
+
+/* O Edge desenha o próprio olho nos campos de senha; o sistema já tem o seu botão de mostrar/ocultar. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
