@@ -339,29 +339,16 @@ export class FilaCozinhaComponent {
       this.ajustarFonteUnica(area, conteudo);
       return;
     }
-    // Acha de uma vez o maior tamanho que cabe na área (busca binária, umas 8 medições), em vez de
-    // ir se aproximando a cada redesenho da tela.
-    const limite = alturaArea * 0.97;
-    const caberia = (escala: number): boolean => {
-      conteudo.style.zoom = String(escala);
-      return conteudo.getBoundingClientRect().height <= limite;
-    };
-    let escala = ESCALA_MINIMA;
-    if (caberia(ESCALA_MAXIMA)) {
-      escala = ESCALA_MAXIMA;
-    } else {
-      let cabe = ESCALA_MINIMA;
-      let naoCabe = ESCALA_MAXIMA;
-      while (naoCabe - cabe > 0.01) {
-        const meio = (cabe + naoCabe) / 2;
-        if (caberia(meio)) {
-          cabe = meio;
-        } else {
-          naoCabe = meio;
-        }
-      }
-      escala = cabe;
+    // Mede o conteúdo no tamanho normal (zoom 1) e calcula de uma vez a proporção que cabe na
+    // área. O zoom aumenta e diminui tudo por igual, então uma medição só basta.
+    conteudo.style.zoom = '1';
+    const alturaNormal = conteudo.scrollHeight;
+    if (alturaNormal <= 0) {
+      return;
     }
+    // clientHeight e scrollHeight usam a mesma medida (sem o zoom da tela), então a conta fecha em
+    // qualquer tamanho de monitor.
+    const escala = Math.min(ESCALA_MAXIMA, Math.max(ESCALA_MINIMA, (area.clientHeight * 0.97) / alturaNormal));
     conteudo.style.zoom = String(escala);
     if (Math.abs(escala - untracked(this.escala)) > 0.005) {
       this.escala.set(escala);
