@@ -284,3 +284,12 @@ input:-webkit-autofill:focus {
     background-color 600000s 0s,
     color 600000s 0s;
 }
+
+/*
+ * Antes do primeiro clique o navegador mostra o usuário e a senha salvos numa fonte dele, e só
+ * troca pela fonte do sistema ao clicar. Aqui ele já usa a fonte do sistema desde o começo.
+ */
+input:-webkit-autofill::first-line {
+  font-family: var(--fonte-base);
+  font-size: 16px;
+}
