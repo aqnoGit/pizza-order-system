@@ -170,33 +170,33 @@ export class FilaCozinhaComponent {
   }
 
   /**
-   * Atalhos do teclado numérico: 1 puxa o próximo pedido da fila, Enter manda o do preparo ao forno
-   * e 0 conclui o primeiro do forno. Botões e cartões focados já respondem ao próprio Enter.
+   * Atalhos do teclado: 1 ou A puxa o próximo pedido da fila, Enter ou B manda o do preparo ao forno
+   * e 0 ou C conclui o primeiro do forno. A, B e C são os três botões do teclado da cozinha.
+   * Botões e cartões focados já respondem ao próprio Enter.
    */
   @HostListener('document:keydown', ['$event'])
   protected atalhoTeclado(evento: KeyboardEvent): void {
-    if (this.modalAberto() || evento.ctrlKey || evento.altKey || evento.metaKey) {
+    if (this.modalAberto() || evento.ctrlKey || evento.altKey || evento.metaKey || evento.repeat) {
       return;
     }
+    const tecla = evento.key.toLowerCase();
     const alvo = evento.target as HTMLElement;
-    if (alvo instanceof HTMLButtonElement || alvo.closest('.cartao-fila')) {
-      if (evento.key !== '1' && evento.key !== '0') {
-        return;
-      }
+    if (tecla === 'enter' && (alvo instanceof HTMLButtonElement || alvo.closest('.cartao-fila'))) {
+      return;
     }
-    if (evento.key === '1') {
+    if (tecla === '1' || tecla === 'a') {
       const proximo = this.naFila()[0];
       if (proximo) {
         evento.preventDefault();
         this.puxar(proximo);
       }
-    } else if (evento.key === 'Enter') {
+    } else if (tecla === 'enter' || tecla === 'b') {
       const pedido = this.atual();
       if (pedido) {
         evento.preventDefault();
         this.enviarAoForno(pedido);
       }
-    } else if (evento.key === '0') {
+    } else if (tecla === '0' || tecla === 'c') {
       const pedido = this.forno()[0];
       if (pedido) {
         evento.preventDefault();
