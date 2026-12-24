@@ -27,6 +27,9 @@ jobs:
     name: Ver o que mudou
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      actions: read
+      contents: read
     outputs:
       backend: ${{ steps.diff.outputs.backend }}
       frontend: ${{ steps.diff.outputs.frontend }}
@@ -36,12 +39,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Comparar com o push anterior
+      - name: Comparar com o último deploy que deu certo
         id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ANTES="${{ github.event.before }}"
+          # Compara com o último pipeline que terminou com sucesso (e não com o push anterior):
+          # se um deploy falhar, o próximo ainda publica o que ficou para trás.
+          ANTES=$(gh run list --repo "${{ github.repository }}" --workflow "${{ github.workflow }}" --branch main \
+            --event push --status success --limit 1 --json headSha -q '.[0].headSha' 2>/dev/null || true)
           if [ -z "$ANTES" ] || ! git cat-file -e "$ANTES" 2>/dev/null; then
-            # Sem o commit anterior (branch nova ou histórico reescrito): publica tudo.
+            # Sem um deploy anterior conhecido: publica tudo.
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             exit 0
