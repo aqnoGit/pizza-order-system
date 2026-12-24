@@ -337,8 +337,10 @@
 .etiquetas {
   position: absolute;
   top: -14px;
+  left: 56px;
   right: 16px;
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -350,6 +352,15 @@
   font-size: 32px;
   font-weight: 800;
   color: #333;
+  /* "1x G" nunca quebra em duas linhas. */
+  white-space: nowrap;
+}
+
+/* Etiqueta por item na fila (pedido com tamanhos diferentes), como no forno. */
+.cartao-fila .etiqueta-forno {
+  margin: 2px 10px 0;
+  padding: 2px 10px;
+  font-size: 20px;
 }
 
 .cartao-fila .sabores {

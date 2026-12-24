@@ -114,11 +114,15 @@
             <div class="faixa">
               <span class="ordem">{{ i + 1 }}</span>
             </div>
-            <div class="etiquetas">
-              @for (etiqueta of etiquetasFila(pedido); track etiqueta) {
-                <span class="tipo">{{ etiqueta }}</span>
-              }
-            </div>
+            <!-- Um tamanho só: a etiqueta fica na borda. Tamanhos diferentes: uma em cada item, como no forno. -->
+            @let porItem = etiquetasFila(pedido).length > 1;
+            @if (!porItem) {
+              <div class="etiquetas">
+                @for (etiqueta of etiquetasFila(pedido); track etiqueta) {
+                  <span class="tipo">{{ etiqueta }}</span>
+                }
+              </div>
+            }
             <header class="cartao-topo">
               <span class="mesa">{{ rotuloLocal(pedido) }}</span>
               <span class="tempo" appTempoPedido [momento]="pedido.registradoEm"></span>
@@ -136,6 +140,9 @@
                     <span class="tipo">{{ rotuloItem(item) }}</span>
                   }
                   @if (item.tipo === 'PIZZA' || item.calzone) {
+                    @if (porItem) {
+                      <span class="etiqueta-forno">{{ rotuloItem(item) }}</span>
+                    }
                     <span class="sabores">{{ textoSabores(item) }}</span>
                   }
                   @if (item.borda) {

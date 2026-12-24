@@ -12,6 +12,7 @@ import {
   HostListener,
   inject,
   signal,
+  untracked,
   ViewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -102,6 +103,19 @@ export class FilaCozinhaComponent {
   protected readonly ehAdmin = this.router.url.startsWith(ROTAS.admin);
 
   constructor() {
+    // Quando a área ou o conteúdo mudam de tamanho (fonte que termina de carregar, coluna que abre,
+    // zoom da janela), mede de novo. Não roda a cada segundo, só quando o tamanho muda mesmo.
+    const observador = new ResizeObserver(() => this.ajustarEscala());
+    afterRenderEffect(() => {
+      observador.disconnect();
+      this.servico.emPreparo();
+      for (const elemento of [this.areaRef?.nativeElement, this.conteudoRef?.nativeElement]) {
+        if (elemento) {
+          observador.observe(elemento);
+        }
+      }
+    });
+    void document.fonts?.ready.then(() => this.ajustarEscala());
     // Reajusta o tamanho só quando os pedidos ou a janela mudam, e não a cada segundo do cronômetro:
     // medir a tela força o navegador a recalcular tudo, o que pesa em computador antigo.
     afterRenderEffect(() => {
@@ -128,6 +142,7 @@ export class FilaCozinhaComponent {
     document.addEventListener('pointerdown', liberarSom);
     document.addEventListener('keydown', liberarSom);
     inject(DestroyRef).onDestroy(() => {
+      observador.disconnect();
       clearInterval(id);
       document.removeEventListener('pointerdown', liberarSom);
       document.removeEventListener('keydown', liberarSom);
@@ -316,22 +331,40 @@ export class FilaCozinhaComponent {
     if (!area || !conteudo) {
       return;
     }
-    const escalaAtual = this.escala();
-    const alturaConteudo = conteudo.getBoundingClientRect().height;
     const alturaArea = area.getBoundingClientRect().height;
-    if (alturaConteudo <= 0 || alturaArea <= 0) {
+    if (alturaArea <= 0) {
       return;
     }
     if (conteudo.classList.contains('unico')) {
       this.ajustarFonteUnica(area, conteudo);
       return;
     }
-    const proposta = Math.min(
-      ESCALA_MAXIMA,
-      Math.max(ESCALA_MINIMA, escalaAtual * ((alturaArea * 0.97) / alturaConteudo)),
-    );
-    if (Math.abs(proposta - escalaAtual) > 0.02) {
-      this.escala.set(proposta);
+    // Acha de uma vez o maior tamanho que cabe na área (busca binária, umas 8 medições), em vez de
+    // ir se aproximando a cada redesenho da tela.
+    const limite = alturaArea * 0.97;
+    const caberia = (escala: number): boolean => {
+      conteudo.style.zoom = String(escala);
+      return conteudo.getBoundingClientRect().height <= limite;
+    };
+    let escala = ESCALA_MINIMA;
+    if (caberia(ESCALA_MAXIMA)) {
+      escala = ESCALA_MAXIMA;
+    } else {
+      let cabe = ESCALA_MINIMA;
+      let naoCabe = ESCALA_MAXIMA;
+      while (naoCabe - cabe > 0.01) {
+        const meio = (cabe + naoCabe) / 2;
+        if (caberia(meio)) {
+          cabe = meio;
+        } else {
+          naoCabe = meio;
+        }
+      }
+      escala = cabe;
+    }
+    conteudo.style.zoom = String(escala);
+    if (Math.abs(escala - untracked(this.escala)) > 0.005) {
+      this.escala.set(escala);
     }
   }
 
