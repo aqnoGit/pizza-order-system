@@ -19,6 +19,47 @@ env:
 
 jobs:
   # ============================================================
+  # O que mudou neste push: o servidor (Render) só reinicia quando
+  # algo do backend mudou, e o site só é publicado de novo quando
+  # algo do frontend mudou.
+  # ============================================================
+  mudancas:
+    name: Ver o que mudou
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Comparar com o push anterior
+        id: diff
+        run: |
+          ANTES="${{ github.event.before }}"
+          if [ -z "$ANTES" ] || ! git cat-file -e "$ANTES" 2>/dev/null; then
+            # Sem o commit anterior (branch nova ou histórico reescrito): publica tudo.
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ARQUIVOS=$(git diff --name-only "$ANTES" "${{ github.sha }}")
+          echo "$ARQUIVOS"
+          if echo "$ARQUIVOS" | grep -qE '^(backend/|docker-compose|render\.yaml)'; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$ARQUIVOS" | grep -q '^frontend/'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ============================================================
   # JOB 1: Build e Testes do Backend (Spring Boot)
   # ============================================================
   build-backend:
@@ -111,9 +152,9 @@ jobs:
   # ============================================================
   deploy-frontend:
     name: Deploy Frontend (Cloudflare Pages)
-    needs: [build-backend, build-frontend]
+    needs: [mudancas, build-backend, build-frontend]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.mudancas.outputs.frontend == 'true'
 
     steps:
       - name: Download artefato frontend
@@ -131,9 +172,9 @@ jobs:
 
   deploy-backend:
     name: Deploy Backend (Render)
-    needs: [build-backend, build-frontend]
+    needs: [mudancas, build-backend, build-frontend]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.mudancas.outputs.backend == 'true'
 
     steps:
       - name: Trigger deploy no Render

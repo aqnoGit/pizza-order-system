@@ -43,10 +43,10 @@
 
     <main class="principal">
       @if (atual(); as pedido) {
-        <article class="em-preparo" [class.atrasado]="atrasado(pedido)">
+        <article class="em-preparo" [class.atrasado]="atualAtrasado()">
           <header class="cartao-topo">
             <span class="mesa">{{ rotuloLocal(pedido) }}</span>
-            <span class="cronometro" [class.atrasado]="atrasado(pedido)">{{ cronometro(pedido) }}</span>
+            <span class="cronometro" appTempoPedido modo="cronometro" [momento]="pedido.iniciadoEm"></span>
           </header>
 
           <div class="area" #area>
@@ -121,7 +121,7 @@
             </div>
             <header class="cartao-topo">
               <span class="mesa">{{ rotuloLocal(pedido) }}</span>
-              <span class="tempo">{{ tempoDesde(pedido.registradoEm) }}</span>
+              <span class="tempo" appTempoPedido [momento]="pedido.registradoEm"></span>
             </header>
             @if (pedido.prioritario) {
               <span class="selo-prioridade">Comanda aberta</span>
@@ -172,7 +172,7 @@
                   [attr.aria-expanded]="prontoAberto() === pedido.id"
                 >
                   <span class="menu-mesa">{{ rotuloLocal(pedido) }}</span>
-                  <span class="menu-resumo">{{ tempoDesde(pedido.registradoEm) }}</span>
+                  <span class="menu-resumo" appTempoPedido [momento]="pedido.registradoEm"></span>
                 </button>
                 @if (prontoAberto() === pedido.id) {
                   <div class="menu-detalhe">

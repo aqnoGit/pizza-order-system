@@ -2,7 +2,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { ROTAS } from '../../../core/config/caminhos';
 import {
-  afterEveryRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -18,9 +18,8 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FilaCozinhaService } from './fila-cozinha.service';
 import { ItemPedidoCozinha, PedidoCozinha } from './pedido-cozinha';
+import { LIMITE_PREPARO_MS, TempoPedidoComponent } from './tempo-pedido.component';
 
-const MINUTO_MS = 60000;
-const LIMITE_PREPARO_MS = 5 * MINUTO_MS;
 /** Abreviações usadas na tela da cozinha para caber mais texto: "com" vira "c/" e "Peito de Peru" vira "Peito de P". */
 function abreviarSabor(sabor: string): string {
   return sabor.replace(/\bcom\b/gi, 'c/').replace(/\bpeito de peru\b/gi, 'Peito de P');
@@ -33,7 +32,7 @@ const FONTE_UNICA_MINIMA = 3;
 
 @Component({
   viewProviders: [provideIcons({ lucideTriangleAlert })],
-  imports: [NgIcon],
+  imports: [NgIcon, TempoPedidoComponent],
   selector: 'app-fila-cozinha',
   templateUrl: './fila-cozinha.component.html',
   styleUrl: './fila-cozinha.component.scss',
@@ -76,7 +75,6 @@ export class FilaCozinhaComponent {
   private readonly servico = inject(FilaCozinhaService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly agora = signal(Date.now());
   private readonly audio: AudioContext | null = criarContextoDeAudio();
   private pedidoAlertado: string | null = null;
 
@@ -84,6 +82,8 @@ export class FilaCozinhaComponent {
   @ViewChild('conteudo') private conteudoRef?: ElementRef<HTMLElement>;
 
   protected readonly escala = signal(1);
+  /** O pedido em preparo passou do tempo. Só muda quando vira (true/false), não a cada segundo. */
+  protected readonly atualAtrasado = signal(false);
   protected readonly menuAberto = signal(false);
   protected readonly naFila = this.servico.naFila;
   /** O pedido que a cozinha está fazendo agora. */
@@ -102,16 +102,26 @@ export class FilaCozinhaComponent {
   protected readonly ehAdmin = this.router.url.startsWith(ROTAS.admin);
 
   constructor() {
-    afterEveryRender(() => this.ajustarEscala());
+    // Reajusta o tamanho só quando os pedidos ou a janela mudam, e não a cada segundo do cronômetro:
+    // medir a tela força o navegador a recalcular tudo, o que pesa em computador antigo.
+    afterRenderEffect(() => {
+      this.naFila();
+      this.servico.emPreparo();
+      this.forno();
+      this.prontos();
+      this.prontoAberto();
+      this.cozinhaAberta();
+      this.larguraJanela();
+      this.alturaJanela();
+      this.telaCheia();
+      this.ajustarEscala();
+    });
     effect(() => {
       if (this.servico.novosPedidos() > 0) {
         this.tocarAvisoNovoPedido();
       }
     });
-    const id = setInterval(() => {
-      this.agora.set(Date.now());
-      this.verificarAlerta();
-    }, 1000);
+    const id = setInterval(() => this.verificarAlerta(), 1000);
     const liberarSom = (): void => {
       void this.audio?.resume();
     };
@@ -200,23 +210,6 @@ export class FilaCozinhaComponent {
   protected sair(): void {
     this.auth.sair();
     void this.router.navigateByUrl(ROTAS.login);
-  }
-
-  protected tempoDesde(momento: number): string {
-    const minutos = Math.max(0, Math.floor((this.agora() - momento) / MINUTO_MS));
-    return minutos < 1 ? 'agora' : `há ${minutos} min`;
-  }
-
-  protected cronometro(pedido: PedidoCozinha): string {
-    const restante = LIMITE_PREPARO_MS - this.decorridoPreparo(pedido);
-    if (restante >= 0) {
-      return formatarTempo(restante);
-    }
-    return `+${formatarTempo(-restante)}`;
-  }
-
-  protected atrasado(pedido: PedidoCozinha): boolean {
-    return this.decorridoPreparo(pedido) > LIMITE_PREPARO_MS;
   }
 
   protected rotuloLocal(pedido: PedidoCozinha): string {
@@ -317,10 +310,6 @@ export class FilaCozinhaComponent {
     return pedido.observacao ? [pedido.observacao, ...itens] : itens;
   }
 
-  private decorridoPreparo(pedido: PedidoCozinha): number {
-    return pedido.iniciadoEm === null ? 0 : this.agora() - pedido.iniciadoEm;
-  }
-
   private ajustarEscala(): void {
     const area = this.areaRef?.nativeElement;
     const conteudo = this.conteudoRef?.nativeElement;
@@ -353,8 +342,9 @@ export class FilaCozinhaComponent {
       return;
     }
     const limite = area.getBoundingClientRect().bottom;
-    let tamanho = FONTE_UNICA_MAXIMA;
-    sabores.style.fontSize = `calc(${tamanho}vw / var(--z, 1))`;
+    const aplicar = (tamanho: number): void => {
+      sabores.style.fontSize = `calc(${tamanho}vw / var(--z, 1))`;
+    };
     /** Mede só o texto (não a caixa esticada): quantas linhas ocupa e se passa do fim da área. */
     const transborda = (): boolean => {
       const intervalo = document.createRange();
@@ -365,15 +355,30 @@ export class FilaCozinhaComponent {
       );
       return intervalo.getBoundingClientRect().bottom > limite || passaDaLargura;
     };
-    while (tamanho > FONTE_UNICA_MINIMA && transborda()) {
-      tamanho -= 0.25;
-      sabores.style.fontSize = `calc(${tamanho}vw / var(--z, 1))`;
+    aplicar(FONTE_UNICA_MAXIMA);
+    if (!transborda()) {
+      return;
     }
+    // Busca binária, de 0,25 em 0,25: umas 6 medições em vez de até 36.
+    let cabe = FONTE_UNICA_MINIMA;
+    let naoCabe = FONTE_UNICA_MAXIMA;
+    while (naoCabe - cabe > 0.25) {
+      const meio = Math.round(((cabe + naoCabe) / 2) * 4) / 4;
+      aplicar(meio);
+      if (transborda()) {
+        naoCabe = meio;
+      } else {
+        cabe = meio;
+      }
+    }
+    aplicar(cabe);
   }
 
   private verificarAlerta(): void {
     const pedido = this.atual();
-    if (!pedido || !this.atrasado(pedido) || this.pedidoAlertado === pedido.id) {
+    const atrasado = !!pedido && pedido.iniciadoEm !== null && Date.now() - pedido.iniciadoEm > LIMITE_PREPARO_MS;
+    this.atualAtrasado.set(atrasado);
+    if (!pedido || !atrasado || this.pedidoAlertado === pedido.id) {
       return;
     }
     this.pedidoAlertado = pedido.id;
@@ -438,10 +443,4 @@ function criarContextoDeAudio(): AudioContext | null {
   } catch {
     return null;
   }
-}
-
-function formatarTempo(milissegundos: number): string {
-  const minutos = Math.floor(milissegundos / MINUTO_MS);
-  const segundos = Math.floor((milissegundos % MINUTO_MS) / 1000);
-  return `${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
 }

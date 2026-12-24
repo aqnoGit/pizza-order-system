@@ -2,7 +2,8 @@ import { LOCALE_ID, ApplicationConfig, provideBrowserGlobalErrorListeners } from
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler, withPreloading, withViewTransitions } from '@angular/router';
+import { PreloadDaEquipe } from './core/config/preload-equipe';
 import { routes } from './app.routes';
 import { animarRota } from './core/config/transicao-telas';
 import { abrirVersaoNova } from './core/config/versao-nova';
@@ -16,6 +17,7 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     provideRouter(
       routes,
+      withPreloading(PreloadDaEquipe),
       withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: animarRota }),
       withNavigationErrorHandler(abrirVersaoNova),
     ),

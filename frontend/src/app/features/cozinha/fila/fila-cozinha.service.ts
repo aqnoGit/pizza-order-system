@@ -8,8 +8,12 @@ import { ItemPedidoCozinha, PedidoCozinha, StatusPedidoCozinha } from './pedido-
 
 
 const MENSAGEM_ERRO_STATUS = 'Não foi possível atualizar o pedido. Tente novamente.';
-/** Confere a fila com o servidor de tempos em tempos, caso algum pedido tenha mudado em outra tela. */
-const INTERVALO_ATUALIZACAO_MS = 15000;
+/**
+ * A fila se atualiza pelos avisos do servidor (pedido novo ou mudança de status). Esta conferência
+ * é só uma garantia, caso algum aviso se perca; além dela, a tela confere quando a conexão volta
+ * e quando a aba volta a ficar visível.
+ */
+const INTERVALO_GARANTIA_MS = 5 * 60000;
 
 type TamanhoApi = 'MEDIA' | 'GRANDE';
 
@@ -76,6 +80,14 @@ export class FilaCozinhaService {
   private readonly criarCliente = inject(CRIAR_CLIENTE_STOMP);
 
   private readonly pedidos = signal<PedidoCozinha[]>([]);
+  /**
+   * Mudanças feitas nesta tela que o servidor ainda não confirmou. Enquanto estão aqui, uma
+   * conferência com o servidor que chegue nesse meio-tempo (ainda com o status antigo) não
+   * devolve o pedido para a coluna de antes.
+   */
+  private readonly pendentes = new Map<string, Pick<PedidoCozinha, 'status' | 'iniciadoEm'>>();
+  /** Conta as conferências: só a última pedida vale, uma resposta atrasada é descartada. */
+  private ultimaConferencia = 0;
   /** Pedidos aguardando a cozinha, na ordem de chegada. */
   readonly naFila = computed(() =>
     this.pedidos()
@@ -98,7 +110,12 @@ export class FilaCozinhaService {
   constructor() {
     this.carregar();
     this.conectar();
-    setInterval(() => this.carregar(), INTERVALO_ATUALIZACAO_MS);
+    setInterval(() => this.carregar(), INTERVALO_GARANTIA_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        this.carregar();
+      }
+    });
   }
 
   alternarCozinha(): void {
@@ -117,13 +134,29 @@ export class FilaCozinhaService {
     );
   }
 
+  /**
+   * Muda o pedido de coluna na hora (sem esperar o servidor, que pode demorar em computador ou internet
+   * lentos) e só depois confirma com o servidor; se ele recusar, a tela volta como estava.
+   */
   private mudarStatus(pedido: PedidoCozinha, status: StatusPedidoCozinha, depois?: () => void): void {
+    const prontosAntes = this.prontos();
+    const mudanca = { status, iniciadoEm: status === 'EM_PREPARO' ? Date.now() : pedido.iniciadoEm };
+    this.pendentes.set(pedido.id, mudanca);
+    this.pedidos.update((lista) => lista.map((item) => (item.id === pedido.id ? { ...item, ...mudanca } : item)));
+    depois?.();
+    const terminar = (): void => {
+      if (this.pendentes.get(pedido.id) === mudanca) {
+        this.pendentes.delete(pedido.id);
+      }
+    };
     this.http.patch(API.pedidos.status(pedido.id), { status }).subscribe({
       next: () => {
-        depois?.();
+        terminar();
         this.carregar();
       },
       error: () => {
+        terminar();
+        this.prontos.set(prontosAntes);
         this.erro.set(MENSAGEM_ERRO_STATUS);
         this.carregar();
       },
@@ -131,9 +164,21 @@ export class FilaCozinhaService {
   }
 
   carregar(): void {
+    const conferencia = ++this.ultimaConferencia;
     this.http.get<PedidoFilaApi[]>(API.pedidos.fila).subscribe({
       next: (lista) => {
-        this.pedidos.set(lista.map(paraPedido));
+        if (conferencia !== this.ultimaConferencia) {
+          return;
+        }
+        const pedidos = lista.map((api) => {
+          const pedido = paraPedido(api);
+          const pendente = this.pendentes.get(pedido.id);
+          return pendente ? { ...pedido, ...pendente } : pedido;
+        });
+        // Sem mudança desde a última conferência, a tela não é redesenhada.
+        if (JSON.stringify(pedidos) !== JSON.stringify(this.pedidos())) {
+          this.pedidos.set(pedidos);
+        }
         this.carregando.set(false);
         this.erro.set(null);
       },
@@ -154,11 +199,19 @@ export class FilaCozinhaService {
 
   private conectar(): void {
     const cliente = this.criarCliente();
+    let primeiraConexao = true;
     cliente.onConnect = () => {
+      // Ao reconectar (internet caiu, servidor reiniciou), confere o que mudou nesse tempo.
+      if (!primeiraConexao) {
+        this.carregar();
+      }
+      primeiraConexao = false;
       cliente.subscribe(TOPICOS.filaPedidos, (_mensagem: IMessage) => {
         this.novosPedidos.update((total) => total + 1);
         this.carregar();
       });
+      // Mudança de status não toca o sino: só atualiza a fila.
+      cliente.subscribe(TOPICOS.statusFila, (_mensagem: IMessage) => this.carregar());
     };
     cliente.activate();
   }

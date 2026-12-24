@@ -27,6 +27,7 @@ export const routes: Routes = [
   redirecionarSe(naAreaDaEquipe, 'cozinha/login', '/login'),
   {
     path: 'mockup-iphone',
+    data: { semPreload: true },
     loadComponent: () => import('./features/mockup/mockup-iphone.component').then((m) => m.MockupIphoneComponent),
   },
   {
@@ -63,6 +64,8 @@ export const routes: Routes = [
   {
     path: '',
     canMatch: [naAreaDoCliente],
+    // O app do cliente não é baixado de antemão nas telas da equipe.
+    data: { semPreload: true },
     loadChildren: () => import('./features/entrega/entrega.routes').then((m) => m.entregaRoutes),
   },
   // Qualquer outro endereço volta para o início daquela área (cardápio ou login).

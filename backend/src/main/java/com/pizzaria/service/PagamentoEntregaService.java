@@ -30,6 +30,7 @@ public class PagamentoEntregaService {
     private final EntregaPedidoMapper entregaPedidoMapper;
     private final FilaPedidosService filaPedidosService;
     private final SimpMessagingTemplate mensageria;
+    private final AvisoFilaCozinha avisoFila;
     private final PontosService pontosService;
 
     @Transactional(readOnly = true)
@@ -70,6 +71,7 @@ public class PagamentoEntregaService {
 
     private void cancelar(Pedido pedido, Comanda comanda) {
         pedido.cancelar();
+        avisoFila.statusMudou(pedido);
         pontosService.estornar(comanda.getClienteId(), pedido);
         comanda.fechar(comanda.getValorTotal(), comanda.getObservacao());
         mensageria.convertAndSend(PedidoService.TOPICO_ENTREGA_PEDIDO + pedido.getId(),

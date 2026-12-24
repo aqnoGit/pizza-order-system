@@ -83,6 +83,8 @@ export const API = {
 export const TOPICOS = {
   garcomPedidosProntos: '/topic/garcom/pedidos-prontos',
   filaPedidos: '/topic/pedidos/fila',
+  /** Um pedido mudou de status (em qualquer tela): a cozinha se atualiza. */
+  statusFila: '/topic/pedidos/fila/status',
   entregaPedido: (id: string) => `/topic/entrega/pedidos/${id}`,
 };
 

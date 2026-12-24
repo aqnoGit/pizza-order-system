@@ -70,6 +70,9 @@ class PedidoServiceTest {
     @Mock
     private PushService pushService;
 
+    @Mock
+    private AvisoFilaCozinha avisoFila;
+
     @Spy
     private PedidoMapper pedidoMapper = new PedidoMapper();
 

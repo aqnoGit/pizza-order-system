@@ -55,6 +55,7 @@ public class PedidoService {
     private final SimpMessagingTemplate mensageria;
     private final FilaPedidosService filaPedidosService;
     private final PushService pushService;
+    private final AvisoFilaCozinha avisoFila;
 
     @Transactional
     public PedidoResponse criarPresencial(UUID comandaId, CriarPedidoRequest requisicao) {
@@ -74,6 +75,7 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(MENSAGEM_PEDIDO_NAO_ENCONTRADO));
         pedido.avancarPara(novoStatus);
+        avisoFila.statusMudou(pedido);
         if (novoStatus == StatusPedido.PRONTO) {
             notificarGarcomPedidoPronto(pedido);
         }

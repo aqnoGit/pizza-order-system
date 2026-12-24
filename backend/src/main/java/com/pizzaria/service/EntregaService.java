@@ -52,6 +52,7 @@ public class EntregaService {
     private final DadosPizzariaService dadosPizzariaService;
     private final FilaPedidosService filaPedidosService;
     private final SimpMessagingTemplate mensageria;
+    private final AvisoFilaCozinha avisoFila;
     private final EntregaPedidoMapper entregaPedidoMapper;
     private final PontosService pontosService;
 
@@ -112,6 +113,7 @@ public class EntregaService {
         Pedido pedido = pedidoDeEntrega(pedidoId);
         Comanda comanda = comandaDo(pedido);
         pedido.avancarPara(StatusPedido.ENTREGUE);
+        avisoFila.statusMudou(pedido);
         // Pedido de R$ 0 (tudo com pontos, sem taxa) não fica em aberto.
         boolean nadaAPagar = comanda.getValorTotal().add(comanda.getTaxaEntrega()).signum() == 0;
         if (!pago && !nadaAPagar && pedido.getPagamentoConfirmadoEm() == null) {
