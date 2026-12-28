@@ -148,7 +148,7 @@ export class EntregaService {
   private readonly funcionamento = inject(FuncionamentoService);
   /** Taxa de entrega configurada pela gestão. */
   readonly taxa = computed(() => this.dadosPizzaria.dados().taxaEntrega);
-  readonly cliente = signal<ClienteEntrega | null>(ler<ClienteEntrega | null>(CHAVE_CLIENTE, null));
+  readonly cliente = signal<ClienteEntrega | null>(clienteSalvo());
   readonly linhas = signal<LinhaCardapio[]>([]);
   readonly bordas = signal<BordaEntrega[]>([]);
   readonly carregandoCardapio = signal(false);
@@ -948,6 +948,37 @@ function lerToken(): string | null {
     return valor.startsWith('"') ? (JSON.parse(valor) as string) : valor;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Cliente da sessão guardada, só se o token ainda vale. Com o token vencido a sessão é apagada
+ * antes da tela abrir, para o app não mostrar a conta e sair logo depois.
+ */
+function clienteSalvo(): ClienteEntrega | null {
+  const cliente = ler<ClienteEntrega | null>(CHAVE_CLIENTE, null);
+  if (!cliente) {
+    return null;
+  }
+  const token = lerToken();
+  if (token && !tokenVencido(token)) {
+    return cliente;
+  }
+  try {
+    localStorage.removeItem(CHAVE_CLIENTE);
+    localStorage.removeItem(CHAVE_TOKEN);
+  } catch {
+  }
+  return null;
+}
+
+function tokenVencido(token: string): boolean {
+  try {
+    const parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const exp = (JSON.parse(atob(parte)) as { exp?: unknown }).exp;
+    return typeof exp === 'number' && exp * 1000 <= Date.now();
+  } catch {
+    return true;
   }
 }
 
