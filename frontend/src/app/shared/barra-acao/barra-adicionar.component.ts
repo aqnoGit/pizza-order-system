@@ -8,7 +8,7 @@ import { BarraAcaoComponent } from './barra-acao.component';
   imports: [BarraAcaoComponent, ContadorQuantidadeComponent, MoedaPipe],
   template: `
     <app-barra-acao [desabilitado]="desabilitado()" (acionar)="acionar.emit()">
-      <app-contador-quantidade antesDoBotao [(quantidade)]="quantidade" />
+      <app-contador-quantidade antesDoBotao [maximo]="maximo()" [(quantidade)]="quantidade" />
       <span class="acao">
         <span>{{ rotulo() }}</span>
         <span>{{ precoUnitario() * quantidade() | moeda }}</span>
@@ -29,6 +29,7 @@ export class BarraAdicionarComponent {
   readonly rotulo = input('Adicionar');
   readonly precoUnitario = input(0);
   readonly desabilitado = input(false);
+  readonly maximo = input(Number.POSITIVE_INFINITY);
   readonly quantidade = model(1);
   readonly acionar = output<void>();
 }

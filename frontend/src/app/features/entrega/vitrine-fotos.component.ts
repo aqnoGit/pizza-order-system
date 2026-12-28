@@ -62,7 +62,7 @@ const INTERVALO_MS = 4000;
       max-height: 320px;
       object-fit: cover;
       scroll-snap-align: start;
-      background: #f3ede4;
+      background: #f2f2f2;
     }
     .pontos {
       display: flex;
@@ -74,7 +74,7 @@ const INTERVALO_MS = 4000;
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #d9d0c2;
+      background: #dcdcdc;
       transition: width 0.2s, background 0.2s;
     }
     .ponto.atual {

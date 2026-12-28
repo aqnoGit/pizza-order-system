@@ -80,7 +80,7 @@ import { ROTAS } from '../../core/config/caminhos';
       height: 44px;
       padding: 0 12px;
       box-sizing: border-box;
-      border: 1px solid #d9d0c2;
+      border: 1px solid #dcdcdc;
       border-radius: 10px;
       font: inherit;
       font-size: 15px;

@@ -58,7 +58,7 @@ export interface OpcaoLista {
       list-style: none;
     }
     li + li {
-      border-top: 1px solid #f2ede5;
+      border-top: 1px solid #eeeeee;
     }
     .opcao {
       display: grid;

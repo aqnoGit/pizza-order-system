@@ -160,9 +160,6 @@ interface SecaoDePontos {
             <li>
               <button type="button" (click)="colocarBorda(pizza.chave, borda)">
                 <span>{{ pizza.tamanho === 'GRANDE' ? 'Pizza G' : 'Pizza M' }} · {{ pizza.nome }}</span>
-                @if (pizza.porPontos) {
-                  <small>com pontos</small>
-                }
               </button>
             </li>
           }
@@ -307,7 +304,7 @@ interface SecaoDePontos {
       margin: 24px 0 4px;
       font-family: var(--fonte-titulo);
       font-size: 22px;
-      font-weight: 500;
+      font-weight: 400;
     }
     .nota {
       margin-bottom: 4px;
@@ -332,7 +329,7 @@ interface SecaoDePontos {
       justify-content: space-between;
       gap: 12px;
       padding: 10px 0;
-      border-bottom: 1px solid #efece8;
+      border-bottom: 1px solid #eeeeee;
       font-size: 15px;
       color: #2a2a2a;
     }
@@ -340,9 +337,15 @@ interface SecaoDePontos {
       display: grid;
       gap: 2px;
     }
+    /* Mesmo padrão das listas do app: nome na serifa da marca. */
+    .item .nome {
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
+    }
     .subtitulo {
       font-size: 13px;
-      color: #8c8680;
+      color: #6b6b6b;
     }
     .custo {
       font-size: 13px;
@@ -361,7 +364,7 @@ interface SecaoDePontos {
       gap: 12px;
       width: 100%;
       padding: 12px 14px;
-      border: 1px solid #e5ddd3;
+      border: 1px solid #e5e5e5;
       border-radius: 10px;
       background: #fff;
       font: inherit;
@@ -370,8 +373,13 @@ interface SecaoDePontos {
       color: #2a2a2a;
       cursor: pointer;
     }
+    .escolha button span {
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
+    }
     .escolha button:hover {
-      border-color: #cfc6bc;
+      border-color: #c8c8c8;
       background: #f7f5f2;
     }
   `,

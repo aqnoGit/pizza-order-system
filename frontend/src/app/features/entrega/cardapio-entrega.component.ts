@@ -155,7 +155,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       height: 44px;
       box-sizing: border-box;
       padding: 0 14px;
-      border: 1px solid #d9d0c2;
+      border: 1px solid #dcdcdc;
       border-radius: 10px;
       background: #fff;
       font: inherit;
@@ -196,7 +196,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
     .secao {
       margin-bottom: 24px;
       padding-top: 20px;
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
     }
 
     .secao h2 {
@@ -217,7 +217,7 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       list-style: none;
     }
     .lista > li + li {
-      border-top: 1px solid #f2ede5;
+      border-top: 1px solid #f0f0f0;
     }
     .item {
       box-sizing: border-box;
@@ -226,9 +226,9 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px;
+      padding: 14px 4px;
       border: none;
-      border-radius: 12px;
+      border-radius: 0;
       background: #fff;
       font: inherit;
       text-align: left;
@@ -242,12 +242,22 @@ function secaoDaLinha(linha: LinhaCardapio): Secao {
       gap: 2px;
       min-width: 0;
     }
+    /* Mesmo padrão das listas de escolha: nome na serifa da marca e descrição discreta. */
+    .texto strong {
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
+      color: #2a2a2a;
+    }
     .texto small {
-      color: #8a8a8a;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #6b6b6b;
     }
     .preco {
       margin-top: 4px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--cor-marca, #5c1616);
     }
     .preco.a-partir {

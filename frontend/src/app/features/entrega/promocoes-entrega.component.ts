@@ -89,25 +89,25 @@ import { EntregaService } from './entrega.service';
     .aviso { color: #6b6b6b; list-style: none; }
     .lista { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
     .card {
-      display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid #ece6da; border-radius: 16px;
+      display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid #eeeeee; border-radius: 10px;
       background: #fff;
     }
     h2 { margin: 0; font-family: var(--fonte-titulo, serif); font-size: 21px; font-weight: 400; }
     .itens { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; color: #4a4a4a; font-size: 15px; }
-    .descricao { margin: 0; color: #8a8a8a; font-size: 14px; }
+    .descricao { margin: 0; color: #6b6b6b; font-size: 13px; line-height: 1.45; }
     .rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
     .precos { display: inline-flex; align-items: baseline; gap: 8px; }
-    .precos s { color: #8a8a8a; font-size: 14px; }
-    .precos strong { color: var(--cor-marca, #5c1616); font-size: 20px; }
+    .precos s { color: #9a9a9a; font-size: 14px; }
+    .precos strong { color: var(--cor-marca, #5c1616); font-size: 20px; font-variant-numeric: tabular-nums; }
     .adicionar:disabled { opacity: 0.45; cursor: default; }
     .adicionar {
-      height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--cor-marca, #5c1616);
+      height: 36px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--cor-marca, #5c1616);
       color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
     }
-    .escolha { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #f2ede5; }
+    .escolha { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
     .vaga { display: grid; gap: 4px; font-size: 14px; color: #6b6b6b; }
     .vaga select {
-      height: 44px; padding: 0 12px; border: 1px solid #e0d8cb; border-radius: 10px; background: #fff;
+      height: 44px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 10px; background: #fff;
       font: inherit; font-size: 15px; color: #2a2a2a;
     }
     .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

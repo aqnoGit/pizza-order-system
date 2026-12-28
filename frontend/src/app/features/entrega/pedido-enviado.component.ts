@@ -72,8 +72,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       margin: 0;
       font-family: var(--fonte-titulo, serif);
       font-size: 24px;
-      font-weight: 600;
-      color: #1f1f1f;
+      font-weight: 400;
+      color: #2a2a2a;
     }
     small {
       font-size: 13px;
@@ -85,7 +85,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       height: 4px;
       margin: 24px 0 4px;
       border-radius: 2px;
-      background: #eee8df;
+      background: #ececec;
       overflow: hidden;
     }
     .barra::after {

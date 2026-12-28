@@ -41,18 +41,33 @@ import { BolinhaComponent } from './bolinha.component';
       align-items: center;
       gap: 12px;
       width: 100%;
-      padding: 14px 16px;
-      border: 1px solid #e2e2e2;
-      border-radius: 10px;
+      padding: 12px 14px;
+      border: 1px solid #e5e5e5;
+      border-radius: 12px;
       background: #fff;
       font: inherit;
       text-align: left;
       color: #2a2a2a;
       cursor: pointer;
-      transition: border-color 0.2s ease, scale 0.15s ease;
+      transition: background-color 0.18s ease, border-color 0.18s ease, scale 0.12s ease;
+    }
+    /* Mesmo padrão dos cards de tamanho da pizza: borda vinho, fundo vinho bem claro e nome em vinho. */
+    button:hover:not(.ativa) {
+      border-color: #d0d0d0;
+    }
+    button:active {
+      scale: 0.98;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--cor-marca, #5c1616);
+      outline-offset: 2px;
     }
     button.ativa {
       border-color: var(--cor-marca, #5c1616);
+      background: #faf3f3;
+    }
+    .ativa strong {
+      color: var(--cor-marca, #5c1616);
     }
     .ativa ng-icon {
       color: var(--cor-marca, #5c1616);
@@ -69,16 +84,27 @@ import { BolinhaComponent } from './bolinha.component';
       min-width: 0;
     }
     strong {
-      font-size: 15px;
-      font-weight: 600;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.3;
+      transition: color 0.18s ease;
     }
     small {
-      font-size: 13px;
-      color: #7a7a7a;
+      font-size: 12px;
+      line-height: 1.3;
+      color: #6b6b6b;
     }
     .valor {
       font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button {
+        transition: none;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -60,13 +60,11 @@ function refriLataOuLitro(nome: string): boolean {
                     }
                   } @else {
                     {{ item.preco * item.quantidade | moeda }}
+                    @if (item.pontosBorda !== null) {
+                      + {{ pontosTexto(item.pontosBorda) }} <small>pts</small>
+                    }
                   }
                 </strong>
-                @if (item.pontosBorda !== null) {
-                  <button type="button" class="pilula-pontos ativa" (click)="servico.tirarBordaPorPontos(item.chave)">
-                    ✓ Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts) · Remover
-                  </button>
-                }
                 @if (servico.rotaDeEdicao(item.chave); as rota) {
                   <button type="button" class="alterar-item" (click)="editar($event, rota)">Alterar</button>
                 }
@@ -256,9 +254,6 @@ function refriLataOuLitro(nome: string): boolean {
                 @if (descricaoItem(item); as descricao) {
                   <small>{{ descricao }}</small>
                 }
-                @if (item.pontosBorda !== null) {
-                  <small>Borda com pontos (-{{ pontosTexto(item.pontosBorda) }} pts)</small>
-                }
               </span>
               <span class="revisao-preco">
                 @if (item.porPontos) {
@@ -268,6 +263,9 @@ function refriLataOuLitro(nome: string): boolean {
                   }
                 } @else {
                   {{ item.preco * item.quantidade | moeda }}
+                  @if (item.pontosBorda !== null) {
+                    + {{ pontosTexto(item.pontosBorda) }} <small>pts</small>
+                  }
                 }
               </span>
             </li>
@@ -369,7 +367,8 @@ function refriLataOuLitro(nome: string): boolean {
       display: -webkit-box;
       min-height: calc(2 * 1.35em);
       overflow: hidden;
-      font-size: 14px;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 15px;
       line-height: 1.35;
       color: #2a2a2a;
       -webkit-line-clamp: 2;
@@ -506,7 +505,7 @@ function refriLataOuLitro(nome: string): boolean {
       gap: 12px;
       margin: 0;
       padding: 10px 0 14px;
-      border-bottom: 1px solid #ece6da;
+      border-bottom: 1px solid #eeeeee;
       list-style: none;
     }
     .revisao-itens li {
@@ -526,11 +525,13 @@ function refriLataOuLitro(nome: string): boolean {
       min-width: 0;
     }
     .revisao-item strong {
-      font-weight: 600;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 16px;
+      font-weight: 500;
     }
     .revisao-item small {
-      font-size: 14px;
-      color: #6e6862;
+      font-size: 13px;
+      color: #6b6b6b;
     }
     .revisao-preco {
       white-space: nowrap;
@@ -561,9 +562,10 @@ function refriLataOuLitro(nome: string): boolean {
       min-width: 0;
     }
     .revisao-linhas strong {
-      font-size: 15px;
-      font-weight: 600;
-      color: #1f1f1f;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 16px;
+      font-weight: 500;
+      color: #2a2a2a;
     }
     .revisao-linhas small {
       font-size: 14px;
@@ -574,8 +576,9 @@ function refriLataOuLitro(nome: string): boolean {
     }
     .pergunta {
       margin: 4px 0 0;
-      font-size: 15px;
-      font-weight: 600;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
       color: #2a2a2a;
     }
     /* Texto sempre no centro, como em "Ver sacola". */
@@ -594,7 +597,7 @@ function refriLataOuLitro(nome: string): boolean {
       gap: 2px 12px;
       padding: 14px 17px;
       border-radius: 10px;
-      background: var(--creme, #f6f1ea);
+      background: #f6f6f6;
       color: #2a2a2a;
     }
     .endereco-retirada ng-icon {
@@ -603,8 +606,9 @@ function refriLataOuLitro(nome: string): boolean {
       color: var(--cor-marca, #5c1616);
     }
     .endereco-retirada strong {
-      font-size: 15px;
-      font-weight: 600;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
     }
     .somente-delivery {
       margin: 0;
@@ -631,9 +635,10 @@ function refriLataOuLitro(nome: string): boolean {
       min-width: 0;
     }
     .titulo-item {
-      font-size: 15px;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
       line-height: 22px;
-      font-weight: 600;
+      font-weight: 500;
       color: #2a2a2a;
     }
     .preco-item {
@@ -661,23 +666,7 @@ function refriLataOuLitro(nome: string): boolean {
     .contador-item {
       margin-top: -5px;
     }
-    .pilula-pontos {
-      padding: 6px 12px;
-      border: 1px solid #e2dcd5;
-      border-radius: 999px;
-      background: #f7f5f2;
-      color: #6b1d1d;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-    }
     /* Pontos já aplicados: a pílula ganha a borda vinho e tocar nela remove a troca. */
-    .pilula-pontos.ativa {
-      border-color: var(--cor-marca, #5c1616);
-      background: #fff;
-      color: var(--cor-marca, #5c1616);
-    }
     .preco-item small {
       font-size: 12px;
       font-weight: 500;
@@ -705,7 +694,7 @@ function refriLataOuLitro(nome: string): boolean {
       background: #fff;
     }
     .bloco + .bloco {
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
     }
     h1,
     h2 {
@@ -727,7 +716,7 @@ function refriLataOuLitro(nome: string): boolean {
       list-style: none;
     }
     .itens li + li {
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
     }
     .totais {
       font-variant-numeric: tabular-nums;
@@ -735,7 +724,7 @@ function refriLataOuLitro(nome: string): boolean {
       grid-template-columns: 1fr auto;
       gap: 6px 12px;
       padding-top: 12px;
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
       font-size: 14px;
       color: #8a8a8a;
     }
@@ -782,7 +771,7 @@ function refriLataOuLitro(nome: string): boolean {
       padding: 0 12px;
       box-sizing: border-box;
       width: 100%;
-      border: 1px solid #d9d0c2;
+      border: 1px solid #dcdcdc;
       border-radius: 10px;
       font: inherit;
       font-size: 15px;

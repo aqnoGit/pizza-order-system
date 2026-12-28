@@ -4,7 +4,7 @@ import { ROTAS } from '../../core/config/caminhos';
 import { BarraAcaoComponent } from '../../shared/barra-acao/barra-acao.component';
 import { BarraAdicionarComponent } from '../../shared/barra-acao/barra-adicionar.component';
 import { CampoObservacaoComponent } from '../../shared/campo-observacao/campo-observacao.component';
-import { DiscoFatiasComponent } from '../../shared/disco-fatias/disco-fatias.component';
+import { BolinhaComponent } from '../../shared/escolha/bolinha.component';
 import { FaixaEscolhaComponent } from '../../shared/escolha/faixa-escolha.component';
 import { ListaOpcoesComponent, OpcaoLista } from '../../shared/escolha/lista-opcoes.component';
 import { SimNaoComponent } from '../../shared/sim-nao/sim-nao.component';
@@ -19,8 +19,8 @@ import { EntregaService } from './entrega.service';
   imports: [
     BarraAcaoComponent,
     BarraAdicionarComponent,
+    BolinhaComponent,
     CampoObservacaoComponent,
-    DiscoFatiasComponent,
     FaixaEscolhaComponent,
     ListaOpcoesComponent,
     SimNaoComponent,
@@ -31,16 +31,20 @@ import { EntregaService } from './entrega.service';
 
     <div class="montador">
       @if (!tamanhoDePontos) {
-      <span class="titulo-tamanho">Escolha o tamanho <small>Obrigatório</small></span>
+      <span class="titulo-tamanho"><span class="titulo-serifa">Qual tamanho combina com sua fome?</span></span>
       <div class="tamanhos" role="radiogroup" aria-label="Tamanho da pizza" aria-required="true">
         @for (opcao of tamanhos; track opcao.valor) {
           @let ativo = tamanho() === opcao.valor;
           <button type="button" role="radio" class="tamanho" [class.ativo]="ativo" [attr.aria-checked]="ativo" (click)="escolherTamanho(opcao.valor)">
-            <span class="disco">
-              <app-disco-fatias [fatias]="opcao.fatias" [tamanho]="opcao.disco" />
-            </span>
+            <svg class="fatias" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              @for (corte of opcao.cortes; track $index) {
+                <line x1="12" y1="12" [attr.x2]="corte.x" [attr.y2]="corte.y" />
+              }
+            </svg>
             <span class="nome-tamanho">{{ opcao.nome }}</span>
             <small>{{ opcao.fatias }} fatias</small>
+            <app-bolinha class="marca-tamanho" [marcada]="ativo" />
           </button>
         }
       </div>
@@ -48,7 +52,7 @@ import { EntregaService } from './entrega.service';
 
       <section class="secao-escolha">
         <app-faixa-escolha
-          titulo="Escolha até 2 sabores"
+          titulo="Escolha os sabores"
           subtitulo="Escolha 1 ou 2 opções"
           placeholderBusca="Buscar sabor pelo nome"
           [escolhidos]="saboresIds().length"
@@ -67,8 +71,8 @@ import { EntregaService } from './entrega.service';
       <div #depoisDosSabores class="depois-dos-sabores"></div>
 
       <!-- Na troca por pontos a borda é outro item do cardápio de pontos. -->
-      @if (servico.bordas().length > 0 && !tamanhoDePontos) {
-        <span class="rotulo-campo">Vai querer borda recheada?</span>
+      @if (servico.bordas().length > 0 && !tamanhoDePontos && !bordaDePontos) {
+        <span class="titulo-serifa">Vai querer borda recheada?</span>
         <app-sim-nao class="resposta-borda" rotulo="Borda recheada" [resposta]="querBorda()" (respostaChange)="responderBorda($event === true)" />
         @if (querBorda()) {
           <app-lista-opcoes
@@ -97,6 +101,7 @@ import { EntregaService } from './entrega.service';
         <app-barra-adicionar
           [rotulo]="editando ? 'Salvar' : 'Adicionar'"
           [precoUnitario]="precoMontagem()"
+          [maximo]="bordaDePontos ? 1 : infinito"
           [(quantidade)]="quantidade"
           (acionar)="adicionar()"
         />
@@ -114,77 +119,102 @@ import { EntregaService } from './entrega.service';
       gap: 12px;
       margin-top: 20px;
     }
-    .rotulo-campo {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #6b6b6b;
-    }
+    /* Lado a lado; numa tela muito estreita um fica embaixo do outro. */
     .tamanhos {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
       margin-bottom: 16px;
     }
     .titulo-tamanho {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 14px;
+      gap: 8px;
+      font-size: 15px;
       font-weight: 600;
       color: #2c1d18;
     }
-    .titulo-tamanho small {
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: #6b6b6b;
-      font-size: 11px;
-      font-weight: 700;
-      color: #fff;
-    }
-    /* Os dois cards têm a mesma estrutura; só a borda e o fundo mudam no ativo. */
+    /* Pizza cortada à esquerda, nome em cima e fatias embaixo; a bolinha à direita é a mesma da lista de sabores. */
     .tamanho {
-      position: relative;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
-      gap: 2px;
-      padding: 14px 8px 12px;
-      border: 1px solid #e5ddd3;
-      border-radius: 14px;
+      column-gap: 12px;
+      row-gap: 1px;
+      padding: 10px 14px 10px 10px;
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
       background: #fff;
       font: inherit;
-      color: #b9b2a8;
+      text-align: left;
       cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, scale 0.15s ease;
+      transition: background-color 0.18s ease, border-color 0.18s ease, scale 0.12s ease;
+    }
+    .tamanho:active {
+      scale: 0.98;
+    }
+    .tamanho:hover:not(.ativo) {
+      border-color: #d0d0d0;
+    }
+    .tamanho:focus-visible {
+      outline: 2px solid var(--cor-marca, #5c1616);
+      outline-offset: 2px;
     }
     .tamanho.ativo {
-      /* 1.5px sem mexer no tamanho do card: 1px de borda + 0.5px de sombra interna. */
       border-color: var(--cor-marca, #5c1616);
-      box-shadow: inset 0 0 0 0.5px var(--cor-marca, #5c1616);
-      background: #faf4f2;
-      color: var(--cor-marca, #5c1616);
-    }
-    /* Altura fixa: o disco da Média (menor) fica alinhado pela base com o da Grande. */
-    .disco {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      height: 54px;
-      margin-bottom: 8px;
+      background: #faf3f3;
     }
     .nome-tamanho {
-      font-size: 16px;
+      grid-column: 2;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
       font-weight: 600;
-      color: #6b6b6b;
-    }
-    .tamanho.ativo .nome-tamanho {
+      line-height: 1.3;
       color: #2a2a2a;
     }
+    .tamanho.ativo .nome-tamanho {
+      color: var(--cor-marca, #5c1616);
+    }
     .tamanho small {
+      grid-column: 2;
       font-size: 12px;
-      color: #8a8a8a;
+      line-height: 1.3;
+      color: #6b6b6b;
+    }
+    /* Título da seção na serifa da marca, igual ao da faixa dos sabores (estilo global do app do cliente). */
+    .titulo-serifa {
+      font-family: var(--fonte-titulo, serif);
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.25;
+      color: #2a2a2a;
+    }
+    /* Pizza preenchida com os cortes em branco; a cor não muda com a seleção. */
+    /* Pizza preenchida com os cortes em branco; a cor não muda com a seleção. */
+    .fatias {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: 30px;
+      height: 30px;
+      stroke-linecap: round;
+    }
+    .fatias circle {
+      fill: #d4b2b2;
+      stroke: none;
+    }
+    .fatias line {
+      stroke: #fff;
+      stroke-width: 1.4;
+    }
+    .marca-tamanho {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tamanho {
+        transition: none;
+      }
     }
     .secao-escolha {
       scroll-margin-top: 60px;
@@ -217,9 +247,9 @@ export class MontarPizzaEntregaComponent {
   protected readonly titulo = this.tamanhoDePontos
     ? this.tamanhoDePontos === 'GRANDE' ? 'Pizza Grande' : 'Pizza Média'
     : this.tipo === 'doce' ? 'Pizza Doce' : 'Pizza Salgada';
-  protected readonly tamanhos: { valor: TamanhoEntrega; nome: string; fatias: number; disco: number }[] = [
-    { valor: 'MEDIA', nome: 'Média', fatias: 6, disco: 44 },
-    { valor: 'GRANDE', nome: 'Grande', fatias: 8, disco: 54 },
+  protected readonly tamanhos: { valor: TamanhoEntrega; nome: string; fatias: number; cortes: { x: number; y: number }[] }[] = [
+    { valor: 'MEDIA', nome: 'Média', fatias: 6, cortes: cortesDaPizza(6) },
+    { valor: 'GRANDE', nome: 'Grande', fatias: 8, cortes: cortesDaPizza(8) },
   ];
 
   /** Começa sem nenhum marcado: o cliente precisa escolher antes dos sabores. */
@@ -264,7 +294,8 @@ export class MontarPizzaEntregaComponent {
 
   protected readonly precoMontagem = computed(() => {
     const tamanho = this.tamanho();
-    return tamanho && this.saboresIds().length ? this.servico.precoPizza(tamanho, this.saboresIds(), this.bordaId()) : 0;
+    const borda = this.bordaDePontos ? null : this.bordaId();
+    return tamanho && this.saboresIds().length ? this.servico.precoPizza(tamanho, this.saboresIds(), borda) : 0;
   });
 
   /** Pontos da pizza montada (o sabor mais caro); antes de escolher, o menor valor do tamanho. */
@@ -279,6 +310,9 @@ export class MontarPizzaEntregaComponent {
   protected readonly cabeNoSaldo = computed(() => this.pontosMontagem() <= this.servico.pontosRestantes());
 
   protected readonly editando = this.servico.pizzaPorId(this.rota.snapshot.queryParamMap.get('editar') ?? '') ?? null;
+  /** Alterando pizza com borda trocada por pontos: a borda fica a mesma (sem preço) e a pizza vale uma unidade. */
+  protected readonly bordaDePontos = !!this.editando?.bordaPorPontos;
+  protected readonly infinito = Number.POSITIVE_INFINITY;
 
   constructor() {
     if (this.servico.linhas().length === 0) {
@@ -386,4 +420,12 @@ export class MontarPizzaEntregaComponent {
 
 function tamanhoDaQuery(valor: string | null): TamanhoEntrega | null {
   return valor === 'MEDIA' || valor === 'GRANDE' ? valor : null;
+}
+
+/** Pontas dos cortes da pizza desenhada (círculo de raio 10 no centro de 24×24). */
+function cortesDaPizza(fatias: number): { x: number; y: number }[] {
+  return Array.from({ length: fatias }, (_, indice) => {
+    const angulo = (indice * 2 * Math.PI) / fatias - Math.PI / 2;
+    return { x: 12 + 10 * Math.cos(angulo), y: 12 + 10 * Math.sin(angulo) };
+  });
 }

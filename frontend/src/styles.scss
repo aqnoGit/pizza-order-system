@@ -11,6 +11,20 @@
 
 * {
   box-sizing: border-box;
+  /* Sem o realce azul que o Android pinta por cima do que é tocado. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No app do cliente a barra de rolagem não aparece (a rolagem continua funcionando). */
+html:has(.tema-pizzaria),
+.tema-pizzaria,
+.tema-pizzaria * {
+  scrollbar-width: none;
+}
+html:has(.tema-pizzaria)::-webkit-scrollbar,
+.tema-pizzaria::-webkit-scrollbar,
+.tema-pizzaria *::-webkit-scrollbar {
+  display: none;
 }
 
 /* Sem o "puxa e volta" da rolagem passando do limite: ele deixava ver o conteúdo por trás das barras fixas. */
@@ -292,4 +306,93 @@ input:-webkit-autofill:focus {
 input:-webkit-autofill::first-line {
   font-family: var(--fonte-base);
   font-size: 16px;
+}
+
+/*
+ * App do cliente: o mesmo padrão em todas as telas de escolha (pizza, calzone, sacola...).
+ * Fica aqui, preso ao .tema-pizzaria, para não mudar as telas da equipe que usam as mesmas peças.
+ */
+.tema-pizzaria {
+  app-faixa-escolha {
+    background: #fff;
+    border-bottom: 1px solid #eeeeee;
+  }
+  app-faixa-escolha .titulo,
+  app-campo-observacao .rotulo {
+    font-family: var(--fonte-titulo, serif);
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    line-height: 1.25;
+    color: #2a2a2a;
+  }
+  app-faixa-escolha .subtitulo,
+  app-faixa-escolha .lupa {
+    color: #6b6b6b;
+  }
+  app-faixa-escolha .selo {
+    height: auto;
+    padding: 0;
+    background: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cor-marca, #5c1616);
+  }
+  app-faixa-escolha .busca,
+  app-campo-busca input {
+    border-color: #e5e5e5;
+  }
+  app-lista-opcoes .opcao {
+    border-radius: 0;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+  app-lista-opcoes .opcao {
+    padding: 14px 4px;
+  }
+  /* .compacta tem regra própria no componente; o seletor repete a classe para valer mais que ela. */
+  app-lista-opcoes.compacta.compacta .opcao {
+    padding: 11px 4px;
+  }
+  app-lista-opcoes .opcao.ativa {
+    background: #faf3f3;
+  }
+  app-lista-opcoes .nome {
+    font-family: var(--fonte-titulo, serif);
+    font-size: 17px;
+    font-weight: 500;
+    color: #2a2a2a;
+  }
+  app-lista-opcoes.compacta.compacta .nome {
+    font-size: 16px;
+  }
+  app-lista-opcoes .descricao {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #6b6b6b;
+  }
+  app-lista-opcoes .preco {
+    min-width: 72px;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  app-bolinha:not(.marcada) {
+    border-color: #d0d0d0;
+  }
+  /* Sim / Não deslizante: trilho em vinho bem claro no lugar do bege. */
+  app-chave-deslizante .trilho {
+    background: #f5e9e9;
+  }
+  app-sim-nao .secundario button:not(.ativo) {
+    border-color: #e5e5e5;
+  }
+  app-campo-observacao textarea {
+    border-color: #e5e5e5;
+  }
+  app-campo-observacao textarea::placeholder {
+    color: #9a9a9a;
+  }
 }

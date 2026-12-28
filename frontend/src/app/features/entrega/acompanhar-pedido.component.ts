@@ -240,7 +240,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       background: #fff;
     }
     .bloco + .bloco {
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
     }
     h1,
     h2 {
@@ -254,7 +254,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     /* "Acompanhe seu pedido", "Onde retirar" e "Resumo" no mesmo tamanho. */
     .titulo-acompanhar,
     h2 {
-      font-size: 18px;
+      font-size: 20px;
     }
     .rotulo {
       margin: 0;
@@ -287,7 +287,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       width: 3px;
       border-radius: 2px;
       height: calc(50% + 5px);
-      background: #ece6da linear-gradient(var(--cor-marca, #5c1616), var(--cor-marca, #5c1616)) no-repeat top / 100% 0;
+      background: #eeeeee linear-gradient(var(--cor-marca, #5c1616), var(--cor-marca, #5c1616)) no-repeat top / 100% 0;
       transition: background-size 0.5s ease-out;
     }
     .etapas li.feita:not(.atual)::after {
@@ -307,7 +307,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      background: #ece6da;
+      background: #eeeeee;
       font-size: 13px;
       font-weight: 700;
       transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
@@ -345,7 +345,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       grid-template-columns: 1fr auto;
       gap: 6px 12px;
       padding-top: 10px;
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
       color: #6b6b6b;
     }
     .totais strong {
@@ -358,7 +358,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       margin: 0;
       padding: 10px 12px;
       border-radius: 10px;
-      background: #f5f0e8;
+      background: #f5f5f5;
       font-size: 13px;
       color: #6b6b6b;
       white-space: nowrap;
@@ -391,7 +391,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     }
     .secao-itens + .secao-itens {
       padding-top: 14px;
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
     }
     .itens li.promocao {
       flex-wrap: wrap;
@@ -445,7 +445,7 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     .acoes-cancelamento button {
       flex: 1;
       height: 48px;
-      border: 1px solid #d9d0c2;
+      border: 1px solid #dcdcdc;
       border-radius: 10px;
       background: #fff;
       font: inherit;
@@ -476,9 +476,9 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       min-height: 44px;
       box-sizing: border-box;
       padding: 0 14px;
-      border: 1px solid #e5ddd3;
+      border: 1px solid #e5e5e5;
       border-radius: 10px;
-      background: #faf7f2;
+      background: #f7f7f7;
       color: #2c1d18;
       font-size: 14.5px;
       font-weight: 600;
@@ -487,8 +487,8 @@ const TEMPO_CONFIRMACAO_MS = 2800;
       transition: border-color 0.15s ease, background-color 0.15s ease;
     }
     .whatsapp:hover {
-      border-color: #cfc3b2;
-      background: #f4eee5;
+      border-color: #cccccc;
+      background: #f2f2f2;
     }
     .whatsapp .icone-whatsapp {
       width: 18px;
@@ -507,10 +507,10 @@ const TEMPO_CONFIRMACAO_MS = 2800;
     }
     /* Etapas futuras: círculo branco com borda fina e número discreto. */
     .etapas li:not(.feita) .marca {
-      border: 1.5px solid #e5ddd3;
+      border: 1.5px solid #e5e5e5;
       background: #fff;
       box-sizing: border-box;
-      color: #a39889;
+      color: #9a9a9a;
       font-size: 12.5px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;

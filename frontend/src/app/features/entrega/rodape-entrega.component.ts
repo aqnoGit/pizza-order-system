@@ -40,7 +40,7 @@ import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service
       gap: 8px;
       margin-top: 16px;
       padding: 24px 0 8px;
-      border-top: 1px solid #ece6da;
+      border-top: 1px solid #eeeeee;
       text-align: left;
       font-size: min(13px, calc((100vw - 32px) / 31));
       color: #8a8a8a;

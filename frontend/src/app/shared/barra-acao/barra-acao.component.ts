@@ -95,7 +95,7 @@ import { trocandoDeTela } from '../../core/config/transicao-telas';
       scale: 0.97;
     }
     button:disabled {
-      background: #ece8e3;
+      background: #ececec;
       color: #7d7772;
       cursor: default;
     }

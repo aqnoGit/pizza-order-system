@@ -490,7 +490,8 @@ export class EntregaService {
 
   rotuloPizza(pizza: PizzaMontada): string {
     const borda = pizza.bordaId ? this.bordas().find((item) => item.id === pizza.bordaId) : undefined;
-    return borda ? `Borda ${borda.nome}${pizza.bordaPorPontos ? ' com pontos' : ''}` : '';
+    // Borda paga com pontos já tem o aviso próprio na sacola; aqui fica só o nome.
+    return borda ? `Borda ${borda.nome}` : '';
   }
 
   /** Carrega as promoções ativas uma vez (e de novo quando pedido), para a página e o carrinho. */
@@ -640,8 +641,9 @@ export class EntregaService {
     const [tipo, id] = chave.split(':');
     if (tipo === 'pizza') {
       const pizza = this.pizzaPorId(id);
-      // Pizza de pontos (ou com borda de pontos) não se altera: tira e troca de novo.
-      if (pizza?.porPontos || pizza?.bordaPorPontos) {
+      // Pizza trocada por pontos não se altera: tira e troca de novo. Com só a borda de pontos,
+      // os sabores mudam normalmente e a borda continua a mesma.
+      if (pizza?.porPontos) {
         return null;
       }
       const sabor = pizza && this.linhas().find((linha) => linha.produtoId === pizza.saboresIds[0]);

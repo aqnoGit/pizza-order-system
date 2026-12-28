@@ -63,15 +63,15 @@ import { EntregaService } from './entrega.service';
       list-style: none;
     }
     .lista li + li {
-      border-top: 1px solid #f2ede5;
+      border-top: 1px solid #f0f0f0;
     }
     .pedido {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 14px;
-      border-radius: 10px;
+      padding: 14px 4px;
+      border-radius: 0;
       background: #fff;
       color: inherit;
       text-decoration: none;
@@ -80,13 +80,16 @@ import { EntregaService } from './entrega.service';
       display: grid;
       gap: 4px;
     }
+    /* Mesmo padrão das listas do app: título na serifa da marca e detalhes discretos. */
     .texto strong {
-      font-weight: 600;
+      font-family: var(--fonte-titulo, serif);
+      font-size: 17px;
+      font-weight: 500;
       color: #2a2a2a;
     }
     .texto small {
       font-size: 13px;
-      color: #8a8a8a;
+      color: #6b6b6b;
     }
     .status {
       justify-self: start;
