@@ -45,7 +45,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: block;
       height: 14px;
       border-radius: 7px;
-      background: linear-gradient(90deg, #ece6dd 25%, #f8f5f0 50%, #ece6dd 75%) 0 0 / 300% 100%;
+      background: linear-gradient(90deg, #eeeeee 25%, #f8f8f8 50%, #eeeeee 75%) 0 0 / 300% 100%;
       animation: brilho 1.4s linear infinite;
     }
     .titulo {
@@ -100,7 +100,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
     .item {
       padding-bottom: 18px;
-      border-bottom: 1px solid #f2ede5;
+      border-bottom: 1px solid #eeeeee;
     }
     .textos {
       display: grid;
@@ -118,7 +118,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     @media (prefers-reduced-motion: reduce) {
       .forma {
         animation: none;
-        background: #ece6dd;
+        background: #eeeeee;
       }
     }
   `,
