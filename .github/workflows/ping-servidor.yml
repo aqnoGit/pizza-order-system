@@ -1,0 +1,26 @@
+name: Manter servidor acordado
+
+# O Render gratuito dorme depois de 15 minutos sem acesso e leva quase 1 minuto para voltar.
+# Nos dias de funcionamento (segunda, sábado e domingo), das 10h às 23h50 de Brasília,
+# o servidor é chamado a cada 10 minutos para não dormir.
+# Os horários do cron são em UTC (Brasília + 3h): 10h–20h50 é 13h–23h50 UTC do mesmo dia,
+# e 21h–23h50 é 0h–2h50 UTC do dia seguinte.
+
+on:
+  schedule:
+    - cron: '*/10 13-23 * * 0,1,6'
+    - cron: '*/10 0-2 * * 0,1,2'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  chamar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chamar o servidor
+        run: |
+          curl -fsS -o /dev/null --max-time 90 --retry 2 --retry-delay 10 \
+            -w "Resposta %{http_code} em %{time_total}s\n" \
+            https://pizza-order-system-t5zx.onrender.com/funcionamento
