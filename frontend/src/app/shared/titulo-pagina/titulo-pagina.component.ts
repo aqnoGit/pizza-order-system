@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
 
@@ -62,7 +62,7 @@ import { lucideX } from '@ng-icons/lucide';
     h1.com-linha {
       margin: 0 0 12px;
       padding-bottom: 12px;
-      border-bottom: 1px solid #ece6da;
+      border-bottom: 1px solid #eeeeee;
     }
     :host(.fixo) h1.com-linha {
       margin-bottom: 0;
@@ -75,4 +75,25 @@ export class TituloPaginaComponent {
   readonly fixo = input(false);
   readonly comFechar = input(false);
   readonly fechar = output<void>();
+
+  constructor() {
+    const host: HTMLElement = inject(ElementRef).nativeElement;
+    const destroy = inject(DestroyRef);
+    // Título fixo: guarda a altura que ele ocupa no topo, para as faixas fixas logo abaixo
+    // (busca de sabores) grudarem exatamente embaixo dele, sem fresta para o conteúdo aparecer.
+    afterNextRender(() => {
+      if (!this.fixo()) {
+        return;
+      }
+      const raiz = document.documentElement;
+      const medir = () => raiz.style.setProperty('--altura-titulo-fixo', `${Math.max(host.offsetHeight - 16, 0)}px`);
+      const observador = new ResizeObserver(medir);
+      observador.observe(host);
+      medir();
+      destroy.onDestroy(() => {
+        observador.disconnect();
+        raiz.style.removeProperty('--altura-titulo-fixo');
+      });
+    });
+  }
 }

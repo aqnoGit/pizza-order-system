@@ -31,7 +31,7 @@ import { lucideSearch, lucideX } from '@ng-icons/lucide';
   styles: `
     :host {
       position: sticky;
-      top: 46px;
+      top: var(--altura-titulo-fixo, 46px);
       z-index: 2;
       display: flex;
       flex-direction: column;
