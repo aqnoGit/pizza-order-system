@@ -3,7 +3,7 @@ import { DadosPizzariaService } from '../../core/pizzaria/dados-pizzaria.service
 import { ROTAS } from '../../core/config/caminhos';
 import { API } from '../../core/config/caminhos';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
 import {
   BordaEntrega,
@@ -31,6 +31,10 @@ const CHAVE_CARRINHO = 'entrega.carrinho';
 const CHAVE_PIZZAS = 'entrega.pizzas';
 const CHAVE_CALZONES = 'entrega.calzones';
 const CHAVE_PROMOCOES = 'entrega.promocoes';
+const CHAVE_SACOLA_ABERTA = 'entrega.sacolaAbertaEm';
+const CHAVES_SACOLA = [CHAVE_CARRINHO, CHAVE_PIZZAS, CHAVE_CALZONES, CHAVE_PROMOCOES];
+/** A sacola vale 4 horas contadas do primeiro item, mesmo que outros itens entrem depois. */
+const VALIDADE_SACOLA_MS = 4 * 60 * 60 * 1000;
 /** Fim da chave de uma bebida da sacola trocada por pontos. */
 const SUFIXO_PONTOS = '|pontos';
 const PREFIXO_PROMOCAO = 'promo:';
@@ -140,9 +144,49 @@ function gravar(chave: string, valor: unknown): void {
   }
 }
 
+/** A sacola guardada passou das 4 horas desde o primeiro item (ou é de antes dessa regra). */
+function sacolaVencida(): boolean {
+  try {
+    const abertaEm = Number(localStorage.getItem(CHAVE_SACOLA_ABERTA));
+    return !abertaEm || Date.now() - abertaEm >= VALIDADE_SACOLA_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** Ao abrir o app, apaga a sacola guardada que já venceu, antes de ela aparecer na tela. */
+function esvaziarSacolaVencida(): void {
+  if (!sacolaVencida()) {
+    return;
+  }
+  try {
+    for (const chave of [...CHAVES_SACOLA, CHAVE_SACOLA_ABERTA]) {
+      localStorage.removeItem(chave);
+    }
+  } catch {
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class EntregaService {
   private readonly http = inject(HttpClient);
+  private readonly sacolaConferida = esvaziarSacolaVencida();
+  /** Marca a hora do primeiro item da sacola e apaga a marca quando ela fica vazia. */
+  private readonly marcarAberturaDaSacola = effect(() => {
+    const vazia =
+      Object.keys(this.carrinhoSinal()).length === 0 &&
+      this.pizzasSinal().length === 0 &&
+      this.calzonesSinal().length === 0 &&
+      Object.keys(this.promocoesNoCarrinho()).length === 0;
+    try {
+      if (vazia) {
+        localStorage.removeItem(CHAVE_SACOLA_ABERTA);
+      } else if (!localStorage.getItem(CHAVE_SACOLA_ABERTA)) {
+        localStorage.setItem(CHAVE_SACOLA_ABERTA, String(Date.now()));
+      }
+    } catch {
+    }
+  });
 
   private readonly dadosPizzaria = inject(DadosPizzariaService);
   private readonly funcionamento = inject(FuncionamentoService);
