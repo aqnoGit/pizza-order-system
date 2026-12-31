@@ -117,7 +117,7 @@ const ZOOM_MAXIMO = 3;
     </div>
   `,
   styles: `
-    .fundo { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); }
+    .fundo { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
     .janela { max-width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; padding: 24px 28px; border-radius: 16px; background: #fff; }
     h2 { margin: 0 0 4px; font-family: var(--fonte-titulo); font-size: 24px; font-weight: 400; }
     .dica { margin: 0 0 20px; color: #6b6b6b; font-size: 14px; }

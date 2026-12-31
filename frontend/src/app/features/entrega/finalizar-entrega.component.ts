@@ -418,8 +418,8 @@ function refriLataOuLitro(nome: string): boolean {
       inset: 0;
       z-index: 30;
       background: rgba(0, 0, 0, 0.45);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
       animation: aparecer 0.28s ease-out;
     }
     .revisao-fundo.saindo {

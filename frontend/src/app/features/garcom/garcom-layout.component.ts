@@ -55,7 +55,7 @@ import { SnackbarService } from '../../shared/snackbar/snackbar.service';
     .faixa-icone { flex: none; font-size: 20px; color: var(--cor-marca); }
     .faixa-botao { flex: none; height: 36px; padding: 0 16px; border: none; border-radius: 8px; background: var(--cor-marca); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     .faixa-botao:disabled { opacity: 0.6; }
-    .fundo-popup { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.4); }
+    .fundo-popup { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
     .popup { width: 100%; max-width: 300px; box-sizing: border-box; padding: 24px; border-radius: 16px; background: #fff; text-align: center; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); }
     .popup-icone { display: inline-block; font-size: 40px; color: var(--cor-marca); }
     .popup-titulo { margin: 12px 0 4px; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: var(--cor-texto-secundario); }

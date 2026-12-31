@@ -38,7 +38,9 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(28, 16, 14, 0.5);
+      background: rgba(0, 0, 0, 0.45);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
     }
     .janela.sem-rolagem {
       overflow: visible;
@@ -68,6 +70,7 @@ import { lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
       z-index: 2;
       margin: -24px -28px 16px;
       padding: 24px 28px 12px;
+      border-radius: 15px 15px 0 0;
       background: #fff;
     }
     /* Título na serifada editorial dos H1 (o :host vence a regra global dos h2 do admin). */
