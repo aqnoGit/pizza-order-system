@@ -89,7 +89,7 @@ h1 {
   font-size: 16px;
 }
 
-/* Botões do cabeçalho (Exportar, Registrar saída) na altura dos outros botões de topo do painel. */
+/* Botões do cabeçalho (Exportar, Lançamento) na altura dos outros botões de topo do painel. */
 app-cabecalho-pagina .botao-vinho {
   height: 40px;
   padding: 0 18px;
@@ -332,10 +332,10 @@ h2 {
 
 .rodape-fechamento .botao-confirmar {
   flex: none;
-  height: 44px;
-  padding: 0 24px;
+  height: 40px;
+  padding: 0 18px;
   font: inherit;
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
@@ -383,6 +383,11 @@ h2 {
 .clicavel:focus-visible {
   outline: 2px solid var(--vinho, #5c1616);
   outline-offset: 2px;
+}
+
+/* Janelas das listas de entradas/saídas: altura conforme os registros, no máximo 80% da tela (aí rola). */
+app-modal.lista-curta ::ng-deep .janela {
+  max-height: 80vh;
 }
 
 .lista-saidas {
@@ -500,10 +505,12 @@ h2 {
   margin: 0;
 }
 
+/* Mesmo tamanho dos botões do cabeçalho e do "Fechar". */
 .sem-caixa .botao-vinho {
-  width: 100%;
-  height: 52px;
-  justify-content: center;
+  align-self: flex-end;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 13.5px;
 }
 
 .texto-confirmacao {
@@ -514,15 +521,87 @@ h2 {
 }
 
 .linha-datas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.campo-data {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .form-saida {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.linha-entrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.linha-entrada.uma-coluna {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Pagamento e Descrição no mesmo formato do campo de valor: rótulo pequeno dentro da caixa. */
+.linha-entrada app-select,
+.campo-caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid #e0d8cb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.linha-entrada app-select:focus-within,
+.campo-caixa:focus-within {
+  border-color: var(--vinho, #5c1616);
+}
+
+.linha-entrada app-select ::ng-deep .rotulo,
+.campo-caixa span {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #6b6b6b;
+}
+
+.linha-entrada app-select ::ng-deep .gatilho {
+  height: auto;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.linha-entrada app-select ::ng-deep .lista {
+  left: -12px;
+  right: -12px;
+  top: calc(100% + 14px);
+}
+
+.campo-caixa textarea {
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #2a2a2a;
+  resize: none;
 }
 
 
@@ -666,4 +745,12 @@ h2 {
   app-tabela-admin ::ng-deep tbody td:nth-child(7) {
     display: none;
   }
+}
+
+/* Lançamento, Exportar, Abrir e Fechar: mesma altura e mesma largura. */
+app-cabecalho-pagina .botao-vinho,
+.sem-caixa .botao-vinho,
+.rodape-fechamento .botao-confirmar {
+  box-sizing: border-box;
+  min-width: 140px;
 }

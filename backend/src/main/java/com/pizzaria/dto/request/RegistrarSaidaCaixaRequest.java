@@ -8,5 +8,5 @@ import java.math.BigDecimal;
 
 public record RegistrarSaidaCaixaRequest(
         @NotNull @Positive BigDecimal valor,
-        @NotBlank @Size(max = 200) String motivo) {
+        @NotBlank @Size(max = 140) String motivo) {
 }

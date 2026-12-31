@@ -2,6 +2,7 @@ package com.pizzaria.controller;
 
 import com.pizzaria.dto.request.AbrirCaixaRequest;
 import com.pizzaria.dto.request.FecharCaixaRequest;
+import com.pizzaria.dto.request.RegistrarEntradaCaixaRequest;
 import com.pizzaria.dto.request.RegistrarSaidaCaixaRequest;
 import com.pizzaria.dto.response.ResumoCaixaResponse;
 import com.pizzaria.service.CaixaService;
@@ -34,6 +35,12 @@ public class CaixaController {
     @ResponseStatus(HttpStatus.CREATED)
     public ResumoCaixaResponse abrir(@Valid @RequestBody AbrirCaixaRequest requisicao, Authentication autenticacao) {
         return caixaService.abrir(requisicao, UUID.fromString(autenticacao.getName()));
+    }
+
+    @PostMapping("/entradas")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ResumoCaixaResponse registrarEntrada(@Valid @RequestBody RegistrarEntradaCaixaRequest requisicao) {
+        return caixaService.registrarEntrada(requisicao);
     }
 
     @PostMapping("/saidas")

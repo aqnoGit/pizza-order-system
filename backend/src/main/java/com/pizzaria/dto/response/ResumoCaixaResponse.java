@@ -15,6 +15,7 @@ public record ResumoCaixaResponse(
         BigDecimal fundoAbertura,
         List<EntradaPorFormaResponse> entradasPorForma,
         BigDecimal totalEntradas,
+        List<EntradaCaixaResponse> entradas,
         List<SaidaCaixaResponse> saidas,
         BigDecimal totalSaidas,
         BigDecimal esperadoEmCaixa,

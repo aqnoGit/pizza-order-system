@@ -10,6 +10,16 @@ export interface EntradaPorForma {
   valor: number;
 }
 
+/** Entrada do turno: comanda fechada (mesa, delivery, retirada) ou lançamento manual. */
+export interface EntradaCaixa {
+  id: string;
+  valor: number;
+  formaPagamento: FormaPagamento | null;
+  descricao: string;
+  registradaEm: string | null;
+  manual: boolean;
+}
+
 export interface SaidaCaixa {
   id: string;
   valor: number;
@@ -26,6 +36,7 @@ export interface ResumoCaixa {
   fundoAbertura: number;
   entradasPorForma: EntradaPorForma[];
   totalEntradas: number;
+  entradas: EntradaCaixa[];
   saidas: SaidaCaixa[];
   totalSaidas: number;
   esperadoEmCaixa: number;
@@ -45,6 +56,10 @@ export class CaixaService {
 
   abrir(fundoAbertura: number): Observable<ResumoCaixa> {
     return this.http.post<ResumoCaixa>(API.caixa.abertura, { fundoAbertura });
+  }
+
+  registrarEntrada(valor: number, formaPagamento: FormaPagamento, descricao: string): Observable<ResumoCaixa> {
+    return this.http.post<ResumoCaixa>(API.caixa.entradas, { valor, formaPagamento, descricao });
   }
 
   registrarSaida(valor: number, motivo: string): Observable<ResumoCaixa> {

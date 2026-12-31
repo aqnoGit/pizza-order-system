@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideDownload } from '@ng-icons/lucide';
+import { lucideDownload, lucidePlus } from '@ng-icons/lucide';
+import { ChaveDeslizanteComponent } from '../../../shared/escolha/chave-deslizante.component';
 import { CabecalhoPaginaComponent } from '../../../shared/admin-ui/cabecalho-pagina.component';
 import { CampoValorComponent } from '../../../shared/admin-ui/campo-valor.component';
 import { KpiCardComponent } from '../../../shared/admin-ui/kpi-card.component';
@@ -10,7 +11,7 @@ import { SelectComponent } from '../../../shared/admin-ui/select.component';
 import { TabelaAdminComponent } from '../../../shared/admin-ui/tabela-admin.component';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 import { CaixaService, FormaPagamento, ResumoCaixa } from './caixa.service';
-import { gerarPdf } from './gerar-pdf';
+import { carregarLogoExtrato, gerarExtratoCaixa } from './extrato-caixa';
 
 type Visao = 'dia' | 'historico';
 
@@ -37,6 +38,12 @@ const FORMAS_PAGAMENTO: { forma: FormaPagamento; nome: string; cor: string }[] =
   { forma: 'CARTAO', nome: 'Cartão', cor: '#a13337' },
   { forma: 'DINHEIRO', nome: 'Dinheiro', cor: '#c4696d' },
   { forma: 'EM_ABERTO', nome: 'Em aberto', cor: '#bdbdbd' },
+];
+
+const OPCOES_FORMA_ENTRADA: { valor: FormaPagamento; rotulo: string }[] = [
+  { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
+  { valor: 'PIX', rotulo: 'Pix' },
+  { valor: 'CARTAO', rotulo: 'Cartão' },
 ];
 
 const MENSAGEM_FALHA = 'Não foi possível concluir a operação.';
@@ -67,8 +74,8 @@ function formatarHora(iso: string | null): string {
 
 @Component({
   selector: 'app-caixa',
-  imports: [CabecalhoPaginaComponent, KpiCardComponent, ModalComponent, CampoValorComponent, SelectComponent, TabelaAdminComponent, NgIcon],
-  viewProviders: [provideIcons({ lucideDownload })],
+  imports: [CabecalhoPaginaComponent, ChaveDeslizanteComponent, KpiCardComponent, ModalComponent, CampoValorComponent, SelectComponent, TabelaAdminComponent, NgIcon],
+  viewProviders: [provideIcons({ lucideDownload, lucidePlus })],
   templateUrl: './caixa.component.html',
   styleUrl: './caixa.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,7 +117,7 @@ export class CaixaComponent implements OnInit {
     const caixa = this.resumo();
     return caixa
       ? `${formatarDia(caixa.abertoEm)} · aberto às ${formatarHora(caixa.abertoEm)} por ${caixa.responsavel}`
-      : 'Nenhum caixa aberto';
+      : '';
   });
 
   protected readonly pagamentos = computed<PagamentoResumo[]>(() => {
@@ -137,12 +144,20 @@ export class CaixaComponent implements OnInit {
   protected readonly fundoTexto = signal('');
   protected readonly fundoValido = computed(() => lerValorReais(this.fundoTexto()) >= 0 && this.fundoTexto() !== '');
 
-  protected readonly modalAberto = signal(false);
-  protected readonly valorTexto = signal('');
-  protected readonly motivo = signal('');
-  protected readonly saidaValida = computed(() => lerValorReais(this.valorTexto()) > 0 && this.motivo().trim().length > 0);
 
   protected readonly saidasAbertas = signal(false);
+
+  protected readonly lancamentoAberto = signal(false);
+  protected readonly entradasAbertas = signal(false);
+  protected readonly tiposLancamento = ['Entrada', 'Saída'] as const;
+  protected readonly ehEntrada = signal(true);
+  protected readonly opcoesFormaEntrada = OPCOES_FORMA_ENTRADA;
+  protected readonly valorLancamento = signal('');
+  protected readonly formaEntrada = signal<FormaPagamento>('DINHEIRO');
+  protected readonly descricaoLancamento = signal('');
+  protected readonly lancamentoValido = computed(
+    () => lerValorReais(this.valorLancamento()) > 0 && this.descricaoLancamento().trim().length > 0,
+  );
   protected readonly confirmacaoAberta = signal(false);
 
   protected readonly exportarAberto = signal(false);
@@ -178,28 +193,51 @@ export class CaixaComponent implements OnInit {
     });
   }
 
-  protected abrirModal(): void {
-    this.valorTexto.set('');
-    this.motivo.set('');
-    this.modalAberto.set(true);
+  protected abrirLancamento(): void {
+    this.ehEntrada.set(true);
+    this.valorLancamento.set('');
+    this.formaEntrada.set('DINHEIRO');
+    this.descricaoLancamento.set('');
+    this.lancamentoAberto.set(true);
   }
 
-  protected fecharModal(): void {
-    this.modalAberto.set(false);
+  protected fecharLancamento(): void {
+    this.lancamentoAberto.set(false);
   }
 
-  protected confirmarSaida(evento: Event): void {
+  protected escolherFormaEntrada(valor: string): void {
+    this.formaEntrada.set(valor as FormaPagamento);
+  }
+
+  protected confirmarLancamento(evento: Event): void {
     evento.preventDefault();
-    if (!this.saidaValida()) {
+    if (!this.lancamentoValido()) {
       return;
     }
-    this.caixaService.registrarSaida(lerValorReais(this.valorTexto()), this.motivo().trim()).subscribe({
+    const valor = lerValorReais(this.valorLancamento());
+    const descricao = this.descricaoLancamento().trim();
+    const envio = this.ehEntrada()
+      ? this.caixaService.registrarEntrada(valor, this.formaEntrada(), descricao)
+      : this.caixaService.registrarSaida(valor, descricao);
+    envio.subscribe({
       next: (caixa) => {
         this.resumo.set(caixa);
-        this.fecharModal();
+        this.fecharLancamento();
       },
       error: () => this.falhar(),
     });
+  }
+
+  protected nomeDaForma(forma: FormaPagamento | null): string {
+    return FORMAS_PAGAMENTO.find((item) => item.forma === forma)?.nome ?? 'Sem forma de pagamento';
+  }
+
+  protected abrirEntradas(): void {
+    this.entradasAbertas.set(true);
+  }
+
+  protected fecharEntradas(): void {
+    this.entradasAbertas.set(false);
   }
 
   protected abrirSaidas(): void {
@@ -241,21 +279,13 @@ export class CaixaComponent implements OnInit {
     this.periodoExport.set(valor as PeriodoExport);
   }
 
-  protected confirmarExportar(): void {
+  protected async confirmarExportar(): Promise<void> {
     this.exportarAberto.set(false);
 
     if (this.visao() === 'historico') {
-      const linhas = [
-        'Histórico de caixa',
-        `Período: ${this.rotuloPeriodo()}`,
-        '',
-        'Data     Abertura  Fechamento  Entradas        Saídas         Saldo final     Responsável',
-        ...this.caixasNoPeriodo().map(
-          (c) =>
-            `${formatarDia(c.abertoEm).padEnd(9)}${formatarHora(c.abertoEm).padEnd(10)}${formatarHora(c.fechadoEm).padEnd(12)}${formatarReais(c.totalEntradas).padEnd(16)}${formatarReais(c.totalSaidas).padEnd(15)}${formatarReais(c.valorContado ?? c.esperadoEmCaixa).padEnd(16)}${c.responsavel}`,
-        ),
-      ];
-      this.baixarPdf('historico-caixas.pdf', linhas);
+      const caixas = this.caixasNoPeriodo();
+      const periodo = this.rotuloPeriodo();
+      this.baixarPdf('extrato-caixa.pdf', gerarExtratoCaixa(caixas, periodo, await carregarLogoExtrato()));
       return;
     }
 
@@ -263,19 +293,7 @@ export class CaixaComponent implements OnInit {
     if (!caixa) {
       return;
     }
-    const saidas = caixa.saidas.map((s) => `- ${s.motivo}: ${formatarReais(s.valor)}`);
-    const linhas = [
-      'Caixa da semana',
-      `Data: ${formatarDia(caixa.abertoEm)}`,
-      '',
-      `Entradas: ${formatarReais(caixa.totalEntradas)}`,
-      `Saídas: ${formatarReais(caixa.totalSaidas)}`,
-      `Esperado em caixa: ${formatarReais(caixa.esperadoEmCaixa)}`,
-      '',
-      'Saídas registradas:',
-      ...(saidas.length ? saidas : ['(nenhuma saída registrada)']),
-    ];
-    this.baixarPdf('caixa-da-semana.pdf', linhas);
+    this.baixarPdf('caixa-da-semana.pdf', gerarExtratoCaixa([caixa], `Caixa de ${formatarDia(caixa.abertoEm)}`, await carregarLogoExtrato()));
   }
 
   private caixasNoPeriodo(): ResumoCaixa[] {
@@ -312,8 +330,7 @@ export class CaixaComponent implements OnInit {
     return OPCOES_EXPORT.find((o) => o.valor === this.periodoExport())?.rotulo ?? '';
   }
 
-  private baixarPdf(nome: string, linhas: string[]): void {
-    const bytes = gerarPdf(linhas);
+  private baixarPdf(nome: string, bytes: Uint8Array): void {
     const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

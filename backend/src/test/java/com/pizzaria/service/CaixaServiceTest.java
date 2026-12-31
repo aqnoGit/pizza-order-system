@@ -8,15 +8,20 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import com.pizzaria.dto.request.AbrirCaixaRequest;
+import com.pizzaria.dto.request.RegistrarEntradaCaixaRequest;
 import com.pizzaria.dto.request.RegistrarSaidaCaixaRequest;
 import com.pizzaria.dto.response.ResumoCaixaResponse;
 import com.pizzaria.entity.Caixa;
+import com.pizzaria.entity.EntradaCaixa;
+import com.pizzaria.entity.FormaPagamento;
 import com.pizzaria.entity.StatusCaixa;
 import com.pizzaria.exception.ConflitoException;
 import com.pizzaria.exception.RecursoNaoEncontradoException;
 import com.pizzaria.mapper.CaixaMapper;
 import com.pizzaria.repository.CaixaRepository;
 import com.pizzaria.repository.ComandaRepository;
+import com.pizzaria.repository.EntradaCaixaRepository;
+import com.pizzaria.repository.MesaRepository;
 import com.pizzaria.repository.SaidaCaixaRepository;
 import com.pizzaria.repository.UsuarioRepository;
 import java.math.BigDecimal;
@@ -39,10 +44,16 @@ class CaixaServiceTest {
     private SaidaCaixaRepository saidaCaixaRepository;
 
     @Mock
+    private EntradaCaixaRepository entradaCaixaRepository;
+
+    @Mock
     private ComandaRepository comandaRepository;
 
     @Mock
     private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private MesaRepository mesaRepository;
 
     @Spy
     private CaixaMapper caixaMapper = new CaixaMapper();
@@ -80,6 +91,25 @@ class CaixaServiceTest {
                 new RegistrarSaidaCaixaRequest(BigDecimal.TEN, "compra de gas")))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage(CaixaService.MENSAGEM_NENHUM_CAIXA_ABERTO);
+    }
+
+    @Test
+    void entradaManualSomaNasEntradasENoEsperado() {
+        Caixa caixa = Caixa.abrir(UUID.randomUUID(), new BigDecimal("100.00"));
+        EntradaCaixa entrada = EntradaCaixa.registrar(caixa.getId(), new BigDecimal("45.00"), FormaPagamento.DINHEIRO,
+                "Pedido no balcão");
+        when(caixaRepository.findByStatus(StatusCaixa.ABERTO)).thenReturn(java.util.Optional.of(caixa));
+        when(entradaCaixaRepository.findByCaixaIdOrderByRegistradaEmAsc(caixa.getId())).thenReturn(List.of(entrada));
+
+        ResumoCaixaResponse resumo = caixaService.registrarEntrada(
+                new RegistrarEntradaCaixaRequest(new BigDecimal("45.00"), FormaPagamento.DINHEIRO, " Pedido no balcão "));
+
+        assertThat(resumo.totalEntradas()).isEqualByComparingTo("45.00");
+        assertThat(resumo.esperadoEmCaixa()).isEqualByComparingTo("145.00");
+        assertThat(resumo.entradas()).singleElement()
+                .satisfies(item -> assertThat(item.manual()).isTrue());
+        assertThat(resumo.entradasPorForma()).singleElement()
+                .satisfies(forma -> assertThat(forma.valor()).isEqualByComparingTo("45.00"));
     }
 
     @Test

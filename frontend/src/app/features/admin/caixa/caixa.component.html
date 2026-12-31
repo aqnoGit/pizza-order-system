@@ -3,14 +3,16 @@
     <button type="button" class="botao-vinho" (click)="abrirExportar()"><ng-icon name="lucideDownload" aria-hidden="true" /> Exportar</button>
   }
   @if (visao() === 'dia' && resumo()) {
-    <button type="button" class="botao-vinho" (click)="abrirModal()">Registrar saída</button>
+    <button type="button" class="botao-vinho" (click)="abrirLancamento()"><ng-icon name="lucidePlus" aria-hidden="true" /> Lançamento</button>
   }
 </app-cabecalho-pagina>
 
 @if (visao() === 'dia') {
   @if (resumo(); as caixa) {
     <section class="indicadores">
-      <app-kpi-card rotulo="Entradas" [valor]="formatar(caixa.totalEntradas)" icone="lucideArrowUpRight" />
+      <div class="clicavel" role="button" tabindex="0" (click)="abrirEntradas()" (keydown.enter)="abrirEntradas()">
+        <app-kpi-card rotulo="Entradas" [valor]="formatar(caixa.totalEntradas)" icone="lucideArrowUpRight" />
+      </div>
       <div class="clicavel" role="button" tabindex="0" (click)="abrirSaidas()" (keydown.enter)="abrirSaidas()">
         <app-kpi-card rotulo="Saídas" [valor]="formatar(caixa.totalSaidas)" icone="lucideArrowDownRight" />
       </div>
@@ -72,21 +74,21 @@
         }
 
         <label class="campo-rotulo" for="observacoes">Observação</label>
-        <textarea id="observacoes" class="campo observacao" rows="2" placeholder="Opcional" [value]="observacao()" (input)="observacao.set($any($event.target).value)"></textarea>
+        <textarea id="observacoes" class="campo observacao" rows="2" [value]="observacao()" (input)="observacao.set($any($event.target).value)"></textarea>
 
         <!-- Rodapé: aviso à esquerda e o botão principal à direita, na mesma linha. -->
         <div class="rodape-fechamento">
           <p class="nota-final">O fechamento encerra os lançamentos deste turno e gera o relatório de conferência.</p>
-          <button type="button" class="botao-confirmar" (click)="abrirConfirmacao()">Fechar o caixa</button>
+          <button type="button" class="botao-confirmar" (click)="abrirConfirmacao()">Fechar</button>
         </div>
       </aside>
     </section>
   } @else if (carregado()) {
     <section class="sem-caixa card">
-      <h2>Nenhum caixa aberto</h2>
+      <h2>Abertura do caixa</h2>
       <p class="card-nota">Informe o fundo de abertura para começar o turno.</p>
       <app-campo-valor rotulo="Fundo de abertura" [obrigatorio]="true" [valor]="fundoTexto()" (alterado)="fundoTexto.set($event)" />
-      <button type="button" class="botao-vinho" [disabled]="!fundoValido()" (click)="abrirCaixa()">Abrir caixa</button>
+      <button type="button" class="botao-vinho" [disabled]="!fundoValido()" (click)="abrirCaixa()">Abrir</button>
     </section>
   }
 }
@@ -113,25 +115,56 @@
   </section>
 }
 
-@if (modalAberto()) {
-  <app-modal titulo="Registrar saída" (fechar)="fecharModal()">
-    <form class="form-saida" (submit)="confirmarSaida($event)">
-      <app-campo-valor rotulo="Valor (R$)" [obrigatorio]="true" [valor]="valorTexto()" (alterado)="valorTexto.set($event)" />
-
-      <label class="campo-rotulo" for="motivo-saida">Descrição <span class="obrigatorio">*</span></label>
-      <input
-        id="motivo-saida"
-        class="campo"
-        placeholder="Ex.: compra de gás"
-        [value]="motivo()"
-        (input)="motivo.set($any($event.target).value)"
+@if (lancamentoAberto()) {
+  <app-modal titulo="Lançamento" [largura]="480" [rolagem]="false" (fechar)="fecharLancamento()">
+    <form class="form-saida" (submit)="confirmarLancamento($event)">
+      <app-chave-deslizante
+        rotulo="Tipo de lançamento"
+        [opcoes]="tiposLancamento"
+        [escolhida]="ehEntrada() ? 0 : 1"
+        (escolher)="ehEntrada.set($event === 0)"
       />
 
+      <div class="linha-entrada" [class.uma-coluna]="!ehEntrada()">
+        <app-campo-valor rotulo="Valor (R$)" [obrigatorio]="true" [valor]="valorLancamento()" (alterado)="valorLancamento.set($event)" />
+        @if (ehEntrada()) {
+          <app-select rotulo="Pagamento" [opcoes]="opcoesFormaEntrada" [valor]="formaEntrada()" (alterado)="escolherFormaEntrada($event)" />
+        }
+      </div>
+
+      <label class="campo-caixa">
+        <span>Descrição <b class="obrigatorio">*</b></span>
+        <textarea
+          rows="2"
+          maxlength="140"
+          [value]="descricaoLancamento()"
+          (input)="descricaoLancamento.set($any($event.target).value)"
+        ></textarea>
+      </label>
+
       <div class="acoes-modal">
-        <button type="button" class="botao-secundario" (click)="fecharModal()">Cancelar</button>
-        <button type="submit" class="botao-confirmar" [disabled]="!saidaValida()">Registrar</button>
+        <button type="button" class="botao-secundario" (click)="fecharLancamento()">Cancelar</button>
+        <button type="submit" class="botao-confirmar" [disabled]="!lancamentoValido()">Registrar</button>
       </div>
     </form>
+  </app-modal>
+}
+
+@if (entradasAbertas()) {
+  <app-modal class="lista-curta" titulo="Entradas" [largura]="480" (fechar)="fecharEntradas()">
+    <ul class="lista-saidas">
+      @for (entrada of resumo()?.entradas ?? []; track entrada.id) {
+        <li>
+          <div>
+            <strong>{{ entrada.descricao }}</strong>
+            <small>{{ nomeDaForma(entrada.formaPagamento) }}</small>
+          </div>
+          <strong>{{ formatar(entrada.valor) }}</strong>
+        </li>
+      } @empty {
+        <li><small>Nenhuma entrada neste turno.</small></li>
+      }
+    </ul>
   </app-modal>
 }
 
@@ -146,15 +179,19 @@
 }
 
 @if (exportarAberto()) {
-  <app-modal titulo="Exportar" [rolagem]="false" (fechar)="fecharExportar()">
+  <app-modal titulo="Exportar" [largura]="480" [rolagem]="false" (fechar)="fecharExportar()">
     <div class="form-saida">
       <app-select rotulo="Período" [opcoes]="opcoesExport" [valor]="periodoExport()" (alterado)="escolherPeriodoExport($event)" />
       @if (periodoExport() === 'personalizado') {
         <div class="linha-datas">
-          <label class="campo-rotulo" for="de-export">De</label>
-          <input id="de-export" type="date" class="campo" [value]="deExport()" (change)="deExport.set($any($event.target).value)" />
-          <label class="campo-rotulo" for="ate-export">Até</label>
-          <input id="ate-export" type="date" class="campo" [value]="ateExport()" (change)="ateExport.set($any($event.target).value)" />
+          <div class="campo-data">
+            <label class="campo-rotulo" for="de-export">De</label>
+            <input id="de-export" type="date" class="campo" [value]="deExport()" (change)="deExport.set($any($event.target).value)" />
+          </div>
+          <div class="campo-data">
+            <label class="campo-rotulo" for="ate-export">Até</label>
+            <input id="ate-export" type="date" class="campo" [value]="ateExport()" (change)="ateExport.set($any($event.target).value)" />
+          </div>
         </div>
       }
       <div class="acoes-modal">
@@ -166,7 +203,7 @@
 }
 
 @if (saidasAbertas()) {
-  <app-modal titulo="Saídas" (fechar)="fecharSaidas()">
+  <app-modal class="lista-curta" titulo="Saídas" [largura]="480" (fechar)="fecharSaidas()">
     <ul class="lista-saidas">
       @for (saida of resumo()?.saidas ?? []; track saida.id) {
         <li>
@@ -179,9 +216,5 @@
         <li><small>Nenhuma saída registrada neste turno.</small></li>
       }
     </ul>
-    <div class="total-saidas">
-      <span>Total</span>
-      <strong>{{ formatar(resumo()?.totalSaidas ?? 0) }}</strong>
-    </div>
   </app-modal>
 }

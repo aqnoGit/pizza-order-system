@@ -46,6 +46,7 @@ export const API = {
     base: `${base}/caixa`,
     atual: `${base}/caixa/atual`,
     abertura: `${base}/caixa/abertura`,
+    entradas: `${base}/caixa/entradas`,
     saidas: `${base}/caixa/saidas`,
     fechamento: `${base}/caixa/fechamento`,
     historico: `${base}/caixa/historico`,
