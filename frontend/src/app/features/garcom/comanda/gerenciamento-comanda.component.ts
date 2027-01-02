@@ -32,7 +32,9 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { SnackbarService } from '../../../shared/snackbar/snackbar.service';
 import { ModalComponent } from '../../../shared/admin-ui/modal.component';
 import { iconePix } from '../../../shared/icones/icone-pix';
-import { imprimirHtml, montarPreConta, tipoDoItem } from './pre-conta';
+import { DadosPreConta, imprimirHtml, montarPreConta, tipoDoItem } from './pre-conta';
+import { carregarLogoRaster, LogoRaster, montarPreContaEscPos } from './pre-conta-escpos';
+import { ImpressoraBluetoothService } from '../../../shared/impressora/impressora-bluetooth.service';
 import { Mesa } from '../mesas/mesa';
 import { MesasService } from '../mesas/mesas.service';
 import { ComandaDetalhes } from './comanda';
@@ -182,6 +184,9 @@ export class GerenciamentoComandaComponent {
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosPushService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly impressora = inject(ImpressoraBluetoothService);
+  /** Logo já em preto e branco para a impressora Bluetooth: carrega ao abrir a tela, para a impressão sair na hora. */
+  private logoImpressora: Promise<LogoRaster | null> | null = this.impressora.disponivel ? carregarLogoRaster() : null;
   protected readonly ehAdmin =
     this.auth.perfilAtual() === 'ADMIN' && this.router.url.startsWith(ROTAS.admin);
   protected readonly mesa = signal<Mesa | null>(null);
@@ -365,22 +370,37 @@ export class GerenciamentoComandaComponent {
 
   protected readonly tipoDoItem = tipoDoItem;
 
-  /** Abre a janela de impressão do aparelho com o recibo da mesa em formato de cupom. */
-  protected imprimirPreConta(): void {
+  /**
+   * Imprime o recibo da mesa. No Android vai direto para a impressora Bluetooth (na primeira
+   * vez o celular mostra a lista para escolher); no iPhone abre a janela de impressão.
+   */
+  protected async imprimirPreConta(): Promise<void> {
     const comanda = this.comanda();
     if (!comanda || comanda.itens.length === 0) {
       return;
     }
-    imprimirHtml(
-      montarPreConta({
-        mesa: this.tituloMesa(),
-        itens: comanda.itens,
-        total: comanda.valorTotal,
-        pessoas: this.pessoas(),
-        emitidaEm: new Date(),
-        logoUrl: `${location.origin}/logo-pede-pizza.png`,
-      }),
-    );
+    const dados: DadosPreConta = {
+      mesa: this.tituloMesa(),
+      itens: comanda.itens,
+      total: comanda.valorTotal,
+      pessoas: this.pessoas(),
+      emitidaEm: new Date(),
+      logoUrl: `${location.origin}/logo-pede-pizza.png`,
+    };
+    if (!this.impressora.disponivel) {
+      imprimirHtml(montarPreConta(dados));
+      return;
+    }
+    try {
+      this.logoImpressora ??= carregarLogoRaster();
+      await this.impressora.imprimir(montarPreContaEscPos(dados, await this.logoImpressora));
+      this.snackbar.mostrar('Recibo enviado para a impressora.');
+    } catch (erro) {
+      // Fechou a lista sem escolher: não é erro.
+      if ((erro as { name?: string })?.name !== 'NotFoundError') {
+        this.snackbar.mostrar('Não foi possível imprimir. Confira se a impressora está ligada e tente de novo.');
+      }
+    }
   }
 
   /** Selo do item: âmbar enquanto está na cozinha, vinho claro quando pronto, sálvia quando entregue. */
