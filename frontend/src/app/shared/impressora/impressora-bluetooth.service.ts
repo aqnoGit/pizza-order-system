@@ -1,10 +1,31 @@
 import { Injectable, signal } from '@angular/core';
 
 /*
- * Impressora térmica por Bluetooth (BLE) direto do navegador, sem app de terceiro.
+ * Impressora térmica por Bluetooth direto do navegador, sem app de terceiro.
+ * - Bluetooth clássico (a maioria das térmicas baratas, como a GoldenSky GS-JP58H): pela
+ *   Web Serial, no perfil de porta serial (SPP). A impressora precisa estar pareada no celular.
+ * - Bluetooth BLE: pela Web Bluetooth, quando o navegador não tem a Web Serial.
  * Funciona no Chrome do Android (e no app da equipe instalado). O iPhone não tem
  * Bluetooth no navegador: lá `disponivel` é falso e a tela usa a impressão comum.
  */
+
+// Tipos mínimos da Web Serial.
+interface PortaSerial {
+  readonly writable: WritableStream<Uint8Array> | null;
+  open(opcoes: { baudRate: number }): Promise<void>;
+  close(): Promise<void>;
+  getInfo(): { bluetoothServiceClassId?: string | number };
+}
+interface SerialNavegador {
+  requestPort(opcoes: {
+    filters?: { bluetoothServiceClassId: string }[];
+    allowedBluetoothServiceClassIds?: string[];
+  }): Promise<PortaSerial>;
+  getPorts(): Promise<PortaSerial[]>;
+}
+
+/** Perfil de porta serial do Bluetooth clássico (SPP). */
+const SERVICO_SPP = '00001101-0000-1000-8000-00805f9b34fb';
 
 // Tipos mínimos da Web Bluetooth (o TypeScript não traz por padrão).
 interface CaracteristicaBle {
@@ -53,13 +74,22 @@ const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, m
 export class ImpressoraBluetoothService {
   private dispositivo: DispositivoBle | null = null;
   private caracteristica: CaracteristicaBle | null = null;
+  private porta: PortaSerial | null = null;
 
   /** Nome da última impressora usada neste aparelho. */
   readonly nome = signal<string | null>(localStorage.getItem(CHAVE_IMPRESSORA));
 
   /** Verdadeiro quando o navegador tem Bluetooth (Chrome no Android). */
   get disponivel(): boolean {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator && window.isSecureContext;
+    return typeof navigator !== 'undefined' && window.isSecureContext && (this.temSerial || 'bluetooth' in navigator);
+  }
+
+  private get temSerial(): boolean {
+    return 'serial' in navigator;
+  }
+
+  private get serial(): SerialNavegador {
+    return (navigator as unknown as { serial: SerialNavegador }).serial;
   }
 
   private get bluetooth(): BluetoothNavegador {
@@ -72,6 +102,9 @@ export class ImpressoraBluetoothService {
    * precisa ser chamado a partir de um toque do usuário.
    */
   async imprimir(bytes: Uint8Array): Promise<void> {
+    if (this.temSerial) {
+      return this.imprimirPelaSerial(bytes);
+    }
     const caracteristica = await this.conectar();
     for (let inicio = 0; inicio < bytes.length; inicio += TAMANHO_PEDACO) {
       const pedaco = bytes.slice(inicio, inicio + TAMANHO_PEDACO);
@@ -84,8 +117,50 @@ export class ImpressoraBluetoothService {
     }
   }
 
+  /** Bluetooth clássico: abre a porta serial da impressora pareada e envia tudo de uma vez. */
+  private async imprimirPelaSerial(bytes: Uint8Array): Promise<void> {
+    const porta = this.porta ?? (await this.portaLembrada()) ?? (await this.escolherPorta());
+    try {
+      if (!porta.writable) {
+        await porta.open({ baudRate: 9600 });
+      }
+      const escritor = porta.writable!.getWriter();
+      try {
+        await escritor.write(bytes);
+      } finally {
+        escritor.releaseLock();
+      }
+      this.porta = porta;
+      localStorage.setItem(CHAVE_IMPRESSORA, 'Impressora Bluetooth');
+      this.nome.set('Impressora Bluetooth');
+    } catch (erro) {
+      // Impressora desligada ou fora de alcance: fecha a porta para abrir de novo no próximo toque.
+      this.porta = null;
+      await porta.close().catch(() => undefined);
+      throw erro;
+    }
+  }
+
+  private escolherPorta(): Promise<PortaSerial> {
+    return this.serial.requestPort({
+      filters: [{ bluetoothServiceClassId: SERVICO_SPP }],
+      allowedBluetoothServiceClassIds: [SERVICO_SPP],
+    });
+  }
+
+  /** Impressora já autorizada neste aparelho: imprime sem abrir a lista. */
+  private async portaLembrada(): Promise<PortaSerial | null> {
+    try {
+      const portas = await this.serial.getPorts();
+      return portas.find((porta) => porta.getInfo().bluetoothServiceClassId !== undefined) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Esquece a impressora atual; a próxima impressão abre a lista para escolher outra. */
   esquecer(): void {
+    this.porta = null;
     this.dispositivo = null;
     this.caracteristica = null;
     localStorage.removeItem(CHAVE_IMPRESSORA);
